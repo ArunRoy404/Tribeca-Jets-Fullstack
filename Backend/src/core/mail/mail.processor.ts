@@ -1,10 +1,11 @@
-import { Inject, Logger } from '@nestjs/common';
+import { Inject, Logger, Optional } from '@nestjs/common';
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { type Job, UnrecoverableError } from 'bullmq';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { EmailMessageStatus } from '../../generated/prisma/enums.js';
 import { MAIL_DRIVER, type MailDriver } from './mail.interface.js';
+import { MailOutcomes } from './mail.outcomes.js';
 import { MAIL_QUEUE, type MailJob, isPermanentMailFailure } from './mail.queue.js';
 
 /**
@@ -23,6 +24,7 @@ export class MailProcessor extends WorkerHost {
     @Inject(MAIL_DRIVER) private readonly driver: MailDriver,
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    @Optional() private readonly outcomes?: MailOutcomes,
   ) {
     super();
   }
@@ -60,6 +62,7 @@ export class MailProcessor extends WorkerHost {
     );
     if (job.data.emailMessageId) {
       await this.settle(job.data.emailMessageId, EmailMessageStatus.FAILED, error.message);
+      await this.outcomes?.failed(job.data.emailMessageId);
     }
   }
 
@@ -80,6 +83,7 @@ export class MailProcessor extends WorkerHost {
         clientId: true,
         operatorId: true,
         tripId: true,
+        tripRequestId: true,
         createdById: true,
         template: { select: { name: true } },
       },
@@ -97,6 +101,7 @@ export class MailProcessor extends WorkerHost {
     const subjects = [
       ...(row.clientId ? [{ entityType: 'Client', entityId: row.clientId }] : []),
       ...(row.operatorId ? [{ entityType: 'Operator', entityId: row.operatorId }] : []),
+      ...(row.tripRequestId ? [{ entityType: 'TripRequest', entityId: row.tripRequestId }] : []),
       ...(row.tripId ? [{ entityType: 'Trip', entityId: row.tripId }] : []),
     ];
     for (const subject of subjects) {

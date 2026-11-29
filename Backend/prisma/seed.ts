@@ -713,11 +713,29 @@ async function main(): Promise<void> {
     },
   });
 
-  console.log('--- Seeding starter email templates (5 rows) ---');
+  console.log('--- Seeding starter email templates ---');
   const templateCompanyName = (await prisma.companySettings.findUniqueOrThrow({
     where: { id: 1 }, select: { companyName: true },
   })).companyName;
   const starterTemplates = [
+    {
+      name: 'Operator Quote Request', category: EmailTemplateCategory.OPERATOR_REQUEST,
+      subject: 'Quote request — {route}',
+      // Only facts a request carries: no time of day (a request has a day),
+      // and the route already shows a return leg. Must match the B6 migration.
+      body: ['Hello {operator_name},', '', 'Could you quote the following trip, reference {request_id}?', '',
+        '- Route: {route}', '- Departure: {departure_date}', '- Passengers: {passenger_count}',
+        '- Aircraft: {aircraft}', '- Luggage: {luggage_count} bags, {luggage_weight_lb} lb total', '',
+        'Please send your price, the aircraft and tail, and your terms.', '',
+        'Best regards,', '{broker_name}', templateCompanyName].join('\n'),
+    },
+    {
+      name: 'Invoice', category: EmailTemplateCategory.PAYMENT,
+      subject: 'Invoice {invoice_id}',
+      body: ['Dear {client_first_name},', '', 'Please find invoice {invoice_id} attached.', '',
+        '- Total: {invoice_total}', '- Amount due: {amount_due}', '- Due: {due_date}', '',
+        'Please reply with any questions.', '', 'Best regards,', '{broker_name}', templateCompanyName].join('\n'),
+    },
     {
       name: 'Quote Follow-up — Standard',
       category: EmailTemplateCategory.QUOTE_FOLLOW_UP,
@@ -815,6 +833,10 @@ async function main(): Promise<void> {
   ];
 
   for (const template of starterTemplates) {
+    const existingTemplate = await prisma.emailTemplate.findFirst({
+      where: { name: template.name, deletedAt: null }, orderBy: { createdAt: 'asc' }, select: { id: true },
+    });
+    if (existingTemplate) continue;
     await prisma.emailTemplate.create({
       data: { ...template, createdById: admin.id, updatedById: admin.id },
     });

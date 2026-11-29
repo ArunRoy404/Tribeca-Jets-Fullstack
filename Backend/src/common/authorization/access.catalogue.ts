@@ -202,7 +202,7 @@ export const MODULES: ModuleDefinition[] = [
 
   {
     module: Module.RECEIVABLES,
-    label: 'Receivables',
+    label: 'Invoices',
     section: 'Finance',
     actions: [VIEW, CREATE, PAY, ARCHIVE, EXPORT],
     requires: [Module.TRIPS],

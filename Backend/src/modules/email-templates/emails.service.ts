@@ -1,3 +1,9 @@
+import type { OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import type { MarkedSent } from '../../common/email/marked-sent.js';
+import { MailOutcomes } from '../../core/mail/mail.outcomes.js';
+import { TripRequestsService } from '../trip-requests/trip-requests.service.js';
+import { OperatorQuotesService } from '../operator-quotes/operator-quotes.service.js';
+import { TasksService } from '../tasks/tasks.service.js';
 import {
   BadGatewayException,
   BadRequestException,
@@ -58,6 +64,9 @@ const EMAIL_LIST_SELECT = {
   trip: { select: { id: true, reference: true } },
   quoteId: true,
   quote: { select: { id: true, reference: true } },
+  itineraryId: true,
+  tripRequestId: true,
+  operatorQuoteId: true,
   invoiceId: true,
   invoice: { select: { id: true, reference: true, createdAt: true } },
   createdAt: true,
@@ -106,7 +115,10 @@ interface Resolved {
  * without changing any screen.
  */
 @Injectable()
-export class EmailsService {
+export class EmailsService implements OnModuleInit, OnModuleDestroy {
+  private unregister?: () => void;
+  onModuleInit() { this.unregister = this.outcomes?.register(this); }
+  onModuleDestroy() { this.unregister?.(); }
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
@@ -117,6 +129,10 @@ export class EmailsService {
     private readonly quotes: QuotesService,
     private readonly receivables: ReceivablesService,
     private readonly itineraries: ItinerariesService,
+    private readonly requests: TripRequestsService,
+    private readonly operatorQuotes: OperatorQuotesService,
+    private readonly tasks: TasksService,
+    private readonly outcomes: MailOutcomes,
   ) {}
 
   // ---- Scope ------------------------------------------------------------
@@ -197,6 +213,10 @@ export class EmailsService {
       const trip = await this.resolve('trip', () => this.trips.findOne(user, input.tripId!));
       const owner = recipient.kind === 'client' ? trip.clientId : trip.operatorId;
       if (owner !== recipient.id) this.notTheirs('trip', recipient);
+      if (recipient.kind === 'operator') {
+        values.luggage_count = trip.luggageCount == null ? null : String(trip.luggageCount);
+        values.luggage_weight_lb = trip.luggageWeightLb == null ? null : String(trip.luggageWeightLb);
+      }
       const first = trip.legs[0];
       const last = trip.legs[trip.legs.length - 1];
       values.trip_id = `TJ-${trip.reference}`;
@@ -212,6 +232,34 @@ export class EmailsService {
       if (!values.base_price && (trip as any).basePrice != null) values.base_price = formatMoney((trip as any).basePrice);
       if (!values.deposit_amount && (trip as any).depositAmount != null) values.deposit_amount = formatMoney((trip as any).depositAmount);
       if (!values.balance_due && (trip as any).clientBilling?.balance != null) values.balance_due = formatMoney((trip as any).clientBilling.balance);
+    }
+
+    if (input.tripRequestId || input.operatorQuoteId) {
+      if (recipient.kind !== 'operator') throw new BadRequestException('A trip request is emailed only to an operator');
+      this.assertMayRead(user, Module.OPERATOR_SOURCING, 'operator sourcing');
+      if (!input.tripRequestId) throw new BadRequestException('Choose the trip request for this operator ask');
+      const request = await this.resolve('trip request', () => this.requests.findOne(user, input.tripRequestId!));
+      const ask = input.operatorQuoteId
+        ? await this.resolve('operator quote', () => this.operatorQuotes.findOne(user, input.operatorQuoteId!)) : null;
+      if (ask && (ask.tripRequestId !== request.id || ask.operatorId !== recipient.id)) {
+        throw new BadRequestException('That operator quote is not this operator’s ask on this trip request');
+      }
+      values.request_id = `TR-${request.reference}`;
+      values.return_date = formatDay(request.returnDate);
+      values.aircraft_category = request.aircraftPreference?.replaceAll('_', ' ') ?? null;
+      values.suggested_aircraft = ask?.suggestedAircraft ?? null;
+      values.luggage_count = request.luggageCount == null ? null : String(request.luggageCount);
+      values.luggage_weight_lb = request.luggageWeightLb == null ? null : String(request.luggageWeightLb);
+      if (!input.tripId) {
+        const from = airportCode(request.originAirport);
+        const to = airportCode(request.destinationAirport);
+        values.route = from && to ? [from, to, ...(request.returnDate ? [from] : [])].join(' → ') : null;
+        values.origin = from; values.destination = to;
+        values.departure_date = formatDay(request.departureDate);
+        values.departure_time = null /* Requests store a departure day, not a time. Never invent one. */;
+        values.passenger_count = request.passengers == null ? null : String(request.passengers);
+        values.aircraft = ask?.suggestedAircraft ?? values.aircraft_category;
+      }
     }
 
     if (input.quoteId) {
@@ -312,6 +360,8 @@ export class EmailsService {
   }
 
   async send(user: AuthenticatedUser, input: SendEmailInput) {
+    // A capability, so it is checked before any record is resolved.
+    this.assertMayMark(user, input);
     const { recipient, values } = await this.context(user, input);
     const template = await this.template(input.templateId);
 
@@ -351,10 +401,31 @@ export class EmailsService {
         tripId: input.tripId ?? null,
         quoteId: input.quoteId ?? null,
         invoiceId: input.invoiceId ?? null,
+        itineraryId: input.itineraryId ?? null,
+        tripRequestId: input.tripRequestId ?? null,
+        operatorQuoteId: input.operatorQuoteId ?? null,
         createdById: user.id,
       },
       select: EMAIL_DETAIL_SELECT,
     });
+
+    // Marking the document sent happens here, through its owner, and only for
+    // an email that will be delivered. The receipt is stored before the job is
+    // queued, so a failure the worker reports later can find it and undo it.
+    // If the owner refuses the mark, nothing is queued: the email is not sent.
+    if (input.markSent && this.mail.driverName === 'smtp') {
+      try {
+        const mark = await this.markDocument(user, input);
+        if (mark) await this.prisma.emailMessage.update({ where: { id: row.id }, data: { markedSent: { ...mark } } });
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : 'The document could not be marked sent';
+        await this.prisma.emailMessage.update({
+          where: { id: row.id },
+          data: { status: EmailMessageStatus.FAILED, error: `Not sent: ${reason}`.slice(0, 1000) },
+        });
+        throw error;
+      }
+    }
 
     try {
       await this.mail.enqueue(
@@ -372,6 +443,7 @@ export class EmailsService {
         where: { id: row.id },
         data: { status: EmailMessageStatus.FAILED, error: 'The email could not be queued for sending' },
       });
+      await this.outcomes.failed(row.id);
       throw new BadGatewayException(
         `The email to ${recipient.name} could not be queued, so nothing was sent. The attempt is in the sent log.`,
       );
@@ -381,6 +453,55 @@ export class EmailsService {
     // server the worker records it LOGGED. `willDeliver` tells the compose
     // form, which marks a quote or itinerary sent only when it is true.
     return { ...serialise(row), willDeliver: this.mail.driverName === 'smtp' };
+  }
+
+  /**
+   * One document per email: the quote, else the invoice, else the itinerary.
+   * An itinerary reached only through `tripId` is attached, never marked.
+   */
+  private markDocument(user: AuthenticatedUser, input: SendEmailInput): Promise<MarkedSent | null> {
+    if (input.quoteId) return this.quotes.markForEmail(user, input.quoteId);
+    if (input.invoiceId) return this.receivables.markForEmail(user, input.invoiceId);
+    if (input.itineraryId) return this.itineraries.markForEmail(user, input.itineraryId);
+    return Promise.resolve(null);
+  }
+
+  private assertMayMark(user: AuthenticatedUser, input: SendEmailInput): void {
+    if (!input.markSent) return;
+    const permission = input.quoteId ? [Module.QUOTES, Action.SEND] as const
+      : input.invoiceId ? [Module.RECEIVABLES, Action.CREATE] as const
+      : input.itineraryId ? [Module.ITINERARIES, Action.SEND] as const : null;
+    if (permission && !canDo(user.access, permission[0], permission[1])) {
+      throw new ForbiddenException('You do not have permission to mark this document sent');
+    }
+  }
+
+  /** Called after the worker has durably recorded final failure. */
+  async onFailed(id: string): Promise<void> {
+    const row = await this.prisma.emailMessage.findUnique({ where: { id }, select: {
+      id: true, status: true, markedSent: true, error: true, toName: true, subject: true,
+      createdById: true, clientId: true, tripId: true,
+    } });
+    if (!row || row.status !== EmailMessageStatus.FAILED) return;
+    const mark = row.markedSent as unknown as MarkedSent | null;
+    const failure = { emailId: row.id, senderId: row.createdById, reason: row.error ?? 'The mail server did not accept the email' };
+    let outcome = 'No document was marked sent by this email.';
+    try {
+      if (mark) {
+        const owner = mark.kind === 'QUOTE' ? this.quotes : mark.kind === 'INVOICE' ? this.receivables : this.itineraries;
+        const undone = await owner.undoEmailSent(mark, failure);
+        const state = mark.kind === 'ITINERARY' ? (mark.before.sentAt ? 'its previous sent state' : 'Not sent')
+          : (mark.before.status?.toLowerCase().replace(/^./, (letter) => letter.toUpperCase()) ?? 'its previous state');
+        outcome = undone ? `${mark.label} is back to ${state}.` : `${mark.label} was changed since, so it was left as it is.`;
+        if (mark.kind === 'QUOTE') outcome += ' The enquiry and client stage were not rolled back.';
+      }
+    } catch {
+      outcome = 'Document recovery could not be completed. Check its current state before sending again.';
+    } finally {
+      await this.tasks.emailFailed({ emailId: row.id, senderId: row.createdById, clientId: row.clientId, tripId: row.tripId,
+        title: `Email to ${row.toName} was not delivered`,
+        description: `Subject: ${row.subject}\nReason: ${failure.reason}\n${outcome}` });
+    }
   }
 
   /**

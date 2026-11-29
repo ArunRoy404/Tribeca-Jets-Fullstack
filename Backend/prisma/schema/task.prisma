@@ -85,6 +85,7 @@ enum TaskPriority {
 }
 
 enum TaskSystemKind {
+  EMAIL_FAILED
   TRIP_APPROVAL
   TRIP_ASSIGNED
   TRIP_DECLINED

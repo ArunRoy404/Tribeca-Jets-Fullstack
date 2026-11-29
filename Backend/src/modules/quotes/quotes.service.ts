@@ -1,3 +1,4 @@
+import type { MarkedSent, SendFailure } from '../../common/email/marked-sent.js';
 import { assertDifferentAirports } from '../../common/validation/airports.js';
 import { assertBroker, BROKER_ROLES } from '../../common/authorization/roles.js';
 import {
@@ -1520,4 +1521,46 @@ export class QuotesService {
 
     return bulkResult(ids, targets);
   }
+  // ---- Marked sent by an email (Feedback B6) ---------------------------------
+
+  /**
+   * Marks the quote sent for an email that will be delivered, exactly as the
+   * send route does, and returns what it was before so a later delivery
+   * failure can put it back. An answered quote (approved or rejected) can
+   * still be emailed — a follow-up — but is not re-marked: returns null.
+   * The caller has already checked `QUOTES · SEND`.
+   */
+  async markForEmail(user: AuthenticatedUser, id: string): Promise<MarkedSent | null> {
+    const before = await this.findOne(user, id);
+    if (before.status === QuoteStatus.APPROVED || before.status === QuoteStatus.REJECTED) return null;
+    const sent = await this.send(user, id, {});
+    return {
+      kind: 'QUOTE',
+      id,
+      label: `Q-${before.reference}`,
+      before: { status: before.status, sentAt: before.sentAt?.toISOString() ?? null },
+      after: { sentAt: sent.sentAt!.toISOString(), updatedAt: sent.updatedAt.toISOString() },
+    };
+  }
+
+  /**
+   * Puts the quote back after its email finally failed — only while it is
+   * still exactly as that email left it (same `sentAt` and `updatedAt`), so a
+   * later edit or decision is never overwritten. The enquiry and client stage
+   * that sending moved are facts about the sale and stay where they are.
+   */
+  async undoEmailSent(mark: MarkedSent, failure: SendFailure): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const result = await tx.quote.updateMany({
+        where: { id: mark.id, deletedAt: null, status: QuoteStatus.SENT, sentAt: new Date(mark.after.sentAt!), updatedAt: new Date(mark.after.updatedAt) },
+        data: { status: mark.before.status as QuoteStatus, sentAt: mark.before.sentAt ? new Date(mark.before.sentAt) : null, updatedById: null },
+      });
+      if (result.count) await tx.auditLog.create({ data: {
+        actorId: null, action: 'quote.send_undone', entityType: 'Quote', entityId: mark.id,
+        metadata: { ...failure },
+      } });
+      return result.count > 0;
+    });
+  }
+
 }

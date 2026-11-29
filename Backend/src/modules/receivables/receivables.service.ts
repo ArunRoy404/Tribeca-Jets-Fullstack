@@ -1,3 +1,4 @@
+import type { MarkedSent, SendFailure } from '../../common/email/marked-sent.js';
 import {
   BadRequestException,
   ForbiddenException,
@@ -196,6 +197,19 @@ export class ReceivablesService {
     if (!canDo(user.access, Module.RECEIVABLES, Action.ARCHIVE)) {
       throw new ForbiddenException(`Only an administrator can ${what}.`);
     }
+  }
+
+  /** A bounded calendar slice, under this module's own reach. */
+  async dueDates(user: AuthenticatedUser, from: Date, to: Date) {
+    const rows = await this.prisma.invoice.findMany({
+      where: { deletedAt: null, status: InvoiceStatus.SENT, dueDate: { gte: from, lte: to }, ...this.scope(user) },
+      orderBy: [{ dueDate: 'asc' }, { id: 'asc' }], select: INVOICE_LIST_SELECT,
+    });
+    return rows.map((row) => this.serialise(row)).filter((row) => row.balance > 0).map((row) => ({
+      id: row.id, kind: 'CLIENT_PAYMENT_DUE' as const, date: row.dueDate!, number: row.number,
+      name: row.client.companyName ?? `${row.client.firstName} ${row.client.lastName}`, tripReference: row.trip ? `TJ-${row.trip.reference}` : null,
+      balance: row.balance,
+    }));
   }
 
   // ---- Shaping ----------------------------------------------------------
@@ -971,4 +985,43 @@ export class ReceivablesService {
 
     return this.findOne(user, invoiceId);
   }
+  // ---- Marked sent by an email (Feedback B6) ---------------------------------
+
+  /**
+   * Moves a DRAFT invoice to SENT for an email that will be delivered, through
+   * the ordinary update rule, and returns what it was before. An invoice that
+   * is already SENT has nothing to mark: null. The caller has already checked
+   * `RECEIVABLES · CREATE` (the action Mark Sent uses; there is no SEND).
+   */
+  async markForEmail(user: AuthenticatedUser, id: string): Promise<MarkedSent | null> {
+    const before = await this.findOne(user, id);
+    if (before.status !== InvoiceStatus.DRAFT) return null;
+    const sent = await this.update(user, id, { status: InvoiceStatus.SENT });
+    return {
+      kind: 'INVOICE',
+      id,
+      label: before.number,
+      before: { status: before.status, issuedAt: before.issuedAt?.toISOString() ?? null },
+      after: { updatedAt: sent.updatedAt.toISOString() },
+    };
+  }
+
+  /**
+   * Back to DRAFT after its email finally failed — only while unchanged since
+   * and with no payment recorded against it (a payment means the client has it).
+   */
+  async undoEmailSent(mark: MarkedSent, failure: SendFailure): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const result = await tx.invoice.updateMany({
+        where: { id: mark.id, deletedAt: null, status: InvoiceStatus.SENT, payments: { none: {} }, updatedAt: new Date(mark.after.updatedAt) },
+        data: { status: mark.before.status as InvoiceStatus, issuedAt: mark.before.issuedAt ? new Date(mark.before.issuedAt) : null, updatedById: null },
+      });
+      if (result.count) await tx.auditLog.create({ data: {
+        actorId: null, action: 'invoice.send_undone', entityType: 'Invoice', entityId: mark.id,
+        metadata: { ...failure },
+      } });
+      return result.count > 0;
+    });
+  }
+
 }

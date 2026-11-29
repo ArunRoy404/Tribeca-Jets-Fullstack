@@ -9,7 +9,7 @@
  * was not given, or whose value is not on file, is reported as missing rather
  * than filled with a stand-in.
  */
-export const MERGE_SOURCES = ['client', 'operator', 'trip', 'quote', 'invoice', 'sender'] as const;
+export const MERGE_SOURCES = ['client', 'operator', 'trip', 'quote', 'invoice', 'sender', 'request'] as const;
 export type MergeSource = (typeof MERGE_SOURCES)[number];
 
 export interface MergeField {
@@ -20,6 +20,12 @@ export interface MergeField {
 }
 
 export const MERGE_FIELDS = [
+  { key: 'request_id', label: 'Request reference', source: 'request', description: 'TR-42.' },
+  { key: 'return_date', label: 'Return date', source: 'request', description: 'The requested return day, when on file.' },
+  { key: 'aircraft_category', label: 'Aircraft category', source: 'request', description: 'The requested aircraft category.' },
+  { key: 'suggested_aircraft', label: 'Suggested aircraft', source: 'request', description: 'The aircraft suggested on this operator ask.' },
+  { key: 'luggage_count', label: 'Luggage bags (operator only)', source: 'request', description: 'Bags on file; never filled for a client recipient.' },
+  { key: 'luggage_weight_lb', label: 'Luggage total lb (operator only)', source: 'request', description: 'Total luggage weight on file; never filled for a client recipient.' },
   { key: 'client_name', label: 'Client name', source: 'client', description: 'The company, or the person when there is none.' },
   { key: 'client_first_name', label: 'Client first name', source: 'client', description: 'For "Dear Mark,".' },
   { key: 'operator_name', label: 'Operator name', source: 'operator', description: 'The operating company.' },

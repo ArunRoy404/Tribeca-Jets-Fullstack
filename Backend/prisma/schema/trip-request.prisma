@@ -10,6 +10,7 @@
 /// because the request outlives the lead stage: it becomes a quote and then a
 /// trip, while the client stays a client.
 model TripRequest {
+  emails EmailMessage[] @relation("EmailMessageTripRequest")
   id String @id @default(uuid()) @db.Uuid
 
   /// Human-facing reference ("TR-1042"), because nobody reads a uuid down the

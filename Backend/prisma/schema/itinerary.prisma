@@ -10,6 +10,7 @@
 /// different tail, a copied aircraft name here would go on saying the old
 /// one, and nothing on screen would say which is right.
 model Itinerary {
+  emails EmailMessage[] @relation("EmailMessageItinerary")
   id String @id @default(uuid()) @db.Uuid
 
   tripId String @unique @db.Uuid

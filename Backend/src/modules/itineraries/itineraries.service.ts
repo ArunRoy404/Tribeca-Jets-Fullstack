@@ -1,3 +1,4 @@
+import type { MarkedSent, SendFailure } from '../../common/email/marked-sent.js';
 import {
   BadRequestException,
   ConflictException,
@@ -550,5 +551,39 @@ export class ItinerariesService {
     const uploadId = row.operatorItineraryUrl.split('/').pop() ?? '';
     return this.uploads.openVouched(uploadId);
   }
+  // ---- Marked sent by an email (Feedback B6) ---------------------------------
+
+  /**
+   * Marks the itinerary sent for an email that will be delivered, through the
+   * same `send`, and returns what it was before. The caller has already
+   * checked `ITINERARIES · SEND`.
+   */
+  async markForEmail(user: AuthenticatedUser, id: string): Promise<MarkedSent | null> {
+    const before = await this.findOne(user, id);
+    const sent = await this.send(user, id);
+    return {
+      kind: 'ITINERARY',
+      id,
+      label: `Itinerary for ${sent.tripReference}`,
+      before: { sentAt: before.sentAt?.toISOString() ?? null, sentById: before.sentById },
+      after: { sentAt: sent.sentAt!.toISOString(), updatedAt: sent.updatedAt.toISOString() },
+    };
+  }
+
+  /** Puts the sent stamp back after its email finally failed, only if nothing changed since. */
+  async undoEmailSent(mark: MarkedSent, failure: SendFailure): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const result = await tx.itinerary.updateMany({
+        where: { id: mark.id, deletedAt: null, sentAt: new Date(mark.after.sentAt!), updatedAt: new Date(mark.after.updatedAt) },
+        data: { sentAt: mark.before.sentAt ? new Date(mark.before.sentAt) : null, sentById: mark.before.sentById, updatedById: null },
+      });
+      if (result.count) await tx.auditLog.create({ data: {
+        actorId: null, action: 'itinerary.send_undone', entityType: 'Itinerary', entityId: mark.id,
+        metadata: { ...failure },
+      } });
+      return result.count > 0;
+    });
+  }
+
 }
 

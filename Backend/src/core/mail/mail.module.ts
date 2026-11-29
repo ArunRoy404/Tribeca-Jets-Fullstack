@@ -6,6 +6,7 @@ import { MAIL_DRIVER, type MailDriver } from './mail.interface.js';
 import { LogMailDriver } from './drivers/log.driver.js';
 import { SmtpMailDriver } from './drivers/smtp.driver.js';
 import { MailService } from './mail.service.js';
+import { MailOutcomes } from './mail.outcomes.js';
 import { MailProcessor } from './mail.processor.js';
 import { MAIL_QUEUE } from './mail.queue.js';
 
@@ -54,7 +55,7 @@ const mailDriverProvider: Provider = {
     }),
     BullModule.registerQueue({ name: MAIL_QUEUE }),
   ],
-  providers: [mailDriverProvider, MailService, MailProcessor],
-  exports: [MailService],
+  providers: [mailDriverProvider, MailService, MailProcessor, MailOutcomes],
+  exports: [MailService, MailOutcomes],
 })
 export class MailModule {}

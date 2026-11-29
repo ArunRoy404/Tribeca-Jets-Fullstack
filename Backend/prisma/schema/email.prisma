@@ -84,6 +84,15 @@ model EmailMessage {
   invoiceId  String?        @db.Uuid
   invoice    Invoice?       @relation("EmailMessageInvoice", fields: [invoiceId], references: [id], onDelete: SetNull)
 
+  itineraryId String? @db.Uuid
+  itinerary Itinerary? @relation("EmailMessageItinerary", fields: [itineraryId], references: [id], onDelete: SetNull)
+  tripRequestId String? @db.Uuid
+  tripRequest TripRequest? @relation("EmailMessageTripRequest", fields: [tripRequestId], references: [id], onDelete: SetNull)
+  operatorQuoteId String? @db.Uuid
+  operatorQuote OperatorQuote? @relation("EmailMessageOperatorQuote", fields: [operatorQuoteId], references: [id], onDelete: SetNull)
+  /// Prior state and the exact state this email wrote, for conditional failure recovery.
+  markedSent Json?
+
   createdAt   DateTime @default(now())
   /// Who sent it. Replies go to them — their address is the Reply-To.
   createdById String?  @db.Uuid
@@ -94,6 +103,9 @@ model EmailMessage {
   @@index([clientId])
   @@index([operatorId])
   @@index([tripId])
+  @@index([itineraryId])
+  @@index([tripRequestId])
+  @@index([operatorQuoteId])
   @@map("email_messages")
 }
 
@@ -102,6 +114,7 @@ model EmailMessage {
 /// added trip confirmations and payment reminders.
 enum EmailTemplateCategory {
   QUOTE_FOLLOW_UP
+  OPERATOR_REQUEST
   TRIP_CONFIRMATION
   CLIENT_UPDATE
   EMPTY_LEG

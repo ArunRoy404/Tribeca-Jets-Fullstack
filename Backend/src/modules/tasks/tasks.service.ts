@@ -21,7 +21,7 @@ import { todayUtc } from '../../common/money/settlement.js';
 import { isPartner } from '../../common/authorization/roles.js';
 import { canDo, reachOf } from '../../common/authorization/access.js';
 import { Action, Module, Reach } from '../../common/authorization/access.catalogue.js';
-import { TaskPriority, TaskStatus, UserStatus } from '../../generated/prisma/enums.js';
+import { TaskPriority, TaskStatus, TaskSystemKind, UserStatus } from '../../generated/prisma/enums.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { ClientsService } from '../clients/clients.service.js';
 import { TripsService } from '../trips/trips.service.js';
@@ -85,6 +85,21 @@ export class TasksService {
     private readonly clients: ClientsService,
     private readonly trips: TripsService,
   ) {}
+
+  /** Mail outcomes are system work, even if the sender cannot create desk tasks.
+   * B7 will turn this delivery-failure task into a notification.
+   * The email UUID is the task UUID, making repeated worker events idempotent.
+   */
+  async emailFailed(input: { emailId: string; senderId: string | null; clientId: string | null; tripId: string | null; title: string; description: string }) {
+    return this.prisma.task.upsert({
+      where: { id: input.emailId }, update: {},
+      create: { id: input.emailId, systemKind: TaskSystemKind.EMAIL_FAILED,
+        title: input.title, description: input.description, priority: TaskPriority.HIGH,
+        dueDate: todayUtc(), assigneeId: input.senderId, clientId: input.clientId, tripId: input.tripId,
+        createdById: null, updatedById: null },
+      select: { id: true },
+    });
+  }
 
   // ---- Scope ------------------------------------------------------------
 

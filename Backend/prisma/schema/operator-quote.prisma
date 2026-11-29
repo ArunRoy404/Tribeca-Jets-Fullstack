@@ -16,6 +16,7 @@
 /// flight. The client-facing quote, with margin and FET on top, is its own
 /// entity (scope §6.10) and arrives with Quotes (#10).
 model OperatorQuote {
+  emails EmailMessage[] @relation("EmailMessageOperatorQuote")
   id String @id @default(uuid()) @db.Uuid
 
   /// The enquiry being sourced. Restrict, not Cascade: quotes are the record

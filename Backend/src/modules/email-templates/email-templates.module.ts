@@ -1,3 +1,6 @@
+import { TripRequestsModule } from '../trip-requests/trip-requests.module.js';
+import { OperatorQuotesModule } from '../operator-quotes/operator-quotes.module.js';
+import { TasksModule } from '../tasks/tasks.module.js';
 import { Module } from '@nestjs/common';
 import { ClientsModule } from '../clients/clients.module.js';
 import { OperatorsModule } from '../operators/operators.module.js';
@@ -16,7 +19,7 @@ import { EmailsService } from './emails.service.js';
  * this module, so it adds no cycle.
  */
 @Module({
-  imports: [ClientsModule, OperatorsModule, TripsModule, QuotesModule, ReceivablesModule, ItinerariesModule],
+  imports: [TripRequestsModule, OperatorQuotesModule, TasksModule, ClientsModule, OperatorsModule, TripsModule, QuotesModule, ReceivablesModule, ItinerariesModule],
   controllers: [EmailTemplatesController, EmailsController],
   providers: [EmailTemplatesService, EmailsService],
 })
