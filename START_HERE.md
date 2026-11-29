@@ -5,9 +5,10 @@ sections 4–6 matter. (For the AI: the project state is in `HANDOFF.md`, the
 rules in `AGENTS.md`, the procedure in `docs/REVIEW_PLAYBOOK.md`.)
 
 Checked on 11 Oct 2026: the database backup restores cleanly into a fresh
-database. Last verified 10 Nov 2026: backend 599 tests pass, frontend builds,
-the Postman collection is green on the test API. Where the project stands and
-what is next: `HANDOFF.md`, "Read this first".
+database. Last verified 29 Nov 2026: backend 1,312 tests pass, frontend
+builds (46 pages), the Postman collection is green twice on the test API
+(502 requests, 0 failures). Where the project stands and what is next:
+`HANDOFF.md`, "Read this first — the state on 29 Nov 2026".
 
 ---
 
@@ -19,13 +20,20 @@ what is next: `HANDOFF.md`, "Read this first".
 | Frontend env | `Frontend/.env.local` | `Frontend/.env.local` |
 | Handoff folder | `~/Desktop/works/Tribeca-Jets-Handoff/` | anywhere, e.g. the same path |
 
-The handoff folder holds `db/tribeca_jets_2026-10-08_after_operators.dump`
-(your database now), `storage_now/` (your uploaded files) and
+The handoff folder holds `db/tribeca_jets_2026-11-29_end_of_day.dump`
+(your database now, with every migration through B7), `storage_now/` (your uploaded files) and
 `backup_before_wipe/` (the old data, just in case). They contain password
 hashes and your settings — **never commit or upload them**.
 
 Note: `Backend/.env` has your SMTP mail server set, so the dev API on the new
-machine **sends real email** (invitations, 2FA codes), as it does here.
+machine **sends real email** (invitations, 2FA codes), as it does here —
+and since B7 (29 Nov) every booking emails every Admin and Super Admin,
+which on your database includes your own address.
+
+`Backend/.env` has **no `SETTINGS_ENCRYPTION_KEY`**. Without one, Settings ›
+WhatsApp & AI cannot read its stored secrets. Add one (`openssl rand -base64
+32`) only if you will work on the WhatsApp assistant; secrets saved under a
+different key must be entered again.
 
 ## 2. Install on the new machine
 
@@ -48,7 +56,7 @@ npm run services:up          # Postgres + Redis in Docker; wait ~10 seconds
 
 # Restore YOUR database — do NOT run db:seed (it brings demo data back)
 docker exec -i tribeca_postgres pg_restore -U tribeca -d tribeca_jets --clean --if-exists --no-owner \
-  < ~/Desktop/works/Tribeca-Jets-Handoff/db/tribeca_jets_2026-10-08_after_operators.dump
+  < ~/Desktop/works/Tribeca-Jets-Handoff/db/tribeca_jets_2026-11-29_end_of_day.dump
 npm run db:deploy            # "No pending migrations" is the expected answer
 
 # Your uploaded files (profile photo, operator document)
@@ -86,8 +94,9 @@ first message — that prompt makes it read everything. A `review-module`
 workflow is in `.agent/workflows/`. Use the strongest model it offers for
 this work.
 
-Either tool should answer with the current state and "next: Import / Export (#31)"
-(with modules #1–#30 reviewed, migrated and verified)
+Either tool should answer with the current state: Feedback B1–B7 done and
+pushed, B8–B12 waiting on Ari's answers, and next the independent work in
+`HANDOFF.md` (reminders and alerts through notifications)
 before writing any code. If it starts coding straight away, stop it and tell
 it to read the files first.
 

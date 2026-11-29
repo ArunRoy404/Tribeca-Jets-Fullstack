@@ -15,7 +15,89 @@ for a review, and how the owner likes to work, is in
 
 ## Part 1 — Where we are
 
-### 29 Nov 2026 — B4 reviewed by Claude; fixes uncommitted; migration next
+### Read this first — the state on 29 Nov 2026 (end of day)
+
+**Everything is committed and pushed to `origin/roy`.** The developer is
+moving to another machine; this section is the whole picture. The detailed
+log of the day follows it.
+
+**Feedback build (`docs/FEEDBACK_IMPLEMENTATION_PLAN.md`):**
+
+| Batch | State |
+|---|---|
+| B1 Money and Settings · B2 Small fixes · B3 Workflow rules | ✅ done (27 Nov) |
+| B4 Trip data | ✅ done (29 Nov) — passport reuse decided by the developer |
+| B5 Email and PDF design | ✅ done (29 Nov) — font (Q14) and jet image (Q13) slot in later |
+| B6 Emails that tell the truth, and invoices | ✅ done (29 Nov) — Codex started, Claude finished |
+| B7 Notifications | ✅ done (29 Nov) — built by Claude; email opt-out waits on Q15 |
+| B8 Invoices and credit | ⏳ waits on Ari Q17, Q3 — and the developer's OK to build B8 before B9 |
+| B9 FET Accounting | ⏳ waits on Q1, Q2, Q3, Q5, and B8 |
+| B10 Expenses and receipts | ⏳ waits on Q6, Q7 |
+| B11 Trips, clients, referrals, look | ⏳ waits on Q8–Q14, Q16, R1 Q1, R1 Q2 |
+| B12 Ask AI on OpenAI | ⏳ waits on Q19 |
+
+Every done batch: reviewed, migrated (dev database **and** Postman copy on
+the Mac), Postman green twice, label audit clean, committed in batches.
+**Codex built B1–B5; Claude built B6 (finishing Codex's start) and B7**
+because Codex hit its limit — the developer's call for those two; the
+"Codex builds, Claude reviews" rule in the plan stands otherwise.
+
+**Checks at the end of the day:** backend lint, tsc, 121 files / 1,312
+tests; frontend lint and build (46 pages); Postman full collection twice
+green (502 requests, 361 assertions, 0 failures); label audit 0 mislabelled
+of 878 examples.
+
+**Waiting on the developer (not code):**
+1. **Screen checks for B4, B5, B6 and B7** — all deferred to later, in
+   `docs/DEVELOPER_TEST_CHECKLIST.md`. B6's invoice checks are worth doing
+   before B8, which builds on them.
+2. **Send Ari** the update (`docs/feedback-replies/PROGRESS_FOR_ARI.md`,
+   current to 29 Nov) and a nudge on the 19 questions
+   (`QUESTIONS_FOR_ARI.md`, sent 25 Nov, none answered). Q17 + Q3 alone
+   unblock B8.
+3. **OK to build B8 before B9** (reverses D13; an FET entry hangs off a
+   client payment, which B8 changes). Recommended.
+4. **More Round 3 feedback?** Only part one (R3-01–06) came in; it is built.
+5. **Production** deploys from `roy`: B4–B7 and their four migrations
+   (applied on container start) are pushed. Confirm Dokploy deployed and the
+   bell and the Invoices page load. Bookings there now email every Admin and
+   Super Admin.
+6. **Owner tests / decisions:** Import/Export (#31, five open decisions),
+   PDF generator, Client Portal, AI assistant — "built & ready for owner
+   test"; WhatsApp's permanent Meta token and the owner's OK before real
+   client data goes to OpenAI.
+
+**Next code work that needs nothing from Ari (recommended order):**
+1. **Reminders and alerts through notifications** — the settings map
+   (`docs/MODULES.md` §26, the three Notifications rows) waits on a daily
+   reminder job: follow-ups due, invoices coming due / overdue, operator
+   bills due, quotes about to expire, each calling `notify()`; plus flight
+   status alerts to the trip's broker from Flight Tracking. Original scope
+   item #33. Only the email opt-out waits on Q15, exactly as in B7. Write a
+   brief first (`docs/codex-prompts/`), as for every batch.
+2. **Operator-bill merge fields** for Email Templates, so a remittance
+   email can state the amount (Operator Payments, "Waiting" table in
+   `MODULE_FEATURE_STATUS.md`).
+3. **Housekeeping:** five older Postman builders (08, 09, 10, 12, 13) still
+   carry private copies of the shared helpers — move each to
+   `builder_common` when its folder is next rebuilt (Known findings below).
+
+**On the new machine:** follow `START_HERE.md`. Restore
+`~/Desktop/works/Tribeca-Jets-Handoff/db/tribeca_jets_2026-11-29_end_of_day.dump`
+(every migration through B7; `db:deploy` should say nothing pending) and
+`storage_now/` (synced 29 Nov). Rebuild the Postman copy from it. `.env`
+has no `SETTINGS_ENCRYPTION_KEY` — add one only for WhatsApp work. The
+Postman test API runs on 4100 with `MAIL_DRIVER=log` and Redis db 1 (see
+`docs/REVIEW_PLAYBOOK.md`); for a live mail check use a throwaway Mailpit
+container (`axllent/mailpit`, `MP_ENABLE_CHAOS=true` for real 550
+refusals), never the real SMTP server — the dev database has a Super Admin
+at the developer's real address.
+
+**This Mac only:** Docker's arm64 `node:22-bookworm-slim` layer is damaged
+(build the API image with `--platform linux/amd64`); disk is tight (~6 GB
+free). Neither carries over.
+
+### 29 Nov 2026 — the day in detail (B4 review through B7)
 
 - **Review done (step 1 of 5).** The B4 code matches the brief: scope and
   404 order, D15 exclusions, create-omits / edit-clears, the photo fallback
@@ -403,7 +485,7 @@ commit-only follow-up. Fetch the current branch before resuming elsewhere.
   and image and B7's opt-out wait). B8-before-B9 still needs the
   developer's OK. Production deploys from `roy`; `main` is not used.
 
-### Read this first — the state on 25 Nov 2026 (end of day)
+### The state on 25 Nov 2026 (end of day) — superseded by "Read this first" above
 
 - **Where to pick up (on another machine):** everything is committed and
   pushed on `roy`. **We are in the feedback phase; no code has been written
