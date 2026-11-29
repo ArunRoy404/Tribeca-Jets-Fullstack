@@ -630,7 +630,9 @@ export class ClientPortalService {
               },
             },
             passengers: {
-              orderBy: { createdAt: 'asc' },
+              // A passenger removed from the manifest is archived, never deleted.
+              where: { deletedAt: null },
+              orderBy: { sequence: 'asc' },
               select: { fullName: true, passportNumber: true },
             },
           },

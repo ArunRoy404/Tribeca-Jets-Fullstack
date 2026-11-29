@@ -56,48 +56,51 @@ describe('B4 passenger and luggage validation', () => {
 });
 
 describe('B4 saved passengers', () => {
-  it('de-duplicates trimmed case-insensitive names and DOB; latest values win, never passport', () => {
-    const recent = { id: 'new', fullName: '  Ada Ward  ', dateOfBirth: new Date('1980-01-02'), weightLb: 180, lastTripReference: 'TJ-42', passportNumber: 'SECRET' };
+  it('de-duplicates trimmed case-insensitive names and DOB; the latest weight and passport win', () => {
+    const recent = { id: 'new', fullName: '  Ada Ward  ', dateOfBirth: new Date('1980-01-02'), weightLb: 180, passportNumber: 'P-NEW', lastTripReference: 'TJ-42', notes: 'internal' };
     const result = uniquePastPassengers([
-      recent, { ...recent, id: 'old', fullName: 'ada ward', weightLb: 170, lastTripReference: 'TJ-1' },
+      recent, { ...recent, id: 'old', fullName: 'ada ward', weightLb: 170, passportNumber: 'P-OLD', lastTripReference: 'TJ-1' },
       { ...recent, id: 'other-dob', dateOfBirth: new Date('1981-01-02') },
       { ...recent, id: 'no-dob', dateOfBirth: null },
       { ...recent, id: 'duplicate-no-dob', fullName: 'ADA WARD', dateOfBirth: null },
     ]);
     expect(result).toHaveLength(3);
-    expect(result[0]).toEqual({ id: 'new', fullName: 'Ada Ward', dateOfBirth: recent.dateOfBirth, weightLb: 180, lastTripReference: 'TJ-42' });
-    expect(JSON.stringify(result)).not.toContain('passport');
+    // Explicit allowlist: nothing beyond these fields leaves the helper.
+    expect(result[0]).toEqual({ id: 'new', fullName: 'Ada Ward', dateOfBirth: recent.dateOfBirth, weightLb: 180, passportNumber: 'P-NEW', lastTripReference: 'TJ-42' });
   });
 
   it('preserves a most-recent blank weight rather than reviving an older value', () => {
-    const row = { id: 'new', fullName: 'Ada', dateOfBirth: null, weightLb: null, lastTripReference: 'TJ-42' };
-    expect(uniquePastPassengers([row, { ...row, id: 'old', weightLb: 180 }])[0]?.weightLb).toBeNull();
+    const row = { id: 'new', fullName: 'Ada', dateOfBirth: null, weightLb: null, passportNumber: null, lastTripReference: 'TJ-42' };
+    const [latest] = uniquePastPassengers([row, { ...row, id: 'old', weightLb: 180, passportNumber: 'P-OLD' }]);
+    expect(latest?.weightLb).toBeNull();
+    expect(latest?.passportNumber).toBeNull();
   });
 
   it('queries only visible live trips/passengers, de-duplicates before search and pagination', async () => {
     const candidates = [
-      { id: 'new', fullName: ' Ada ', dateOfBirth: null, weightLb: 180, trip: { reference: 42 } },
-      { id: 'old', fullName: 'ada', dateOfBirth: null, weightLb: 170, trip: { reference: 1 } },
-      { id: 'next', fullName: 'Grace', dateOfBirth: null, weightLb: null, trip: { reference: 2 } },
+      { id: 'new', fullName: ' Ada ', dateOfBirth: null, weightLb: 180, passportNumber: 'P-1', trip: { reference: 42 } },
+      { id: 'old', fullName: 'ada', dateOfBirth: null, weightLb: 170, passportNumber: 'P-0', trip: { reference: 1 } },
+      { id: 'next', fullName: 'Grace', dateOfBirth: null, weightLb: null, passportNumber: 'G-9', trip: { reference: 2 } },
     ];
     const findMany = vi.fn().mockResolvedValue(candidates);
     const service = new TripsService({ tripPassenger: { findMany } } as never, {} as never, {} as never, {} as never, {} as never, {} as never, {} as never);
     const page = await service.pastPassengersForClient(broker, clientId, { page: 2, limit: 1 });
     expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: { deletedAt: null, trip: { is: { clientId, deletedAt: null, OR: [{ assignedBrokerId: broker.id }, { assignedBrokerId: null }] } } },
-      select: { id: true, fullName: true, dateOfBirth: true, weightLb: true, trip: { select: { reference: true } } },
+      select: { id: true, fullName: true, dateOfBirth: true, weightLb: true, passportNumber: true, trip: { select: { reference: true } } },
       orderBy: [{ trip: { departureDate: { sort: 'desc', nulls: 'last' } } }, { trip: { createdAt: 'desc' } }, { tripId: 'desc' }, { sequence: 'asc' }, { id: 'asc' }],
     }));
-    expect(page.items).toEqual([{ id: 'next', fullName: 'Grace', dateOfBirth: null, weightLb: null, lastTripReference: 'TJ-2' }]);
+    expect(page.items).toEqual([{ id: 'next', fullName: 'Grace', dateOfBirth: null, weightLb: null, passportNumber: 'G-9', lastTripReference: 'TJ-2' }]);
     expect(page.meta.total).toBe(2);
     const search = await service.pastPassengersForClient(broker, clientId, { page: 1, limit: 10, search: 'ADA' });
     expect(search.items).toHaveLength(1);
     expect(search.items[0]?.weightLb).toBe(180);
+    expect(search.items[0]?.passportNumber).toBe('P-1');
     expect(queryClientPassengersSchema.safeParse({ sortBy: 'passportNumber' }).success).toBe(false);
   });
 
   it('a trip outside reach contributes nothing even for a client the caller can read', async () => {
-    const rows = [{ id: 'secret', assignedBrokerId: 'other', clientId, deletedAt: null, fullName: 'Hidden', dateOfBirth: null, weightLb: 190, trip: { reference: 99 } }];
+    const rows = [{ id: 'secret', assignedBrokerId: 'other', clientId, deletedAt: null, fullName: 'Hidden', dateOfBirth: null, weightLb: 190, passportNumber: 'X-1', trip: { reference: 99 } }];
     const findMany = vi.fn(async ({ where }) => rows.filter((row) => where.trip.is.OR.some((scope: { assignedBrokerId: string | null }) => scope.assignedBrokerId === row.assignedBrokerId)));
     const service = new TripsService({ tripPassenger: { findMany } } as never, {} as never, {} as never, {} as never, {} as never, {} as never, {} as never);
     expect((await service.pastPassengersForClient(broker, clientId, { page: 1, limit: 10 })).items).toEqual([]);

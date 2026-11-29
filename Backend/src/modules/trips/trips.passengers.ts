@@ -4,6 +4,8 @@ export interface PastPassenger {
   fullName: string;
   dateOfBirth: Date | null;
   weightLb: number | null;
+  /** The developer's decision (29 Nov 2026): reused, from trips the caller can already read. */
+  passportNumber: string | null;
   lastTripReference: string;
 }
 
@@ -15,7 +17,10 @@ export function uniquePastPassengers(rows: PastPassenger[]): PastPassenger[] {
     const key = JSON.stringify([fullName.toLowerCase(), row.dateOfBirth?.toISOString().slice(0, 10) ?? null]);
     if (seen.has(key)) return [];
     seen.add(key);
-    // Explicit allowlist: passport numbers must never become suggestions.
-    return [{ id: row.id, fullName, dateOfBirth: row.dateOfBirth, weightLb: row.weightLb, lastTripReference: row.lastTripReference }];
+    // Explicit allowlist. The most recent trip's passport wins, like its weight.
+    return [{
+      id: row.id, fullName, dateOfBirth: row.dateOfBirth, weightLb: row.weightLb,
+      passportNumber: row.passportNumber, lastTripReference: row.lastTripReference,
+    }];
   });
 }

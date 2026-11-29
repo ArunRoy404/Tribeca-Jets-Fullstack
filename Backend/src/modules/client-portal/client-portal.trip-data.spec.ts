@@ -50,6 +50,13 @@ describe('B4 client portal boundary', () => {
     hasNoOperatorData(vi.mocked(renderItineraryPdf).mock.calls.at(-1)?.[0]);
   });
 
+  it('the client itinerary PDF lists only the live manifest, in its order', async () => {
+    const { prisma, service } = setup();
+    await service.itineraryPdf(token, 'itinerary');
+    const passengers = prisma.itinerary.findFirst.mock.calls[0]?.[0]?.select?.trip?.select?.passengers;
+    expect(passengers).toMatchObject({ where: { deletedAt: null }, orderBy: { sequence: 'asc' } });
+  });
+
   it('the client itinerary PDF reads quote photos between its override and fleet fallback', async () => {
     const { service, settings } = setup();
     await service.itineraryPdf(token, 'itinerary');

@@ -84,7 +84,7 @@ export class ClientsController {
   }
 
   @Get(':id/passengers')
-  @ApiOperation({ summary: 'Saved passengers from visible live trips', description: 'Client scope and trip scope both apply. De-duplicated by trimmed case-insensitive name and date of birth, newest trip first. No passport numbers.' })
+  @ApiOperation({ summary: 'Saved passengers from visible live trips', description: 'Client scope and trip scope both apply. De-duplicated by trimmed case-insensitive name and date of birth, newest trip first. The newest trip supplies the weight and passport number; only trips the caller can read contribute.' })
   passengers(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Query() query: QueryClientPassengersDto) {
     return this.clients.passengers(user, id, query);
   }

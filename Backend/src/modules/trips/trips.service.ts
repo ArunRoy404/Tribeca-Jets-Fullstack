@@ -1816,11 +1816,11 @@ export class TripsService {
         { trip: { departureDate: { sort: 'desc', nulls: 'last' } } },
         { trip: { createdAt: 'desc' } }, { tripId: 'desc' }, { sequence: 'asc' }, { id: 'asc' },
       ],
-      select: { id: true, fullName: true, dateOfBirth: true, weightLb: true, trip: { select: { reference: true } } },
+      select: { id: true, fullName: true, dateOfBirth: true, weightLb: true, passportNumber: true, trip: { select: { reference: true } } },
     });
     const unique = uniquePastPassengers(rows.map((row) => ({
       id: row.id, fullName: row.fullName, dateOfBirth: row.dateOfBirth,
-      weightLb: row.weightLb, lastTripReference: `TJ-${row.trip.reference}`,
+      weightLb: row.weightLb, passportNumber: row.passportNumber, lastTripReference: `TJ-${row.trip.reference}`,
     })));
     const words = query.search?.toLowerCase().split(/\s+/) ?? [];
     const matches = unique.filter((row) => words.every((word) => row.fullName.toLowerCase().includes(word)));
