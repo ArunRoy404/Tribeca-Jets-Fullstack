@@ -716,11 +716,11 @@ Quotes · View money, rather than published in these defaults.
 
 | Setting (section) | Read by | Hardcoded today | Status |
 |---|---|---|---|
-| Company name, email, website, phone, address, client-services label (Company) | Public branding ✅; Email Templates (sender, merge fields), Quotes/Itineraries letterhead ⬜ | `TribecaLetterhead.jsx`; `MAIL_FROM` env default | 🟡 stored; branding reads it |
-| Logo (Company) | Every sidebar and the sign-in page ✅; letterhead, PDF generator ⬜ | built-in marks until one is uploaded | 🟡 app ✅, documents ⬜ |
+| Company name, email, website, phone, address, client-services label (Company) | Public branding ✅; letterhead, every PDF (metadata, header, contact footer) and every email (brand, contact footer) ✅ since B5 (29 Nov); the email *sender* name ⬜ | `MAIL_FROM` env default for the From line | 🟡 all but the From line |
+| Logo (Company) | Every sidebar and the sign-in page ✅; letterhead, every PDF (any uploaded format, converted) and the email header (PNG, logo-on-dark first) ✅ since B5 (29 Nov) | built-in marks until one is uploaded | ✅ |
 | Logo for dark backgrounds (Company, 10 Nov) | `BrandLogo` wherever it sits on a dark background (`tone="light"` — the sidebar); public at `GET /settings/branding/logo-on-dark` | the main logo | ✅ |
 | Bank wire details (Company, 9 Nov) | Receivables detail, Client Portal statement, invoice PDF | none — the card is left out | ✅ (the Settings form saved nothing until 10 Nov) |
-| Show contact block / logo on PDFs / broker contact (Company) | PDF generator, Itinerary preview | always shown | ⬜ waits on PDF generator |
+| Show contact block / logo on PDFs / broker contact (Company) | Every PDF (`documentBranding()`), the letterhead and previews, and the email contact footer — all or nothing — since B5 (29 Nov) | — | ✅ |
 | Default markup (Defaults) | Quotes — `quoteDefaults` on cost-only create; `suggestPrice` when markupRates is absent; Instant Estimate draft | — | ✅ |
 | Quote validity (Defaults) | Quotes — server `quoteDefaults`; new-quote form through `useDeskDefaults()` | — | ✅ |
 | Default FET % (Defaults) | Quotes / Trips create through shared `fetDefaults`; quote preview / suggestions; staff forms through `useDeskDefaults()` | — | ✅ |
@@ -739,9 +739,9 @@ Quotes · View money, rather than published in these defaults.
 | **Company timezone** (Company & Branding, default `America/New_York`) | WhatsApp assistant ✅; desk rules (`todayUtc()`) ⬜ | UTC for desk rules | 🟡 |
 | Failed sign-ins allowed, counting window, pause length, whose failures count (Rate Limiting, 15 Oct) | Auth — `SignInThrottleService` on sign-in and on My Account's password re-check | `@RateLimit` 5 requests / 15 min per IP on `/auth/login` (counted correct sign-ins too) — removed | ✅ |
 | Codes per address + window, wrong guesses per code (Rate Limiting, 15 Oct) | Auth — reset codes and two-factor resends; code verification | `@RateLimit` 3 / 15 min per IP on resends; `VERIFICATION_MAX_ATTEMPTS` env var — both removed | ✅ |
-| Email / in-app channels (Notifications) | Tasks Board notifications, Email sending | both always on | ⬜ |
-| Flight alerts to brokers (Notifications) | Flight Tracking — status change | — | ⬜ |
-| Follow-up / payment / quote-expiry reminders + timing (Notifications) | A reminder scheduler (new) reading Clients, Receivables, Operator Payments, Quotes | no scheduler | ⬜ waits on scheduler |
+| Email / in-app channels (Notifications) | `NotificationsService.notify()` (B7, 29 Nov) — the bell is not optional; turning the email copy off (per person or one company switch) waits on Ari's Q15 | both always on | ⬜ waits on Q15 |
+| Flight alerts to brokers (Notifications) | Flight Tracking — status change, through `notify()` (B7 built the delivery) | — | ⬜ next independent work (HANDOFF) |
+| Follow-up / payment / quote-expiry reminders + timing (Notifications) | A reminder scheduler (new) reading Clients, Receivables, Operator Payments, Quotes, delivering through `notify()` (B7) | no scheduler | ⬜ next independent work (HANDOFF) |
 | Import type, export scope and dates (Data) | Import / Export API (#31) — Import hidden until then | — | ⬜ not settings; screen state |
 | Backup line (Data) | — (states the server's schedule) | `BACKUP_POLICY` in `lib/settings.js` | ✅ static by design |
 | Quick links (Integrations) | — | `QUICK_LINKS` in `lib/settings.js` | Hidden 7 Oct (owner's decision) |

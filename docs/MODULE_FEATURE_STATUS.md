@@ -1506,7 +1506,7 @@ anywhere in the system.
 
 **Feedback B7 — done 29 Nov 2026 (built and reviewed by Claude; migration on the Postman copy; Postman green):** The bell's tasks list is now its "Tasks due" tab, unchanged. A failed email no longer creates an `EMAIL_FAILED` task; it notifies the sender (the enum value stays for tasks already written).
 
-**Feedback B6 — done 29 Nov 2026 (built and reviewed by Claude; migrations on the Postman copy; Postman green):** New system task kind `EMAIL_FAILED`: when the mail server finally refuses a composed email, the sender gets a HIGH task due today, linked to the client and trip, saying the reason and what happened to the document it marked sent. Created through `TasksService.emailFailed` (idempotent: the task's id is the email's). Becomes a notification in B7.
+**Feedback B6 — done 29 Nov 2026 (built and reviewed by Claude; migrations on the Postman copy; Postman green):** New system task kind `EMAIL_FAILED`: when the mail server finally refuses a composed email, the sender gets a HIGH task due today, linked to the client and trip, saying the reason and what happened to the document it marked sent. **Superseded by B7 (29 Nov):** a failed email now notifies its sender instead; `TasksService.emailFailed` is gone and nothing writes this kind any more (tasks already written keep it).
 
 - Trip approval, assignment, and decline tasks carry a system source.
   Trip archive and restore move those tasks with the trip and preserve
