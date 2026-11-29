@@ -531,6 +531,31 @@
       "key": "emailProbeAskId",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "notifyClientId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "notifyOriginId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "notifyDestinationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "notifyTripId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "notificationId",
+      "value": "",
+      "type": "string"
     }
   ],
   "event": [
@@ -48017,6 +48042,802 @@
               "body": "{\n  \"success\": true,\n  \"data\": {\n    \"openaiModel\": null,\n    \"phoneNumberId\": null,\n    \"graphVersion\": \"v25.0\",\n    \"openaiApiKey\": {\n      \"set\": false,\n      \"last4\": null,\n      \"masked\": null\n    },\n    \"accessToken\": {\n      \"set\": false,\n      \"last4\": null,\n      \"masked\": null\n    },\n    \"appSecret\": {\n      \"set\": false,\n      \"last4\": null,\n      \"masked\": null\n    },\n    \"verifyToken\": {\n      \"set\": false,\n      \"last4\": null,\n      \"masked\": null\n    },\n    \"encryptionReady\": true,\n    \"assistantEnabled\": false,\n    \"readiness\": {\n      \"openai\": false,\n      \"meta\": false,\n      \"metaMissing\": [\n        \"phoneNumberId\",\n        \"accessToken\",\n        \"appSecret\",\n        \"verifyToken\"\n      ],\n      \"phonesLinked\": 0,\n      \"phoneLimit\": 5,\n      \"encryptionReady\": true\n    },\n    \"webhookUrl\": \"http://localhost:4000/api/webhooks/whatsapp\"\n  }\n}"
             }
           ]
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "/*",
+              " * Signs this folder in as the seeded SUPER_ADMIN.",
+              " *",
+              " * Runs before every request in the folder but only acts when the",
+              " * current session is for a different account, so it costs one login",
+              " * per run rather than one per request. `pm.variables` is run-scoped,",
+              " * so a fresh run always re-authenticates.",
+              " *",
+              " * This is why no folder below `01 \u00b7 Auth` contains a login request:",
+              " * auth endpoints are documented once, in one place.",
+              " */",
+              "const NEEDED = 'owner';",
+              "",
+              "if (pm.variables.get('_sessionAs') !== NEEDED) {",
+              "    pm.sendRequest({",
+              "        url: pm.variables.get('baseUrl') + '/auth/login',",
+              "        method: 'POST',",
+              "        header: { 'Content-Type': 'application/json' },",
+              "        body: {",
+              "            mode: 'raw',",
+              "            raw: JSON.stringify({",
+              "                email: pm.collectionVariables.get('ownerEmail'),",
+              "                password: pm.collectionVariables.get('password'),",
+              "            }),",
+              "        },",
+              "    }, function (err, res) {",
+              "        if (err) { console.error('session setup failed', err); return; }",
+              "",
+              "        const body = res.json();",
+              "        // security@ has two-factor on, so a password alone leaves the",
+              "        // session incomplete. Finish the challenge before continuing,",
+              "        // or every request in the folder 401s.",
+              "        if (body && body.data && body.data.requiresTwoFactor) {",
+              "            const code = body.data.devCode && body.data.devCode.code;",
+              "            pm.sendRequest({",
+              "                url: pm.variables.get('baseUrl') + '/auth/two-factor/verify',",
+              "                method: 'POST',",
+              "                header: { 'Content-Type': 'application/json' },",
+              "                body: { mode: 'raw', raw: JSON.stringify({ code: code }) },",
+              "            }, function (e, verifyRes) {",
+              "                pm.variables.set('_sessionAs', NEEDED);",
+              "                captureCsrf(verifyRes);",
+              "            });",
+              "            return;",
+              "        }",
+              "",
+              "        pm.variables.set('_sessionAs', NEEDED);",
+              "        captureCsrf(res);",
+              "    });",
+              "}",
+              "",
+              "// Writes need X-CSRF-Token, and the value is only readable from the",
+              "// cookie the server just set.",
+              "//",
+              "// Parsed out of Set-Cookie rather than read from pm.cookies.jar():",
+              "// the jar is not reliably populated in Newman, and a jar read that",
+              "// comes back empty would clobber a working token with undefined.",
+              "function captureCsrf(res) {",
+              "    if (!res) return;",
+              "    const cookies = res.headers.all()",
+              "        .filter(function (h) { return h.key.toLowerCase() === 'set-cookie'; })",
+              "        .map(function (h) { return h.value; });",
+              "    for (var i = 0; i < cookies.length; i++) {",
+              "        const match = /tj_csrf=([^;]+)/.exec(cookies[i]);",
+              "        if (match) { pm.collectionVariables.set('csrfToken', match[1]); return; }",
+              "    }",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "33 \u00b7 Notifications",
+      "description": "Notifications (Feedback B7): your own bell. The system writes them \u2014 a booking tells every administrator, an undelivered email tells its sender \u2014 and emails each through the mail queue. Runs alone: it books one trip as the broker and archives it at the end.",
+      "item": [
+        {
+          "name": "01 \u00b7 Setup \u2014 two airports",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const airports = pm.response.json().data;",
+                  "pm.collectionVariables.set('notifyOriginId', airports[0].id);",
+                  "pm.collectionVariables.set('notifyDestinationId', airports[1].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/airports?limit=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "airports"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "2",
+                  "description": "optional."
+                }
+              ]
+            },
+            "description": "Finds the route the booking below flies."
+          },
+          "response": []
+        },
+        {
+          "name": "02 \u00b7 Setup \u2014 a client the broker can see",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// This request is made as a different account; the folder script",
+                  "// signs the owner back in on the next request.",
+                  "if (pm.variables.get('_sessionAs') !== 'broker') {",
+                  "    pm.sendRequest({",
+                  "        url: pm.variables.get('baseUrl') + '/auth/login', method: 'POST',",
+                  "        header: { 'Content-Type': 'application/json' },",
+                  "        body: { mode: 'raw', raw: JSON.stringify({",
+                  "            email: pm.collectionVariables.get('brokerEmail'),",
+                  "            password: pm.collectionVariables.get('password'),",
+                  "        }) },",
+                  "    }, function (err, res) {",
+                  "        if (err || !res) { return; }",
+                  "        pm.variables.set('_sessionAs', 'broker');",
+                  "        res.headers.all().filter(function (h) { return h.key.toLowerCase() === 'set-cookie'; })",
+                  "            .forEach(function (h) {",
+                  "                const match = /tj_csrf=([^;]+)/.exec(h.value);",
+                  "                if (match) { pm.collectionVariables.set('csrfToken', match[1]); }",
+                  "            });",
+                  "    });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('notifyClientId', pm.response.json().data[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clients?limit=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "1",
+                  "description": "optional."
+                }
+              ]
+            },
+            "description": "As the broker: a client within their reach, for their booking."
+          },
+          "response": []
+        },
+        {
+          "name": "03 \u00b7 A broker books a trip",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// This request is made as a different account; the folder script",
+                  "// signs the owner back in on the next request.",
+                  "if (pm.variables.get('_sessionAs') !== 'broker') {",
+                  "    pm.sendRequest({",
+                  "        url: pm.variables.get('baseUrl') + '/auth/login', method: 'POST',",
+                  "        header: { 'Content-Type': 'application/json' },",
+                  "        body: { mode: 'raw', raw: JSON.stringify({",
+                  "            email: pm.collectionVariables.get('brokerEmail'),",
+                  "            password: pm.collectionVariables.get('password'),",
+                  "        }) },",
+                  "    }, function (err, res) {",
+                  "        if (err || !res) { return; }",
+                  "        pm.variables.set('_sessionAs', 'broker');",
+                  "        res.headers.all().filter(function (h) { return h.key.toLowerCase() === 'set-cookie'; })",
+                  "            .forEach(function (h) {",
+                  "                const match = /tj_csrf=([^;]+)/.exec(h.value);",
+                  "                if (match) { pm.collectionVariables.set('csrfToken', match[1]); }",
+                  "            });",
+                  "    });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('notifyTripId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}",
+                "description": "Required on every write. Captured automatically after any login or refresh."
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{notifyClientId}}\",                   // a client the broker can see\n  \"type\": \"ONE_WAY\",                                   // ONE_WAY | ROUND_TRIP | MULTI_LEG\n  \"status\": \"BOOKED\",                                  // the booking every administrator is told about\n  \"legs\": [\n    { \"originAirportId\": \"{{notifyOriginId}}\", \"destinationAirportId\": \"{{notifyDestinationId}}\", \"departureDate\": \"2026-12-18\" }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/trips",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trips"
+              ]
+            },
+            "description": "The event. Every booking \u2014 `POST /trips` or booking a quote \u2014 notifies every active Admin and Super Admin except whoever booked it, in the bell and by email (R2-T5). An approver who was just emailed \"approval required\" gets the bell only, not a second email."
+          },
+          "response": [
+            {
+              "name": "201 \u00b7 Booked (the administrators are notified)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/trips",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "trips"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"clientId\": \"ea34cbcb-f378-4322-ab18-e0ca55ae3eab\",\n  \"type\": \"ONE_WAY\",\n  \"status\": \"BOOKED\",\n  \"legs\": [\n    {\n      \"originAirportId\": \"aa6aaefa-b9bd-4a20-9da2-ff8540359787\",\n      \"destinationAirportId\": \"66e8196d-99f4-47e7-89fc-841fb3fb1456\",\n      \"departureDate\": \"2026-12-18\"\n    }\n  ]\n}"
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"70b73ccf-00f5-48cb-a572-18abb40211f5\",\n    \"reference\": 39,\n    \"clientId\": \"ea34cbcb-f378-4322-ab18-e0ca55ae3eab\",\n    \"client\": {\n      \"id\": \"ea34cbcb-f378-4322-ab18-e0ca55ae3eab\",\n      \"firstName\": \"test lead\",\n      \"lastName\": \"test lead\",\n      \"companyName\": \"test lead company\",\n      \"email\": null,\n      \"phone\": null,\n      \"type\": \"DIRECT\",\n      \"status\": \"ACTIVE\"\n    },\n    \"assignedBrokerId\": \"56b7e8d2-0d73-42af-bdd7-8e3c75bfcf42\",\n    \"assignedBroker\": {\n      \"id\": \"56b7e8d2-0d73-42af-bdd7-8e3c75bfcf42\",\n      \"firstName\": \"Jordan\",\n      \"lastName\": \"Broker\",\n      \"email\": \"broker@example.com\"\n    },\n    \"tripRequestId\": null,\n    \"quoteId\": null,\n    \"operatorId\": null,\n    \"operator\": null,\n    \"aircraftId\": null,\n    \"aircraft\": null,\n    \"aircraftDescription\": null,\n    \"type\": \"ONE_WAY\",\n    \"status\": \"BOOKED\",\n    \"operatorConfirmedAt\": null,\n    \"contractSentAt\": null,\n    \"contractReceivedAt\": null,\n    \"operatorPaymentReceivedAt\": null,\n    \"approvalStatus\": \"PENDING\",\n    \"approvedAt\": null,\n    \"approvedById\": null,\n    \"approvedBy\": null,\n    \"rejectionReason\": null,\n    \"passengerCount\": null,\n    \"luggageCount\": null,\n    \"luggageWeightLb\": null,\n    \"departureDate\": \"2026-12-18T00:00:00.000Z\",\n    \"basePrice\": null,\n    \"fetEnabled\": true,\n    \"fetRate\": 0.075,\n    \"operatorCost\": null,\n    \"lineItems\": [],\n    \"legs\": [\n      {\n        \"id\": \"fe43d6af-e0ca-48db-9313-0abd595d3d58\",\n        \"sequence\": 1,\n        \"originAirportId\": \"aa6aaefa-b9bd-4a20-9da2-ff8540359787\",\n        \"originAirport\": {\n          \"id\": \"aa6aaefa-b9bd-4a20-9da2-ff8540359787\",\n          \"icao\": \"EGGW\",\n          \"iata\": \"LTN\",\n          \"name\": \"London Luton Airport\",\n          \"city\": \"Luton\",\n          \"country\": \"United Kingdom\",\n          \"assignedFbo\": null\n        },\n        \"destinationAirportId\": \"66e8196d-99f4-47e7-89fc-841fb3fb1456\",\n        \"destinationAirport\": {\n          \"id\": \"66e8196d-99f4-47e7-89fc-841fb3fb1456\",\n          \"icao\": \"KHPN\",\n          \"iata\": \"HPN\",\n          \"name\": \"Westchester County Airport\",\n          \"city\": \"White Plains\",\n          \"country\": \"USA\",\n          \"assignedFbo\": null\n        },\n        \"departureDate\": \"2026-12-18T00:00:00.000Z\",\n        \"departureTime\": null\n      }\n    ],\n    \"createdAt\": \"2026-11-29T10:07:51.698Z\",\n    \"createdById\": \"56b7e8d2-0d73-42af-bdd7-8e3c75bfcf42\",\n    \"updatedAt\": \"2026-11-29T10:07:51.698Z\",\n    \"updatedById\": \"56b7e8d2-0d73-42af-bdd7-8e3c75bfcf42\",\n    \"deletedAt\": null,\n    \"deletedById\": null,\n    \"restoredAt\": null,\n    \"restoredById\": null,\n    \"deletedBy\": null,\n    \"restoredBy\": null,\n    \"quote\": null,\n    \"tripRequest\": null,\n    \"passengers\": [],\n    \"internalNotes\": null,\n    \"clientNotes\": null,\n    \"createdBy\": {\n      \"id\": \"56b7e8d2-0d73-42af-bdd7-8e3c75bfcf42\",\n      \"firstName\": \"Jordan\",\n      \"lastName\": \"Broker\",\n      \"email\": \"broker@example.com\"\n    },\n    \"updatedBy\": {\n      \"id\": \"56b7e8d2-0d73-42af-bdd7-8e3c75bfcf42\",\n      \"firstName\": \"Jordan\",\n      \"lastName\": \"Broker\",\n      \"email\": \"broker@example.com\"\n    },\n    \"itinerary\": null,\n    \"fetAmount\": null,\n    \"extrasTotal\": null,\n    \"totalPrice\": null,\n    \"grossProfit\": null,\n    \"marginPercentage\": null,\n    \"clientPayment\": {\n      \"state\": \"NOT_INVOICED\",\n      \"invoiced\": 0,\n      \"paid\": 0,\n      \"balance\": 0,\n      \"invoiceCount\": 0,\n      \"fullCharge\": null\n    },\n    \"operatorPayment\": {\n      \"state\": \"NOT_RECORDED\",\n      \"owed\": 0,\n      \"paid\": 0,\n      \"balance\": 0,\n      \"payableCount\": 0\n    },\n    \"operatorConfirmed\": false,\n    \"contractSent\": false,\n    \"contractReceived\": false,\n    \"contractStatus\": \"DRAFT\",\n    \"operatorPaymentReceived\": false,\n    \"requiresApproval\": true,\n    \"nextStatuses\": [\n      \"CONFIRMED\",\n      \"DRAFT\",\n      \"CANCELLED\"\n    ],\n    \"editable\": true\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "04 \u00b7 Your notifications",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const trip = pm.collectionVariables.get('notifyTripId');",
+                  "const notice = pm.response.json().data.find((n) => n.link === '/dashboard/trips/' + trip);",
+                  "pm.test('the booking is in the owner\\'s bell', () => pm.expect(notice, 'notification for the booking').to.be.an('object'));",
+                  "if (notice) { pm.collectionVariables.set('notificationId', notice.id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications?page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "optional \u00b7 integer \u2265 1. Default 1."
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "optional \u00b7 integer 1-100. Default 10."
+                },
+                {
+                  "key": "sortBy",
+                  "value": "createdAt",
+                  "disabled": true,
+                  "description": "optional \u00b7 createdAt (the only value). Default createdAt."
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc",
+                  "disabled": true,
+                  "description": "optional \u00b7 asc | desc. Default desc (newest first)."
+                },
+                {
+                  "key": "unread",
+                  "value": "true",
+                  "disabled": true,
+                  "description": "optional \u00b7 true (only unread) | false (only read). Default: both. No other parameter is accepted (400)."
+                }
+              ]
+            },
+            "description": "Yours only, newest first: `kind` (TRIP_BOOKED | EMAIL_FAILED), `title`, `body`, `link` (an app path), `readAt` (null while unread), `createdAt`, `createdBy` (who caused it; null for the system). No permission: every route acts on your own rows."
+          },
+          "response": [
+            {
+              "name": "200 \u00b7 Newest first",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/notifications?limit=3",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "notifications"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"id\": \"1cad00dd-eaea-4df0-a2a4-e9b4a93e014c\",\n      \"kind\": \"TRIP_BOOKED\",\n      \"title\": \"TJ-39 booked for test lead company\",\n      \"body\": \"Booked by Jordan Broker. Waiting for approval.\",\n      \"link\": \"/dashboard/trips/70b73ccf-00f5-48cb-a572-18abb40211f5\",\n      \"readAt\": null,\n      \"createdAt\": \"2026-11-29T10:07:51.728Z\",\n      \"createdBy\": {\n        \"id\": \"56b7e8d2-0d73-42af-bdd7-8e3c75bfcf42\",\n        \"firstName\": \"Jordan\",\n        \"lastName\": \"Broker\"\n      }\n    },\n    {\n      \"id\": \"b3fe76d9-8d82-4cc0-b9bd-f03d42c4d1c4\",\n      \"kind\": \"EMAIL_FAILED\",\n      \"title\": \"Email to B7 Probe 946800 was not delivered\",\n      \"body\": \"No document was marked sent by this email.\",\n      \"link\": \"/dashboard/email-templates?sent=true&email=d15dede5-ed35-4ca1-8b5f-8685a90c7195\",\n      \"readAt\": \"2026-11-29T10:06:47.272Z\",\n      \"createdAt\": \"2026-11-29T10:06:46.896Z\",\n      \"createdBy\": null\n    },\n    {\n      \"id\": \"f9417d7b-a28f-4813-9953-c163a900669d\",\n      \"kind\": \"TRIP_BOOKED\",\n      \"title\": \"TJ-38 booked for B7 Probe 946800\",\n      \"body\": \"Booked by Jordan Broker. Waiting for approval.\",\n      \"link\": \"/dashboard/trips/1c9e0b41-21b2-4a71-b77e-05d3b91f6331\",\n      \"readAt\": \"2026-11-29T10:06:46.866Z\",\n      \"createdAt\": \"2026-11-29T10:06:46.858Z\",\n      \"createdBy\": {\n        \"id\": \"56b7e8d2-0d73-42af-bdd7-8e3c75bfcf42\",\n        \"firstName\": \"Jordan\",\n        \"lastName\": \"Broker\"\n      }\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"limit\": 3,\n    \"total\": 10,\n    \"totalPages\": 4,\n    \"hasNext\": true,\n    \"hasPrevious\": false\n  }\n}"
+            },
+            {
+              "name": "400 \u00b7 A parameter it does not take",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/notifications?search=TJ",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "notifications"
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"_\": \"Unrecognized key: \\\"search\\\"\"\n  },\n  \"path\": \"/api/notifications\",\n  \"timestamp\": \"2026-11-29T10:07:51.757Z\"\n}"
+            },
+            {
+              "name": "401 \u00b7 Not signed in",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/notifications",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "notifications"
+                  ]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 401,\n  \"message\": \"Unauthorized\",\n  \"path\": \"/api/notifications\",\n  \"timestamp\": \"2026-11-29T10:07:51.758Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "05 \u00b7 Unread only",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications?page=1&limit=10&unread=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "optional \u00b7 integer \u2265 1. Default 1."
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "optional \u00b7 integer 1-100. Default 10."
+                },
+                {
+                  "key": "sortBy",
+                  "value": "createdAt",
+                  "disabled": true,
+                  "description": "optional \u00b7 createdAt (the only value). Default createdAt."
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc",
+                  "disabled": true,
+                  "description": "optional \u00b7 asc | desc. Default desc (newest first)."
+                },
+                {
+                  "key": "unread",
+                  "value": "true",
+                  "disabled": false,
+                  "description": "optional \u00b7 true (only unread) | false (only read). Default: both. No other parameter is accepted (400)."
+                }
+              ]
+            },
+            "description": "`unread=true`: only the ones not yet read."
+          },
+          "response": [
+            {
+              "name": "200 \u00b7 Unread",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/notifications?unread=true&limit=3",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "notifications"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"id\": \"1cad00dd-eaea-4df0-a2a4-e9b4a93e014c\",\n      \"kind\": \"TRIP_BOOKED\",\n      \"title\": \"TJ-39 booked for test lead company\",\n      \"body\": \"Booked by Jordan Broker. Waiting for approval.\",\n      \"link\": \"/dashboard/trips/70b73ccf-00f5-48cb-a572-18abb40211f5\",\n      \"readAt\": null,\n      \"createdAt\": \"2026-11-29T10:07:51.728Z\",\n      \"createdBy\": {\n        \"id\": \"56b7e8d2-0d73-42af-bdd7-8e3c75bfcf42\",\n        \"firstName\": \"Jordan\",\n        \"lastName\": \"Broker\"\n      }\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"limit\": 3,\n    \"total\": 1,\n    \"totalPages\": 1,\n    \"hasNext\": false,\n    \"hasPrevious\": false\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "06 \u00b7 How many are unread",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/unread-count",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notifications",
+                "unread-count"
+              ]
+            },
+            "description": "`{ unread }` \u2014 the number on the bell."
+          },
+          "response": [
+            {
+              "name": "200 \u00b7 The bell's number",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/notifications/unread-count",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "notifications",
+                    "unread-count"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"unread\": 1\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "07 \u00b7 Mark one read",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}",
+                "description": "Required on every write. Captured automatically after any login or refresh."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/{{notificationId}}/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notifications",
+                "{{notificationId}}",
+                "read"
+              ]
+            },
+            "description": "Yours only \u2014 anyone else's, or one that does not exist, is a 404. Reading one already read changes nothing."
+          },
+          "response": [
+            {
+              "name": "200 \u00b7 Read",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/notifications/{id}/read",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "notifications",
+                    "{id}",
+                    "read"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"1cad00dd-eaea-4df0-a2a4-e9b4a93e014c\",\n    \"kind\": \"TRIP_BOOKED\",\n    \"title\": \"TJ-39 booked for test lead company\",\n    \"body\": \"Booked by Jordan Broker. Waiting for approval.\",\n    \"link\": \"/dashboard/trips/70b73ccf-00f5-48cb-a572-18abb40211f5\",\n    \"readAt\": \"2026-11-29T10:07:51.762Z\",\n    \"createdAt\": \"2026-11-29T10:07:51.728Z\",\n    \"createdBy\": {\n      \"id\": \"56b7e8d2-0d73-42af-bdd7-8e3c75bfcf42\",\n      \"firstName\": \"Jordan\",\n      \"lastName\": \"Broker\"\n    }\n  }\n}"
+            },
+            {
+              "name": "404 \u00b7 Not yours, or no such notification",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/notifications/00000000-0000-4000-8000-000000000000/read",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "notifications",
+                    "00000000-0000-4000-8000-000000000000",
+                    "read"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 404,\n  \"message\": \"Notification not found\",\n  \"path\": \"/api/notifications/00000000-0000-4000-8000-000000000000/read\",\n  \"timestamp\": \"2026-11-29T10:07:51.766Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "08 \u00b7 Mark all read",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}",
+                "description": "Required on every write. Captured automatically after any login or refresh."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/read-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notifications",
+                "read-all"
+              ]
+            },
+            "description": "Every one of your unread notifications. `{ updated }` says how many changed."
+          },
+          "response": [
+            {
+              "name": "200 \u00b7 All read",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/notifications/read-all",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "notifications",
+                    "read-all"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"updated\": 0\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "09 \u00b7 Teardown \u2014 archive the trip",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('archived', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}",
+                "description": "Required on every write. Captured automatically after any login or refresh."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/trips/{{notifyTripId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trips",
+                "{{notifyTripId}}"
+              ]
+            },
+            "description": "Archives the trip this folder booked. Nothing is deleted."
+          },
+          "response": []
         }
       ],
       "event": [
