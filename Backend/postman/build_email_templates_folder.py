@@ -23,13 +23,13 @@ from builder_common import (
 from collection_order import place_folder
 
 COLLECTION = pathlib.Path(__file__).with_name('Tribeca-Jets-API.postman_collection.json')
-CATEGORIES = 'QUOTE_FOLLOW_UP | TRIP_CONFIRMATION | CLIENT_UPDATE | EMPTY_LEG | PAYMENT | TRAVEL_AGENT | GENERAL'
+CATEGORIES = 'QUOTE_FOLLOW_UP | OPERATOR_REQUEST | TRIP_CONFIRMATION | CLIENT_UPDATE | EMPTY_LEG | PAYMENT | TRAVEL_AGENT | GENERAL'
 STATUSES = 'QUEUED | SENT | LOGGED | FAILED'
 PROBE_EMAIL = 'postman-email-probe@example.com'
 
 CREATE_BODY = """{
   "name": "Postman — Check-in",                                   // required · 1-160 characters
-  "category": "CLIENT_UPDATE",                                    // optional · QUOTE_FOLLOW_UP | TRIP_CONFIRMATION | CLIENT_UPDATE | EMPTY_LEG | PAYMENT | TRAVEL_AGENT | GENERAL. Default GENERAL
+  "category": "CLIENT_UPDATE",                                    // optional · QUOTE_FOLLOW_UP | OPERATOR_REQUEST | TRIP_CONFIRMATION | CLIENT_UPDATE | EMPTY_LEG | PAYMENT | TRAVEL_AGENT | GENERAL. Default GENERAL
   "subject": "Checking in, {client_first_name}",                  // required · 1-300 characters · merge fields from GET /email-templates/fields
   "body": "Dear {client_first_name},\\n\\nFlying {route}?\\n\\n{broker_name}",   // required · 1-20000 characters
   "active": true                                                  // optional · offered when composing. Default true
@@ -54,6 +54,57 @@ SEND_BODY = """{
   "subject": "Checking in, {client_first_name}",                  // required · merge fields still in it are filled on the way out
   "body": "Dear {client_first_name},\\n\\nJust checking in.\\n\\n{broker_name}"   // required · a field that cannot be filled is a 400 naming it
 }"""
+
+MARK_BODY = """{
+  "clientId": "{{emailProbeClientId}}",                           // one of clientId / operatorId · the recipient
+  "quoteId": "{{emailProbeQuoteId}}",                             // optional · a quote of this client's; its PDF is attached
+  "subject": "Your quote",                                        // required
+  "body": "Dear {client_first_name},\\n\\nYour quote is attached.",   // required
+  "markSent": true                                                // optional · default false. Marks the quote sent through its own rule, only when a mail server is configured (willDeliver); a later delivery failure puts it back and tasks the sender
+  // "attachPdf": optional · default true
+}"""
+
+ASK_BODY = """{
+  "operatorId": "{{emailProbeOperatorId}}",                       // the recipient · a trip request goes only to an operator
+  "tripRequestId": "{{emailProbeRequestId}}",                     // optional · the enquiry; fills route, date, passengers, aircraft and luggage
+  "operatorQuoteId": "{{emailProbeAskId}}",                       // optional · this operator's ask on that request; must match both
+  "subject": "Quote request — {route}",                           // required
+  "body": "{request_id}: {passenger_count} passengers, {luggage_count} bags, {luggage_weight_lb} lb, {aircraft}"   // required · luggage fields fill only for an operator
+}"""
+
+MARK_SETUP = [
+    '// A draft quote for the probe client, so the email has something to mark sent.',
+    "const base = pm.variables.get('baseUrl');",
+    "pm.sendRequest({ url: base + '/quotes', method: 'POST',",
+    "    header: { 'Content-Type': 'application/json', 'X-CSRF-Token': pm.collectionVariables.get('csrfToken') },",
+    "    body: { mode: 'raw', raw: JSON.stringify({ clientId: pm.collectionVariables.get('emailProbeClientId'),",
+    "        basePrice: 20000, operatorCost: 16000 }) } }, function (err, res) {",
+    "    if (!err && res.code === 201) { pm.collectionVariables.set('emailProbeQuoteId', res.json().data.id); }",
+    '});',
+]
+
+ASK_SETUP = [
+    '// A probe operator on example.com, an enquiry for the probe client, and the ask that links them.',
+    "const base = pm.variables.get('baseUrl');",
+    "const headers = { 'Content-Type': 'application/json', 'X-CSRF-Token': pm.collectionVariables.get('csrfToken') };",
+    "const post = (path, payload, done) => pm.sendRequest({ url: base + path, method: 'POST', header: headers,",
+    "    body: { mode: 'raw', raw: JSON.stringify(payload) } }, function (err, res) { if (!err && res.code === 201) done(res.json().data); });",
+    "pm.sendRequest({ url: base + '/airports?limit=2', method: 'GET' }, function (err, res) {",
+    "    if (err || res.code !== 200) return;",
+    '    const airports = res.json().data;',
+    "    post('/operators', { name: 'Postman Email Probe Aviation ' + Date.now() % 1000000, homeBase: 'Teterboro, NJ',",
+    "        primaryContact: 'Probe Desk', contactEmail: 'postman-email-operator@example.com' }, function (operator) {",
+    "        pm.collectionVariables.set('emailProbeOperatorId', operator.id);",
+    "        post('/trip-requests', { clientId: pm.collectionVariables.get('emailProbeClientId'),",
+    "            originAirportId: airports[0].id, destinationAirportId: airports[1].id, departureDate: '2026-12-18',",
+    "            passengers: 4, luggageCount: 3, luggageWeightLb: 120 }, function (request) {",
+    "            pm.collectionVariables.set('emailProbeRequestId', request.id);",
+    "            post('/operator-quotes', { tripRequestId: request.id, operatorId: operator.id, suggestedAircraft: 'Citation XLS' },",
+    "                function (ask) { pm.collectionVariables.set('emailProbeAskId', ask.id); });",
+    '        });',
+    '    });',
+    '});',
+]
 
 SETUP = [
     '// A probe client on example.com — reserved, never delivered — so a run never emails a real client.',
@@ -84,10 +135,16 @@ TEARDOWN = [
     "    method: 'DELETE', header: csrf }, function () {});",
     "pm.sendRequest({ url: base + '/clients/' + pm.collectionVariables.get('emailProbeClientId'),",
     "    method: 'DELETE', header: csrf }, function () {});",
+    '// And the quote, the ask, the enquiry and the operator the two B6 requests wrote.',
+    "for (const [path, key] of [['/quotes/', 'emailProbeQuoteId'], ['/operator-quotes/', 'emailProbeAskId'],",
+    "    ['/trip-requests/', 'emailProbeRequestId'], ['/operators/', 'emailProbeOperatorId']]) {",
+    '    const id = pm.collectionVariables.get(key);',
+    "    if (id) { pm.sendRequest({ url: base + path + id, method: 'DELETE', header: csrf }, function () {}); }",
+    '}',
 ]
 
 
-def build(owner: Session, broker: Session, agent: Session, anonymous: Session):
+def build(owner: Session, broker: Session, agent: Session, anonymous: Session, assistant: Session):
     cap = {}
     template = {
         'name': 'Postman — Check-in', 'category': 'CLIENT_UPDATE',
@@ -98,6 +155,7 @@ def build(owner: Session, broker: Session, agent: Session, anonymous: Session):
     bad_field = {'name': 'Probe', 'subject': 'Hi {client_nme}', 'body': 'Hello'}
 
     template_id = client_id = None
+    b6 = []  # (path, id) the B6 captures wrote, archived in `finally`
     try:
         status, body = owner.request('POST', '/clients', {
             'firstName': 'Postman', 'lastName': 'Email Probe', 'email': PROBE_EMAIL,
@@ -145,6 +203,49 @@ def build(owner: Session, broker: Session, agent: Session, anonymous: Session):
         cap['sent_one'] = owner.request('GET', f'/emails/{email_id}')
         cap['sent_404'] = owner.request('GET', f'/emails/{MISSING}')
 
+        # Feedback B6 — markSent (R1-05). On the log-driver capture API nothing
+        # will be delivered, so `willDeliver` is false and the quote is not
+        # marked: exactly what the endpoint promises.
+        status, body = owner.request('POST', '/quotes', {'clientId': client_id, 'basePrice': 20000, 'operatorCost': 16000})
+        assert status == 201, f'probe quote: {status} {body}'
+        quote_id = body['data']['id']
+        b6.append(('/quotes', quote_id))
+        mark = {'clientId': client_id, 'quoteId': quote_id, 'subject': 'Your quote',
+                'body': 'Dear {client_first_name},\n\nYour quote is attached.', 'markSent': True}
+        cap['mark'] = owner.request('POST', '/emails', mark)
+        cap['mark_403'] = assistant.request('POST', '/emails', mark)
+        cap['mark_body'] = mark
+
+        # Feedback B6 — Ask an Operator (R1-04).
+        airports = owner.request('GET', '/airports?limit=2')[1]['data']
+        status, body = owner.request('POST', '/operators', {
+            'name': 'Postman Email Probe Aviation', 'homeBase': 'Teterboro, NJ',
+            'primaryContact': 'Probe Desk', 'contactEmail': 'postman-email-operator@example.com'})
+        assert status == 201, f'probe operator: {status} {body}'
+        operator_id = body['data']['id']
+        b6.append(('/operators', operator_id))
+        status, body = owner.request('POST', '/trip-requests', {
+            'clientId': client_id, 'originAirportId': airports[0]['id'], 'destinationAirportId': airports[1]['id'],
+            'departureDate': '2026-12-18', 'passengers': 4, 'luggageCount': 3, 'luggageWeightLb': 120})
+        assert status == 201, f'probe request: {status} {body}'
+        request_id = body['data']['id']
+        b6.append(('/trip-requests', request_id))
+        status, body = owner.request('POST', '/operator-quotes', {
+            'tripRequestId': request_id, 'operatorId': operator_id, 'suggestedAircraft': 'Citation XLS'})
+        assert status == 201, f'probe ask: {status} {body}'
+        ask_id = body['data']['id']
+        b6.append(('/operator-quotes', ask_id))
+        ask = {'operatorId': operator_id, 'tripRequestId': request_id, 'operatorQuoteId': ask_id,
+               'subject': 'Quote request — {route}',
+               'body': '{request_id}: {passenger_count} passengers, {luggage_count} bags, {luggage_weight_lb} lb, {aircraft}'}
+        cap['ask'] = owner.request('POST', '/emails', ask)
+        to_client = {'clientId': client_id, 'tripRequestId': request_id, 'subject': 'x', 'body': 'x'}
+        cap['ask_400_client'] = owner.request('POST', '/emails', to_client)
+        other = next(o for o in owner.request('GET', '/operators?limit=5')[1]['data'] if o['id'] != operator_id)
+        wrong = {**ask, 'operatorId': other['id']}
+        cap['ask_400_mismatch'] = owner.request('POST', '/emails', wrong)
+        cap['ask_body'], cap['ask_client_body'], cap['ask_wrong_body'] = ask, to_client, wrong
+
         cap['archive'] = owner.request('DELETE', f'/email-templates/{template_id}')
         cap['archive_404'] = owner.request('DELETE', f'/email-templates/{template_id}')
         cap['archive_403'] = broker.request('DELETE', f'/email-templates/{template_id}')
@@ -153,6 +254,8 @@ def build(owner: Session, broker: Session, agent: Session, anonymous: Session):
         cap['bulk_restore'] = owner.request('POST', '/email-templates/bulk-restore', {'ids': [template_id]})
         cap['bulk_400'] = owner.request('POST', '/email-templates/bulk-delete', {'ids': []})
     finally:
+        for path, rid in reversed(b6):
+            owner.request('DELETE', f'{path}/{rid}')
         if template_id:
             owner.request('DELETE', f'/email-templates/{template_id}')
         if client_id:
@@ -167,7 +270,7 @@ def build(owner: Session, broker: Session, agent: Session, anonymous: Session):
                 'method': 'GET', 'header': [], 'url': url('/email-templates/fields'),
                 'description': (
                     'The one catalogue of `{fields}` a template may use — the editor, the save check and the send '
-                    'all read it. `source` says which record fills each: client, operator, trip, quote, invoice or '
+                    'all read it. `source` says which record fills each: client, operator, trip, quote, invoice, request or '
                     'sender.'),
             },
             'response': [
@@ -396,12 +499,58 @@ def build(owner: Session, broker: Session, agent: Session, anonymous: Session):
                                  req_body={'ids': [template_id]})],
         },
         {
-            'name': '15 · Teardown',
+            'name': '15 · Send and mark the quote sent',
+            'event': [script('prerequest', MARK_SETUP), SAVE_EMAIL],
+            'request': {
+                'method': 'POST', 'header': WRITE_HEADERS,
+                'body': {'mode': 'raw', 'raw': MARK_BODY, 'options': {'raw': {'language': 'json'}}},
+                'url': url('/emails'),
+                'description': (
+                    'Feedback B6. `markSent: true` marks the named document sent — the quote, else the invoice, '
+                    'else the itinerary — through its own rule, in the same request, and only when `willDeliver` '
+                    'is true. It needs the right to mark it (QUOTES · SEND, ITINERARIES · SEND, or RECEIVABLES · '
+                    'CREATE for a draft invoice), checked before anything is written: 403 otherwise. If the mail '
+                    'server later refuses the email for good, the document goes back to what it was — only if '
+                    'nobody has changed it since — and the sender gets a high-priority task saying what happened. '
+                    'Captured on a log-driver API, so this example marks nothing (`willDeliver: false`).'),
+            },
+            'response': [
+                example('201 · Queued (no mail server, so nothing marked)', 'POST', '/emails', *cap['mark'],
+                        req_body=cap['mark_body']),
+                example('403 · An assistant cannot mark a quote sent', 'POST', '/emails', *cap['mark_403'],
+                        req_body=cap['mark_body']),
+            ],
+        },
+        {
+            'name': '16 · Ask an operator by email',
+            'event': [script('prerequest', ASK_SETUP), SAVE_EMAIL],
+            'request': {
+                'method': 'POST', 'header': WRITE_HEADERS,
+                'body': {'mode': 'raw', 'raw': ASK_BODY, 'options': {'raw': {'language': 'json'}}},
+                'url': url('/emails'),
+                'description': (
+                    'Feedback B6, Ask an Operator. `tripRequestId` (and optionally `operatorQuoteId`, the ask) fill '
+                    'the request\'s facts for the operator: `{request_id}`, `{route}`, `{departure_date}`, '
+                    '`{passenger_count}`, `{aircraft}` (the suggested aircraft, else the category) and the luggage '
+                    'fields, which fill only for an operator. The email is on the request\'s timeline. Needs '
+                    'OPERATOR_SOURCING · VIEW. A request is never emailed to a client, and the ask must be this '
+                    'operator\'s on this request.'),
+            },
+            'response': [
+                example('201 · Queued to the operator', 'POST', '/emails', *cap['ask'], req_body=cap['ask_body']),
+                example('400 · A trip request goes only to an operator', 'POST', '/emails', *cap['ask_400_client'],
+                        req_body=cap['ask_client_body']),
+                example('400 · Not this operator’s ask', 'POST', '/emails', *cap['ask_400_mismatch'],
+                        req_body=cap['ask_wrong_body']),
+            ],
+        },
+        {
+            'name': '17 · Teardown',
             'event': [script('prerequest', TEARDOWN), status_test(200, 'probe rows archived')],
             'request': {
                 'method': 'GET', 'header': [],
                 'url': url('/email-templates', [{'key': 'limit', 'value': '1', 'description': 'optional.'}]),
-                'description': 'Archives the template and the probe client this folder wrote. A GET so the request itself changes nothing.',
+                'description': 'Archives the template, the probe client, and the quote, ask, enquiry and operator this folder wrote. A GET so the request itself changes nothing.',
             },
             'response': [],
         },
@@ -421,13 +570,16 @@ def main() -> None:
     owner = Session('admin@example.com')
     broker = Session('broker@example.com')
     agent = Session('agent@example.com')
+    assistant = Session('assistant@example.com')
     anonymous = Session(None)
 
     collection = json.loads(COLLECTION.read_text(encoding='utf-8'))
-    folder = build(owner, broker, agent, anonymous)
+    folder = build(owner, broker, agent, anonymous, assistant)
     copy_folder_login(collection, folder)
     place_folder(collection, folder)
-    ensure_variables(collection, {'emailProbeClientId': '', 'newEmailTemplateId': '', 'newEmailId': ''})
+    ensure_variables(collection, {'emailProbeClientId': '', 'newEmailTemplateId': '', 'newEmailId': '',
+                                  'emailProbeQuoteId': '', 'emailProbeOperatorId': '', 'emailProbeRequestId': '',
+                                  'emailProbeAskId': ''})
 
     COLLECTION.write_text(json.dumps(collection, indent=2) + '\n', encoding='utf-8')
     print(f"wrote {folder['name']}: {len(folder['item'])} requests, "

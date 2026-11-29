@@ -511,6 +511,26 @@
       "key": "convertTripRequestId",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "emailProbeQuoteId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "emailProbeOperatorId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "emailProbeRequestId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "emailProbeAskId",
+      "value": "",
+      "type": "string"
     }
   ],
   "event": [
@@ -35171,7 +35191,7 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/schedule?from=2026-12-14&to=2026-12-27&search=TJ-7",
+                  "raw": "{{baseUrl}}/schedule?from=2026-12-14&to=2026-12-27&search=TJ-3",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -35190,7 +35210,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"id\": \"4e9f98c3-2563-49d3-b885-b43e46b99758\",\n      \"sequence\": 1,\n      \"departureDate\": \"2026-12-18T00:00:00.000Z\",\n      \"departureTime\": \"09:30\",\n      \"flightStatus\": null,\n      \"flightStatusAt\": null,\n      \"estimatedArrival\": null,\n      \"trackingUrl\": null,\n      \"updatedAt\": \"2026-11-10T08:33:19.072Z\",\n      \"deletedAt\": null,\n      \"originAirport\": {\n        \"id\": \"aa6aaefa-b9bd-4a20-9da2-ff8540359787\",\n        \"icao\": \"EGGW\",\n        \"iata\": \"LTN\",\n        \"name\": \"London Luton Airport\",\n        \"city\": \"Luton\",\n        \"country\": \"United Kingdom\",\n        \"assignedFbo\": null\n      },\n      \"destinationAirport\": {\n        \"id\": \"66e8196d-99f4-47e7-89fc-841fb3fb1456\",\n        \"icao\": \"KHPN\",\n        \"iata\": \"HPN\",\n        \"name\": \"Westchester County Airport\",\n        \"city\": \"White Plains\",\n        \"country\": \"USA\",\n        \"assignedFbo\": null\n      },\n      \"legCount\": 2,\n      \"arrivalTime\": null,\n      \"flightTime\": null,\n      \"trip\": {\n        \"id\": \"6acdbe4d-29cd-4c70-a046-176d31651fe8\",\n        \"reference\": 7,\n        \"status\": \"BOOKED\",\n        \"type\": \"ROUND_TRIP\",\n        \"deletedAt\": null,\n        \"fetEnabled\": true,\n        \"operatorConfirmedAt\": null,\n        \"client\": {\n          \"id\": \"ea34cbcb-f378-4322-ab18-e0ca55ae3eab\",\n          \"firstName\": \"test lead\",\n          \"lastName\": \"test lead\",\n          \"companyName\": \"test lead company\",\n          \"email\": null,\n          \"phone\": null,\n          \"type\": \"DIRECT\",\n          \"status\": \"ACTIVE\"\n        },\n        \"assignedBroker\": {\n          \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n          \"firstName\": \"Ari\",\n          \"lastName\": \"Admin\",\n          \"email\": \"admin@example.com\"\n        },\n        \"operator\": null,\n        \"aircraft\": null,\n        \"aircraftDescription\": null,\n        \"fetRate\": 0.075,\n        \"operatorConfirmed\": false,\n        \"itinerary\": null,\n        \"clientPayment\": {\n          \"state\": \"NOT_INVOICED\",\n          \"invoiced\": 0,\n          \"paid\": 0,\n          \"balance\": 0,\n          \"invoiceCount\": 0\n        }\n      }\n    },\n    {\n      \"id\": \"2517b6ab-d7ad-4802-95a6-d3bdf49b26c0\",\n      \"sequence\": 2,\n      \"departureDate\": \"2026-12-21T00:00:00.000Z\",\n      \"departureTime\": \"16:00\",\n      \"flightStatus\": null,\n      \"flightStatusAt\": null,\n      \"estimatedArrival\": null,\n      \"trackingUrl\": null,\n      \"updatedAt\": \"2026-11-10T08:33:19.073Z\",\n      \"deletedAt\": null,\n      \"originAirport\": {\n        \"id\": \"66e8196d-99f4-47e7-89fc-841fb3fb1456\",\n        \"icao\": \"KHPN\",\n        \"iata\": \"HPN\",\n        \"name\": \"Westchester County Airport\",\n        \"city\": \"White Plains\",\n        \"country\": \"USA\",\n        \"assignedFbo\": null\n      },\n      \"destinationAirport\": {\n        \"id\": \"aa6aaefa-b9bd-4a20-9da2-ff8540359787\",\n        \"icao\": \"EGGW\",\n        \"iata\": \"LTN\",\n        \"name\": \"London Luton Airport\",\n        \"city\": \"Luton\",\n        \"country\": \"United Kingdom\",\n        \"assignedFbo\": null\n      },\n      \"legCount\": 2,\n      \"arrivalTime\": null,\n      \"flightTime\": null,\n      \"trip\": {\n        \"id\": \"6acdbe4d-29cd-4c70-a046-176d31651fe8\",\n        \"reference\": 7,\n        \"status\": \"BOOKED\",\n        \"type\": \"ROUND_TRIP\",\n        \"deletedAt\": null,\n        \"fetEnabled\": true,\n        \"operatorConfirmedAt\": null,\n        \"client\": {\n          \"id\": \"ea34cbcb-f378-4322-ab18-e0ca55ae3eab\",\n          \"firstName\": \"test lead\",\n          \"lastName\": \"test lead\",\n          \"companyName\": \"test lead company\",\n          \"email\": null,\n          \"phone\": null,\n          \"type\": \"DIRECT\",\n          \"status\": \"ACTIVE\"\n        },\n        \"assignedBroker\": {\n          \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n          \"firstName\": \"Ari\",\n          \"lastName\": \"Admin\",\n          \"email\": \"admin@example.com\"\n        },\n        \"operator\": null,\n        \"aircraft\": null,\n        \"aircraftDescription\": null,\n        \"fetRate\": 0.075,\n        \"operatorConfirmed\": false,\n        \"itinerary\": null,\n        \"clientPayment\": {\n          \"state\": \"NOT_INVOICED\",\n          \"invoiced\": 0,\n          \"paid\": 0,\n          \"balance\": 0,\n          \"invoiceCount\": 0\n        }\n      }\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"total\": 2,\n    \"totalPages\": 1,\n    \"hasNext\": false,\n    \"hasPrevious\": false\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"id\": \"48e8bf84-f5a2-4205-af77-f3cc43bfcbd0\",\n      \"sequence\": 1,\n      \"departureDate\": \"2026-12-18T00:00:00.000Z\",\n      \"departureTime\": \"09:30\",\n      \"flightStatus\": null,\n      \"flightStatusAt\": null,\n      \"estimatedArrival\": null,\n      \"trackingUrl\": null,\n      \"updatedAt\": \"2026-11-29T09:15:52.003Z\",\n      \"deletedAt\": null,\n      \"originAirport\": {\n        \"id\": \"aa6aaefa-b9bd-4a20-9da2-ff8540359787\",\n        \"icao\": \"EGGW\",\n        \"iata\": \"LTN\",\n        \"name\": \"London Luton Airport\",\n        \"city\": \"Luton\",\n        \"country\": \"United Kingdom\",\n        \"assignedFbo\": null\n      },\n      \"destinationAirport\": {\n        \"id\": \"66e8196d-99f4-47e7-89fc-841fb3fb1456\",\n        \"icao\": \"KHPN\",\n        \"iata\": \"HPN\",\n        \"name\": \"Westchester County Airport\",\n        \"city\": \"White Plains\",\n        \"country\": \"USA\",\n        \"assignedFbo\": null\n      },\n      \"legCount\": 2,\n      \"arrivalTime\": null,\n      \"flightTime\": null,\n      \"trip\": {\n        \"id\": \"721e68eb-da40-45d3-b6c3-26639e025163\",\n        \"reference\": 3,\n        \"status\": \"BOOKED\",\n        \"type\": \"ROUND_TRIP\",\n        \"deletedAt\": null,\n        \"fetEnabled\": true,\n        \"operatorConfirmedAt\": null,\n        \"client\": {\n          \"id\": \"ea34cbcb-f378-4322-ab18-e0ca55ae3eab\",\n          \"firstName\": \"test lead\",\n          \"lastName\": \"test lead\",\n          \"companyName\": \"test lead company\",\n          \"email\": null,\n          \"phone\": null,\n          \"type\": \"DIRECT\",\n          \"status\": \"ACTIVE\"\n        },\n        \"assignedBroker\": {\n          \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n          \"firstName\": \"Ari\",\n          \"lastName\": \"Admin\",\n          \"email\": \"admin@example.com\"\n        },\n        \"operator\": null,\n        \"aircraft\": null,\n        \"aircraftDescription\": null,\n        \"fetRate\": 0.075,\n        \"operatorConfirmed\": false,\n        \"itinerary\": null,\n        \"clientPayment\": {\n          \"state\": \"NOT_INVOICED\",\n          \"invoiced\": 0,\n          \"paid\": 0,\n          \"balance\": 0,\n          \"invoiceCount\": 0\n        }\n      }\n    },\n    {\n      \"id\": \"6d110f2f-afd4-4baf-b49b-80e4a109b07a\",\n      \"sequence\": 2,\n      \"departureDate\": \"2026-12-21T00:00:00.000Z\",\n      \"departureTime\": \"16:00\",\n      \"flightStatus\": null,\n      \"flightStatusAt\": null,\n      \"estimatedArrival\": null,\n      \"trackingUrl\": null,\n      \"updatedAt\": \"2026-11-29T09:15:52.004Z\",\n      \"deletedAt\": null,\n      \"originAirport\": {\n        \"id\": \"66e8196d-99f4-47e7-89fc-841fb3fb1456\",\n        \"icao\": \"KHPN\",\n        \"iata\": \"HPN\",\n        \"name\": \"Westchester County Airport\",\n        \"city\": \"White Plains\",\n        \"country\": \"USA\",\n        \"assignedFbo\": null\n      },\n      \"destinationAirport\": {\n        \"id\": \"aa6aaefa-b9bd-4a20-9da2-ff8540359787\",\n        \"icao\": \"EGGW\",\n        \"iata\": \"LTN\",\n        \"name\": \"London Luton Airport\",\n        \"city\": \"Luton\",\n        \"country\": \"United Kingdom\",\n        \"assignedFbo\": null\n      },\n      \"legCount\": 2,\n      \"arrivalTime\": null,\n      \"flightTime\": null,\n      \"trip\": {\n        \"id\": \"721e68eb-da40-45d3-b6c3-26639e025163\",\n        \"reference\": 3,\n        \"status\": \"BOOKED\",\n        \"type\": \"ROUND_TRIP\",\n        \"deletedAt\": null,\n        \"fetEnabled\": true,\n        \"operatorConfirmedAt\": null,\n        \"client\": {\n          \"id\": \"ea34cbcb-f378-4322-ab18-e0ca55ae3eab\",\n          \"firstName\": \"test lead\",\n          \"lastName\": \"test lead\",\n          \"companyName\": \"test lead company\",\n          \"email\": null,\n          \"phone\": null,\n          \"type\": \"DIRECT\",\n          \"status\": \"ACTIVE\"\n        },\n        \"assignedBroker\": {\n          \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n          \"firstName\": \"Ari\",\n          \"lastName\": \"Admin\",\n          \"email\": \"admin@example.com\"\n        },\n        \"operator\": null,\n        \"aircraft\": null,\n        \"aircraftDescription\": null,\n        \"fetRate\": 0.075,\n        \"operatorConfirmed\": false,\n        \"itinerary\": null,\n        \"clientPayment\": {\n          \"state\": \"NOT_INVOICED\",\n          \"invoiced\": 0,\n          \"paid\": 0,\n          \"balance\": 0,\n          \"invoiceCount\": 0\n        }\n      }\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"total\": 2,\n    \"totalPages\": 1,\n    \"hasNext\": false,\n    \"hasPrevious\": false\n  }\n}"
             },
             {
               "name": "400 \u00b7 A window wider than 42 days",
@@ -35217,7 +35237,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"to\": \"Ask for at most 42 days at a time \\u2014 the year view reads /schedule/calendar\"\n  },\n  \"path\": \"/api/schedule?from=2026-01-01&to=2026-12-31\",\n  \"timestamp\": \"2026-11-10T08:33:19.101Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"to\": \"Ask for at most 42 days at a time \\u2014 the year view reads /schedule/calendar\"\n  },\n  \"path\": \"/api/schedule\",\n  \"timestamp\": \"2026-11-29T09:15:52.039Z\"\n}"
             },
             {
               "name": "400 \u00b7 A window that ends before it starts",
@@ -35244,7 +35264,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"to\": \"`from` must be on or before `to`\"\n  },\n  \"path\": \"/api/schedule?from=2026-12-27&to=2026-12-14\",\n  \"timestamp\": \"2026-11-10T08:33:19.103Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"to\": \"`from` must be on or before `to`\"\n  },\n  \"path\": \"/api/schedule\",\n  \"timestamp\": \"2026-11-29T09:15:52.041Z\"\n}"
             },
             {
               "name": "400 \u00b7 A parameter it does not take",
@@ -35271,7 +35291,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"_\": \"Unrecognized key: \\\"sortBy\\\"\"\n  },\n  \"path\": \"/api/schedule?from=2026-12-14&to=2026-12-27&sortBy=createdAt\",\n  \"timestamp\": \"2026-11-10T08:33:19.104Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"_\": \"Unrecognized key: \\\"sortBy\\\"\"\n  },\n  \"path\": \"/api/schedule\",\n  \"timestamp\": \"2026-11-29T09:15:52.042Z\"\n}"
             },
             {
               "name": "401 \u00b7 Not signed in",
@@ -35298,7 +35318,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 401,\n  \"message\": \"Unauthorized\",\n  \"path\": \"/api/schedule?from=2026-12-14&to=2026-12-27\",\n  \"timestamp\": \"2026-11-10T08:33:19.104Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 401,\n  \"message\": \"Unauthorized\",\n  \"path\": \"/api/schedule\",\n  \"timestamp\": \"2026-11-29T09:15:52.043Z\"\n}"
             },
             {
               "name": "403 \u00b7 A referral agent has no calendar",
@@ -35325,7 +35345,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 403,\n  \"message\": \"This is desk data; the referral portal cannot read it.\",\n  \"path\": \"/api/schedule?from=2026-12-14&to=2026-12-27\",\n  \"timestamp\": \"2026-11-10T08:33:19.106Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 403,\n  \"message\": \"This is desk data; the referral portal cannot read it.\",\n  \"path\": \"/api/schedule\",\n  \"timestamp\": \"2026-11-29T09:15:52.045Z\"\n}"
             }
           ]
         },
@@ -35380,7 +35400,7 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/schedule?from=2026-12-14&to=2026-12-27&search=TJ-7",
+                  "raw": "{{baseUrl}}/schedule?from=2026-12-14&to=2026-12-27&search=TJ-3",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -35480,7 +35500,7 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/schedule/stats?on=2026-12-18&search=TJ-7",
+                  "raw": "{{baseUrl}}/schedule/stats?on=2026-12-18&search=TJ-3",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -35528,7 +35548,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"on\": \"Use a YYYY-MM-DD date\"\n  },\n  \"path\": \"/api/schedule/stats?on=18-12-2026\",\n  \"timestamp\": \"2026-11-10T08:33:19.115Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"on\": \"Use a YYYY-MM-DD date\"\n  },\n  \"path\": \"/api/schedule/stats\",\n  \"timestamp\": \"2026-11-29T09:15:52.056Z\"\n}"
             }
           ]
         },
@@ -35609,7 +35629,7 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/schedule/calendar?year=2026&search=TJ-7",
+                  "raw": "{{baseUrl}}/schedule/calendar?year=2026&search=TJ-3",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -35657,12 +35677,168 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"year\": \"Invalid input: expected number, received NaN\"\n  },\n  \"path\": \"/api/schedule/calendar\",\n  \"timestamp\": \"2026-11-10T08:33:19.120Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"year\": \"Invalid input: expected number, received NaN\"\n  },\n  \"path\": \"/api/schedule/calendar\",\n  \"timestamp\": \"2026-11-29T09:15:52.062Z\"\n}"
             }
           ]
         },
         {
-          "name": "05 \u00b7 Teardown",
+          "name": "05 \u00b7 Due dates",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('a list with its meta', () => { const b = pm.response.json(); pm.expect(b.data).to.be.an('array'); pm.expect(b.meta.total).to.eql(b.data.length); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/schedule/due-dates?from=2026-12-14&to=2026-12-27",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "schedule",
+                "due-dates"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-14",
+                  "description": "required \u00b7 YYYY-MM-DD, inclusive, by the due day."
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-27",
+                  "description": "required \u00b7 YYYY-MM-DD, inclusive. On or after `from`, at most 92 days on. No other parameter is accepted."
+                }
+              ]
+            },
+            "description": "Feedback B6. Invoice and operator bill due dates for the calendar, two kinds (exact values): `CLIENT_PAYMENT_DUE` \u2014 a SENT invoice with a balance, read through Receivables, only with RECEIVABLES \u00b7 VIEW \u2014 and `PAY_OPERATOR` \u2014 an operator bill with a balance, read through Operator Payments, only with OPERATOR_PAYMENTS \u00b7 VIEW. A kind the caller may not see is never read; each keeps its module's reach. Each row: `id`, `kind`, `date`, `number`, `name`, `tripReference`, `balance`. The bounded window is the page: at most 500 rows, all on page 1, with full `meta`; a window holding more is a 400. Staff only."
+          },
+          "response": [
+            {
+              "name": "200 \u00b7 A client payment due on the outbound day",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/schedule/due-dates?from=2026-12-14&to=2026-12-27",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "schedule",
+                    "due-dates"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"id\": \"9d3c939a-4067-450f-bc59-96b3f8d216b2\",\n      \"kind\": \"CLIENT_PAYMENT_DUE\",\n      \"date\": \"2026-12-18T00:00:00.000Z\",\n      \"number\": \"INV-2026-0003\",\n      \"name\": \"test lead company\",\n      \"tripReference\": \"TJ-3\",\n      \"balance\": 4500\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"limit\": 500,\n    \"total\": 1,\n    \"totalPages\": 1,\n    \"hasNext\": false,\n    \"hasPrevious\": false\n  }\n}"
+            },
+            {
+              "name": "400 \u00b7 A window wider than 92 days",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/schedule/due-dates?from=2026-12-01&to=2027-03-31",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "schedule",
+                    "due-dates"
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"to\": \"Ask for at most 92 days\"\n  },\n  \"path\": \"/api/schedule/due-dates\",\n  \"timestamp\": \"2026-11-29T09:15:52.090Z\"\n}"
+            },
+            {
+              "name": "401 \u00b7 Not signed in",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/schedule/due-dates?from=2026-12-14&to=2026-12-27",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "schedule",
+                    "due-dates"
+                  ]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 401,\n  \"message\": \"Unauthorized\",\n  \"path\": \"/api/schedule/due-dates\",\n  \"timestamp\": \"2026-11-29T09:15:52.091Z\"\n}"
+            },
+            {
+              "name": "403 \u00b7 A referral agent has no calendar",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/schedule/due-dates?from=2026-12-14&to=2026-12-27",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "schedule",
+                    "due-dates"
+                  ]
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 403,\n  \"message\": \"This is desk data; the referral portal cannot read it.\",\n  \"path\": \"/api/schedule/due-dates\",\n  \"timestamp\": \"2026-11-29T09:15:52.092Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "06 \u00b7 Teardown",
           "event": [
             {
               "listen": "prerequest",
@@ -37910,7 +38086,7 @@
                 "fields"
               ]
             },
-            "description": "The one catalogue of `{fields}` a template may use \u2014 the editor, the save check and the send all read it. `source` says which record fills each: client, operator, trip, quote, invoice or sender."
+            "description": "The one catalogue of `{fields}` a template may use \u2014 the editor, the save check and the send all read it. `source` says which record fills each: client, operator, trip, quote, invoice, request or sender."
           },
           "response": [
             {
@@ -37939,7 +38115,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"key\": \"client_name\",\n      \"label\": \"Client name\",\n      \"source\": \"client\",\n      \"description\": \"The company, or the person when there is none.\"\n    },\n    {\n      \"key\": \"client_first_name\",\n      \"label\": \"Client first name\",\n      \"source\": \"client\",\n      \"description\": \"For \\\"Dear Mark,\\\".\"\n    },\n    {\n      \"key\": \"operator_name\",\n      \"label\": \"Operator name\",\n      \"source\": \"operator\",\n      \"description\": \"The operating company.\"\n    },\n    {\n      \"key\": \"operator_contact\",\n      \"label\": \"Operator contact\",\n      \"source\": \"operator\",\n      \"description\": \"Their named account manager.\"\n    },\n    {\n      \"key\": \"trip_id\",\n      \"label\": \"Trip number\",\n      \"source\": \"trip\",\n      \"description\": \"TJ-1048.\"\n    },\n    {\n      \"key\": \"route\",\n      \"label\": \"Route\",\n      \"source\": \"trip\",\n      \"description\": \"Every leg in order, KTEB \\u2192 KMIA \\u2192 KTEB. From the quote when no trip is picked.\"\n    },\n    {\n      \"key\": \"origin\",\n      \"label\": \"Origin\",\n      \"source\": \"trip\",\n      \"description\": \"The first departure airport.\"\n    },\n    {\n      \"key\": \"destination\",\n      \"label\": \"Destination\",\n      \"source\": \"trip\",\n      \"description\": \"The last arrival airport.\"\n    },\n    {\n      \"key\": \"departure_date\",\n      \"label\": \"Departure date\",\n      \"source\": \"trip\",\n      \"description\": \"The first leg\\u2019s date. From the quote when no trip is picked.\"\n    },\n    {\n      \"key\": \"departure_time\",\n      \"label\": \"Departure time\",\n      \"source\": \"trip\",\n      \"description\": \"The first leg\\u2019s local time.\"\n    },\n    {\n      \"key\": \"aircraft\",\n      \"label\": \"Aircraft\",\n      \"source\": \"trip\",\n      \"description\": \"The aircraft model. From the quote when no trip is picked.\"\n    },\n    {\n      \"key\": \"tail_number\",\n      \"label\": \"Tail number\",\n      \"source\": \"trip\",\n      \"description\": \"The booked airframe\\u2019s registration.\"\n    },\n    {\n      \"key\": \"passenger_count\",\n      \"label\": \"Passengers\",\n      \"source\": \"trip\",\n      \"description\": \"How many are flying.\"\n    },\n    {\n      \"key\": \"quote_id\",\n      \"label\": \"Quote number\",\n      \"source\": \"quote\",\n      \"description\": \"Q-42.\"\n    },\n    {\n      \"key\": \"total_price\",\n      \"label\": \"Quote total\",\n      \"source\": \"quote\",\n      \"description\": \"The offer, with FET and extras, as $85,463.00.\"\n    },\n    {\n      \"key\": \"base_price\",\n      \"label\": \"Base price\",\n      \"source\": \"quote\",\n      \"description\": \"Base charter price before FET and extras.\"\n    },\n    {\n      \"key\": \"deposit_amount\",\n      \"label\": \"Deposit amount\",\n      \"source\": \"quote\",\n      \"description\": \"Deposit required or paid.\"\n    },\n    {\n      \"key\": \"balance_due\",\n      \"label\": \"Balance due\",\n      \"source\": \"quote\",\n      \"description\": \"Remaining balance due.\"\n    },\n    {\n      \"key\": \"fet_amount\",\n      \"label\": \"Quote FET\",\n      \"source\": \"quote\",\n      \"description\": \"The federal excise tax on the offer.\"\n    },\n    {\n      \"key\": \"quote_valid_until\",\n      \"label\": \"Quote valid until\",\n      \"source\": \"quote\",\n      \"description\": \"The day the offer lapses.\"\n    },\n    {\n      \"key\": \"invoice_id\",\n      \"label\": \"Invoice number\",\n      \"source\": \"invoice\",\n      \"description\": \"INV-2026-0042.\"\n    },\n    {\n      \"key\": \"invoice_total\",\n      \"label\": \"Invoice total\",\n      \"source\": \"invoice\",\n      \"description\": \"What the invoice bills, FET included.\"\n    },\n    {\n      \"key\": \"amount_due\",\n      \"label\": \"Amount due\",\n      \"source\": \"invoice\",\n      \"description\": \"What is still unpaid on it, today.\"\n    },\n    {\n      \"key\": \"due_date\",\n      \"label\": \"Invoice due date\",\n      \"source\": \"invoice\",\n      \"description\": \"When payment is due.\"\n    },\n    {\n      \"key\": \"broker_name\",\n      \"label\": \"Your name\",\n      \"source\": \"sender\",\n      \"description\": \"Whoever sends it.\"\n    },\n    {\n      \"key\": \"broker_email\",\n      \"label\": \"Your email\",\n      \"source\": \"sender\",\n      \"description\": \"Replies come to this address.\"\n    }\n  ]\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"key\": \"request_id\",\n      \"label\": \"Request reference\",\n      \"source\": \"request\",\n      \"description\": \"TR-42.\"\n    },\n    {\n      \"key\": \"return_date\",\n      \"label\": \"Return date\",\n      \"source\": \"request\",\n      \"description\": \"The requested return day, when on file.\"\n    },\n    {\n      \"key\": \"aircraft_category\",\n      \"label\": \"Aircraft category\",\n      \"source\": \"request\",\n      \"description\": \"The requested aircraft category.\"\n    },\n    {\n      \"key\": \"suggested_aircraft\",\n      \"label\": \"Suggested aircraft\",\n      \"source\": \"request\",\n      \"description\": \"The aircraft suggested on this operator ask.\"\n    },\n    {\n      \"key\": \"luggage_count\",\n      \"label\": \"Luggage bags (operator only)\",\n      \"source\": \"request\",\n      \"description\": \"Bags on file; never filled for a client recipient.\"\n    },\n    {\n      \"key\": \"luggage_weight_lb\",\n      \"label\": \"Luggage total lb (operator only)\",\n      \"source\": \"request\",\n      \"description\": \"Total luggage weight on file; never filled for a client recipient.\"\n    },\n    {\n      \"key\": \"client_name\",\n      \"label\": \"Client name\",\n      \"source\": \"client\",\n      \"description\": \"The company, or the person when there is none.\"\n    },\n    {\n      \"key\": \"client_first_name\",\n      \"label\": \"Client first name\",\n      \"source\": \"client\",\n      \"description\": \"For \\\"Dear Mark,\\\".\"\n    },\n    {\n      \"key\": \"operator_name\",\n      \"label\": \"Operator name\",\n      \"source\": \"operator\",\n      \"description\": \"The operating company.\"\n    },\n    {\n      \"key\": \"operator_contact\",\n      \"label\": \"Operator contact\",\n      \"source\": \"operator\",\n      \"description\": \"Their named account manager.\"\n    },\n    {\n      \"key\": \"trip_id\",\n      \"label\": \"Trip number\",\n      \"source\": \"trip\",\n      \"description\": \"TJ-1048.\"\n    },\n    {\n      \"key\": \"route\",\n      \"label\": \"Route\",\n      \"source\": \"trip\",\n      \"description\": \"Every leg in order, KTEB \\u2192 KMIA \\u2192 KTEB. From the quote when no trip is picked.\"\n    },\n    {\n      \"key\": \"origin\",\n      \"label\": \"Origin\",\n      \"source\": \"trip\",\n      \"description\": \"The first departure airport.\"\n    },\n    {\n      \"key\": \"destination\",\n      \"label\": \"Destination\",\n      \"source\": \"trip\",\n      \"description\": \"The last arrival airport.\"\n    },\n    {\n      \"key\": \"departure_date\",\n      \"label\": \"Departure date\",\n      \"source\": \"trip\",\n      \"description\": \"The first leg\\u2019s date. From the quote when no trip is picked.\"\n    },\n    {\n      \"key\": \"departure_time\",\n      \"label\": \"Departure time\",\n      \"source\": \"trip\",\n      \"description\": \"The first leg\\u2019s local time.\"\n    },\n    {\n      \"key\": \"aircraft\",\n      \"label\": \"Aircraft\",\n      \"source\": \"trip\",\n      \"description\": \"The aircraft model. From the quote when no trip is picked.\"\n    },\n    {\n      \"key\": \"tail_number\",\n      \"label\": \"Tail number\",\n      \"source\": \"trip\",\n      \"description\": \"The booked airframe\\u2019s registration.\"\n    },\n    {\n      \"key\": \"passenger_count\",\n      \"label\": \"Passengers\",\n      \"source\": \"trip\",\n      \"description\": \"How many are flying.\"\n    },\n    {\n      \"key\": \"quote_id\",\n      \"label\": \"Quote number\",\n      \"source\": \"quote\",\n      \"description\": \"Q-42.\"\n    },\n    {\n      \"key\": \"total_price\",\n      \"label\": \"Quote total\",\n      \"source\": \"quote\",\n      \"description\": \"The offer, with FET and extras, as $85,463.00.\"\n    },\n    {\n      \"key\": \"base_price\",\n      \"label\": \"Base price\",\n      \"source\": \"quote\",\n      \"description\": \"Base charter price before FET and extras.\"\n    },\n    {\n      \"key\": \"deposit_amount\",\n      \"label\": \"Deposit amount\",\n      \"source\": \"quote\",\n      \"description\": \"Deposit required or paid.\"\n    },\n    {\n      \"key\": \"balance_due\",\n      \"label\": \"Balance due\",\n      \"source\": \"quote\",\n      \"description\": \"Remaining balance due.\"\n    },\n    {\n      \"key\": \"fet_amount\",\n      \"label\": \"Quote FET\",\n      \"source\": \"quote\",\n      \"description\": \"The federal excise tax on the offer.\"\n    },\n    {\n      \"key\": \"quote_valid_until\",\n      \"label\": \"Quote valid until\",\n      \"source\": \"quote\",\n      \"description\": \"The day the offer lapses.\"\n    },\n    {\n      \"key\": \"invoice_id\",\n      \"label\": \"Invoice number\",\n      \"source\": \"invoice\",\n      \"description\": \"INV-2026-0042.\"\n    },\n    {\n      \"key\": \"invoice_total\",\n      \"label\": \"Invoice total\",\n      \"source\": \"invoice\",\n      \"description\": \"What the invoice bills, FET included.\"\n    },\n    {\n      \"key\": \"amount_due\",\n      \"label\": \"Amount due\",\n      \"source\": \"invoice\",\n      \"description\": \"What is still unpaid on it, today.\"\n    },\n    {\n      \"key\": \"due_date\",\n      \"label\": \"Invoice due date\",\n      \"source\": \"invoice\",\n      \"description\": \"When payment is due.\"\n    },\n    {\n      \"key\": \"broker_name\",\n      \"label\": \"Your name\",\n      \"source\": \"sender\",\n      \"description\": \"Whoever sends it.\"\n    },\n    {\n      \"key\": \"broker_email\",\n      \"label\": \"Your email\",\n      \"source\": \"sender\",\n      \"description\": \"Replies come to this address.\"\n    }\n  ]\n}"
             },
             {
               "name": "403 \u00b7 A referral agent has no templates",
@@ -37967,7 +38143,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 403,\n  \"message\": \"This is desk data; the referral portal cannot read it.\",\n  \"path\": \"/api/email-templates/fields\",\n  \"timestamp\": \"2026-11-10T08:40:31.285Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 403,\n  \"message\": \"This is desk data; the referral portal cannot read it.\",\n  \"path\": \"/api/email-templates/fields\",\n  \"timestamp\": \"2026-11-29T09:15:51.511Z\"\n}"
             }
           ]
         },
@@ -38016,7 +38192,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman \u2014 Check-in\",                                   // required \u00b7 1-160 characters\n  \"category\": \"CLIENT_UPDATE\",                                    // optional \u00b7 QUOTE_FOLLOW_UP | TRIP_CONFIRMATION | CLIENT_UPDATE | EMPTY_LEG | PAYMENT | TRAVEL_AGENT | GENERAL. Default GENERAL\n  \"subject\": \"Checking in, {client_first_name}\",                  // required \u00b7 1-300 characters \u00b7 merge fields from GET /email-templates/fields\n  \"body\": \"Dear {client_first_name},\\n\\nFlying {route}?\\n\\n{broker_name}\",   // required \u00b7 1-20000 characters\n  \"active\": true                                                  // optional \u00b7 offered when composing. Default true\n}",
+              "raw": "{\n  \"name\": \"Postman \u2014 Check-in\",                                   // required \u00b7 1-160 characters\n  \"category\": \"CLIENT_UPDATE\",                                    // optional \u00b7 QUOTE_FOLLOW_UP | OPERATOR_REQUEST | TRIP_CONFIRMATION | CLIENT_UPDATE | EMPTY_LEG | PAYMENT | TRAVEL_AGENT | GENERAL. Default GENERAL\n  \"subject\": \"Checking in, {client_first_name}\",                  // required \u00b7 1-300 characters \u00b7 merge fields from GET /email-templates/fields\n  \"body\": \"Dear {client_first_name},\\n\\nFlying {route}?\\n\\n{broker_name}\",   // required \u00b7 1-20000 characters\n  \"active\": true                                                  // optional \u00b7 offered when composing. Default true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -38064,7 +38240,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"17371213-c118-410e-a5fe-8b7b962ac59e\",\n    \"name\": \"Postman \\u2014 Check-in\",\n    \"category\": \"CLIENT_UPDATE\",\n    \"subject\": \"Checking in, {client_first_name}\",\n    \"body\": \"Dear {client_first_name},\\n\\nFlying {route}?\\n\\n{broker_name}\",\n    \"active\": true,\n    \"createdAt\": \"2026-11-10T08:40:31.286Z\",\n    \"createdById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n    \"updatedAt\": \"2026-11-10T08:40:31.286Z\",\n    \"updatedById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n    \"updatedBy\": {\n      \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"firstName\": \"Ari\",\n      \"lastName\": \"Admin\",\n      \"email\": \"admin@example.com\"\n    },\n    \"deletedAt\": null,\n    \"deletedById\": null,\n    \"restoredAt\": null,\n    \"restoredById\": null,\n    \"deletedBy\": null,\n    \"restoredBy\": null,\n    \"createdBy\": {\n      \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"firstName\": \"Ari\",\n      \"lastName\": \"Admin\",\n      \"email\": \"admin@example.com\"\n    }\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"8cdecef5-0bda-4896-8f67-69e981cef66c\",\n    \"name\": \"Postman \\u2014 Check-in\",\n    \"category\": \"CLIENT_UPDATE\",\n    \"subject\": \"Checking in, {client_first_name}\",\n    \"body\": \"Dear {client_first_name},\\n\\nFlying {route}?\\n\\n{broker_name}\",\n    \"active\": true,\n    \"createdAt\": \"2026-11-29T09:15:51.515Z\",\n    \"createdById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n    \"updatedAt\": \"2026-11-29T09:15:51.515Z\",\n    \"updatedById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n    \"updatedBy\": {\n      \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"firstName\": \"Ari\",\n      \"lastName\": \"Admin\",\n      \"email\": \"admin@example.com\"\n    },\n    \"deletedAt\": null,\n    \"deletedById\": null,\n    \"restoredAt\": null,\n    \"restoredById\": null,\n    \"deletedBy\": null,\n    \"restoredBy\": null,\n    \"createdBy\": {\n      \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"firstName\": \"Ari\",\n      \"lastName\": \"Admin\",\n      \"email\": \"admin@example.com\"\n    }\n  }\n}"
             },
             {
               "name": "400 \u00b7 No name",
@@ -38095,7 +38271,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"name\": \"Give the template a name\"\n  },\n  \"path\": \"/api/email-templates\",\n  \"timestamp\": \"2026-11-10T08:40:31.290Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"name\": \"Give the template a name\"\n  },\n  \"path\": \"/api/email-templates\",\n  \"timestamp\": \"2026-11-29T09:15:51.532Z\"\n}"
             },
             {
               "name": "400 \u00b7 Unknown merge field",
@@ -38126,7 +38302,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Unknown merge field: {client_nme}\",\n  \"path\": \"/api/email-templates\",\n  \"timestamp\": \"2026-11-10T08:40:31.291Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Unknown merge field: {client_nme}\",\n  \"path\": \"/api/email-templates\",\n  \"timestamp\": \"2026-11-29T09:15:51.534Z\"\n}"
             },
             {
               "name": "401 \u00b7 Not signed in",
@@ -38157,7 +38333,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 401,\n  \"message\": \"Unauthorized\",\n  \"path\": \"/api/email-templates\",\n  \"timestamp\": \"2026-11-10T08:40:31.292Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 401,\n  \"message\": \"Unauthorized\",\n  \"path\": \"/api/email-templates\",\n  \"timestamp\": \"2026-11-29T09:15:51.535Z\"\n}"
             },
             {
               "name": "403 \u00b7 A broker uses templates but does not edit them",
@@ -38188,7 +38364,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 403,\n  \"message\": \"You do not have permission for Email Templates \\u00b7 Create templates\",\n  \"path\": \"/api/email-templates\",\n  \"timestamp\": \"2026-11-10T08:40:31.293Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 403,\n  \"message\": \"You do not have permission for Email Templates \\u00b7 Create templates\",\n  \"path\": \"/api/email-templates\",\n  \"timestamp\": \"2026-11-29T09:15:51.537Z\"\n}"
             }
           ]
         },
@@ -38236,7 +38412,7 @@
                   "key": "category",
                   "value": null,
                   "disabled": true,
-                  "description": "optional \u00b7 QUOTE_FOLLOW_UP | TRIP_CONFIRMATION | CLIENT_UPDATE | EMPTY_LEG | PAYMENT | TRAVEL_AGENT | GENERAL."
+                  "description": "optional \u00b7 QUOTE_FOLLOW_UP | OPERATOR_REQUEST | TRIP_CONFIRMATION | CLIENT_UPDATE | EMPTY_LEG | PAYMENT | TRAVEL_AGENT | GENERAL."
                 },
                 {
                   "key": "active",
@@ -38292,7 +38468,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"id\": \"17371213-c118-410e-a5fe-8b7b962ac59e\",\n      \"name\": \"Postman \\u2014 Check-in\",\n      \"category\": \"CLIENT_UPDATE\",\n      \"subject\": \"Checking in, {client_first_name}\",\n      \"body\": \"Dear {client_first_name},\\n\\nFlying {route}?\\n\\n{broker_name}\",\n      \"active\": true,\n      \"createdAt\": \"2026-11-10T08:40:31.286Z\",\n      \"createdById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"updatedAt\": \"2026-11-10T08:40:31.286Z\",\n      \"updatedById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"updatedBy\": {\n        \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n        \"firstName\": \"Ari\",\n        \"lastName\": \"Admin\",\n        \"email\": \"admin@example.com\"\n      },\n      \"deletedAt\": null,\n      \"deletedById\": null,\n      \"restoredAt\": null,\n      \"restoredById\": null,\n      \"deletedBy\": null,\n      \"restoredBy\": null\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"total\": 1,\n    \"totalPages\": 1,\n    \"hasNext\": false,\n    \"hasPrevious\": false\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"id\": \"8cdecef5-0bda-4896-8f67-69e981cef66c\",\n      \"name\": \"Postman \\u2014 Check-in\",\n      \"category\": \"CLIENT_UPDATE\",\n      \"subject\": \"Checking in, {client_first_name}\",\n      \"body\": \"Dear {client_first_name},\\n\\nFlying {route}?\\n\\n{broker_name}\",\n      \"active\": true,\n      \"createdAt\": \"2026-11-29T09:15:51.515Z\",\n      \"createdById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"updatedAt\": \"2026-11-29T09:15:51.515Z\",\n      \"updatedById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"updatedBy\": {\n        \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n        \"firstName\": \"Ari\",\n        \"lastName\": \"Admin\",\n        \"email\": \"admin@example.com\"\n      },\n      \"deletedAt\": null,\n      \"deletedById\": null,\n      \"restoredAt\": null,\n      \"restoredById\": null,\n      \"deletedBy\": null,\n      \"restoredBy\": null\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"total\": 1,\n    \"totalPages\": 1,\n    \"hasNext\": false,\n    \"hasPrevious\": false\n  }\n}"
             },
             {
               "name": "200 \u00b7 Active ones, as a broker",
@@ -38319,7 +38495,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"id\": \"17371213-c118-410e-a5fe-8b7b962ac59e\",\n      \"name\": \"Postman \\u2014 Check-in\",\n      \"category\": \"CLIENT_UPDATE\",\n      \"subject\": \"Checking in, {client_first_name}\",\n      \"body\": \"Dear {client_first_name},\\n\\nFlying {route}?\\n\\n{broker_name}\",\n      \"active\": true,\n      \"createdAt\": \"2026-11-10T08:40:31.286Z\",\n      \"createdById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"updatedAt\": \"2026-11-10T08:40:31.286Z\",\n      \"updatedById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"updatedBy\": {\n        \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n        \"firstName\": \"Ari\",\n        \"lastName\": \"Admin\",\n        \"email\": \"admin@example.com\"\n      },\n      \"deletedAt\": null,\n      \"deletedById\": null,\n      \"restoredAt\": null,\n      \"restoredById\": null,\n      \"deletedBy\": null,\n      \"restoredBy\": null\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"total\": 1,\n    \"totalPages\": 1,\n    \"hasNext\": false,\n    \"hasPrevious\": false\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"id\": \"8cdecef5-0bda-4896-8f67-69e981cef66c\",\n      \"name\": \"Postman \\u2014 Check-in\",\n      \"category\": \"CLIENT_UPDATE\",\n      \"subject\": \"Checking in, {client_first_name}\",\n      \"body\": \"Dear {client_first_name},\\n\\nFlying {route}?\\n\\n{broker_name}\",\n      \"active\": true,\n      \"createdAt\": \"2026-11-29T09:15:51.515Z\",\n      \"createdById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"updatedAt\": \"2026-11-29T09:15:51.515Z\",\n      \"updatedById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"updatedBy\": {\n        \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n        \"firstName\": \"Ari\",\n        \"lastName\": \"Admin\",\n        \"email\": \"admin@example.com\"\n      },\n      \"deletedAt\": null,\n      \"deletedById\": null,\n      \"restoredAt\": null,\n      \"restoredById\": null,\n      \"deletedBy\": null,\n      \"restoredBy\": null\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"total\": 1,\n    \"totalPages\": 1,\n    \"hasNext\": false,\n    \"hasPrevious\": false\n  }\n}"
             },
             {
               "name": "400 \u00b7 Unknown category",
@@ -38346,7 +38522,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"category\": \"Invalid option: expected one of \\\"QUOTE_FOLLOW_UP\\\"|\\\"TRIP_CONFIRMATION\\\"|\\\"CLIENT_UPDATE\\\"|\\\"EMPTY_LEG\\\"|\\\"PAYMENT\\\"|\\\"TRAVEL_AGENT\\\"|\\\"GENERAL\\\"\"\n  },\n  \"path\": \"/api/email-templates?category=NEWSLETTER\",\n  \"timestamp\": \"2026-11-10T08:40:31.298Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"category\": \"Invalid option: expected one of \\\"QUOTE_FOLLOW_UP\\\"|\\\"OPERATOR_REQUEST\\\"|\\\"TRIP_CONFIRMATION\\\"|\\\"CLIENT_UPDATE\\\"|\\\"EMPTY_LEG\\\"|\\\"PAYMENT\\\"|\\\"TRAVEL_AGENT\\\"|\\\"GENERAL\\\"\"\n  },\n  \"path\": \"/api/email-templates\",\n  \"timestamp\": \"2026-11-29T09:15:51.556Z\"\n}"
             }
           ]
         },
@@ -38413,7 +38589,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"total\": 1,\n    \"active\": 1,\n    \"inactive\": 0,\n    \"categoriesInUse\": 1,\n    \"sentThisMonth\": 0\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"total\": 3,\n    \"active\": 3,\n    \"inactive\": 0,\n    \"categoriesInUse\": 3,\n    \"sentThisMonth\": 3\n  }\n}"
             }
           ]
         },
@@ -38452,13 +38628,13 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/email-templates/17371213-c118-410e-a5fe-8b7b962ac59e",
+                  "raw": "{{baseUrl}}/email-templates/8cdecef5-0bda-4896-8f67-69e981cef66c",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "email-templates",
-                    "17371213-c118-410e-a5fe-8b7b962ac59e"
+                    "8cdecef5-0bda-4896-8f67-69e981cef66c"
                   ]
                 }
               },
@@ -38472,7 +38648,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"17371213-c118-410e-a5fe-8b7b962ac59e\",\n    \"name\": \"Postman \\u2014 Check-in\",\n    \"category\": \"CLIENT_UPDATE\",\n    \"subject\": \"Checking in, {client_first_name}\",\n    \"body\": \"Dear {client_first_name},\\n\\nFlying {route}?\\n\\n{broker_name}\",\n    \"active\": true,\n    \"createdAt\": \"2026-11-10T08:40:31.286Z\",\n    \"createdById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n    \"updatedAt\": \"2026-11-10T08:40:31.286Z\",\n    \"updatedById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n    \"updatedBy\": {\n      \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"firstName\": \"Ari\",\n      \"lastName\": \"Admin\",\n      \"email\": \"admin@example.com\"\n    },\n    \"deletedAt\": null,\n    \"deletedById\": null,\n    \"restoredAt\": null,\n    \"restoredById\": null,\n    \"deletedBy\": null,\n    \"restoredBy\": null,\n    \"createdBy\": {\n      \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"firstName\": \"Ari\",\n      \"lastName\": \"Admin\",\n      \"email\": \"admin@example.com\"\n    }\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"8cdecef5-0bda-4896-8f67-69e981cef66c\",\n    \"name\": \"Postman \\u2014 Check-in\",\n    \"category\": \"CLIENT_UPDATE\",\n    \"subject\": \"Checking in, {client_first_name}\",\n    \"body\": \"Dear {client_first_name},\\n\\nFlying {route}?\\n\\n{broker_name}\",\n    \"active\": true,\n    \"createdAt\": \"2026-11-29T09:15:51.515Z\",\n    \"createdById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n    \"updatedAt\": \"2026-11-29T09:15:51.515Z\",\n    \"updatedById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n    \"updatedBy\": {\n      \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"firstName\": \"Ari\",\n      \"lastName\": \"Admin\",\n      \"email\": \"admin@example.com\"\n    },\n    \"deletedAt\": null,\n    \"deletedById\": null,\n    \"restoredAt\": null,\n    \"restoredById\": null,\n    \"deletedBy\": null,\n    \"restoredBy\": null,\n    \"createdBy\": {\n      \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"firstName\": \"Ari\",\n      \"lastName\": \"Admin\",\n      \"email\": \"admin@example.com\"\n    }\n  }\n}"
             },
             {
               "name": "404 \u00b7 Not found",
@@ -38500,7 +38676,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 404,\n  \"message\": \"Template not found\",\n  \"path\": \"/api/email-templates/00000000-0000-4000-8000-000000000000\",\n  \"timestamp\": \"2026-11-10T08:40:31.304Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 404,\n  \"message\": \"Template not found\",\n  \"path\": \"/api/email-templates/00000000-0000-4000-8000-000000000000\",\n  \"timestamp\": \"2026-11-29T09:15:51.565Z\"\n}"
             }
           ]
         },
@@ -38558,13 +38734,13 @@
                 "method": "PATCH",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/email-templates/17371213-c118-410e-a5fe-8b7b962ac59e",
+                  "raw": "{{baseUrl}}/email-templates/8cdecef5-0bda-4896-8f67-69e981cef66c",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "email-templates",
-                    "17371213-c118-410e-a5fe-8b7b962ac59e"
+                    "8cdecef5-0bda-4896-8f67-69e981cef66c"
                   ]
                 },
                 "body": {
@@ -38582,7 +38758,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"17371213-c118-410e-a5fe-8b7b962ac59e\",\n    \"name\": \"Postman \\u2014 Check-in\",\n    \"category\": \"CLIENT_UPDATE\",\n    \"subject\": \"Checking in, {client_first_name}\",\n    \"body\": \"Dear {client_first_name},\\n\\nJust checking in.\\n\\n{broker_name}\",\n    \"active\": true,\n    \"createdAt\": \"2026-11-10T08:40:31.286Z\",\n    \"createdById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n    \"updatedAt\": \"2026-11-10T08:40:31.305Z\",\n    \"updatedById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n    \"updatedBy\": {\n      \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"firstName\": \"Ari\",\n      \"lastName\": \"Admin\",\n      \"email\": \"admin@example.com\"\n    },\n    \"deletedAt\": null,\n    \"deletedById\": null,\n    \"restoredAt\": null,\n    \"restoredById\": null,\n    \"deletedBy\": null,\n    \"restoredBy\": null,\n    \"createdBy\": {\n      \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"firstName\": \"Ari\",\n      \"lastName\": \"Admin\",\n      \"email\": \"admin@example.com\"\n    }\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"8cdecef5-0bda-4896-8f67-69e981cef66c\",\n    \"name\": \"Postman \\u2014 Check-in\",\n    \"category\": \"CLIENT_UPDATE\",\n    \"subject\": \"Checking in, {client_first_name}\",\n    \"body\": \"Dear {client_first_name},\\n\\nJust checking in.\\n\\n{broker_name}\",\n    \"active\": true,\n    \"createdAt\": \"2026-11-29T09:15:51.515Z\",\n    \"createdById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n    \"updatedAt\": \"2026-11-29T09:15:51.567Z\",\n    \"updatedById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n    \"updatedBy\": {\n      \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"firstName\": \"Ari\",\n      \"lastName\": \"Admin\",\n      \"email\": \"admin@example.com\"\n    },\n    \"deletedAt\": null,\n    \"deletedById\": null,\n    \"restoredAt\": null,\n    \"restoredById\": null,\n    \"deletedBy\": null,\n    \"restoredBy\": null,\n    \"createdBy\": {\n      \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"firstName\": \"Ari\",\n      \"lastName\": \"Admin\",\n      \"email\": \"admin@example.com\"\n    }\n  }\n}"
             },
             {
               "name": "400 \u00b7 Unknown merge field",
@@ -38590,13 +38766,13 @@
                 "method": "PATCH",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/email-templates/17371213-c118-410e-a5fe-8b7b962ac59e",
+                  "raw": "{{baseUrl}}/email-templates/8cdecef5-0bda-4896-8f67-69e981cef66c",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "email-templates",
-                    "17371213-c118-410e-a5fe-8b7b962ac59e"
+                    "8cdecef5-0bda-4896-8f67-69e981cef66c"
                   ]
                 },
                 "body": {
@@ -38614,7 +38790,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Unknown merge field: {agent_name}\",\n  \"path\": \"/api/email-templates/17371213-c118-410e-a5fe-8b7b962ac59e\",\n  \"timestamp\": \"2026-11-10T08:40:31.308Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Unknown merge field: {agent_name}\",\n  \"path\": \"/api/email-templates/8cdecef5-0bda-4896-8f67-69e981cef66c\",\n  \"timestamp\": \"2026-11-29T09:15:51.573Z\"\n}"
             }
           ]
         },
@@ -38683,7 +38859,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"templateId\": \"17371213-c118-410e-a5fe-8b7b962ac59e\",\n  \"clientId\": \"23eab9f8-5b1e-4044-b540-c8c12d18371f\"\n}"
+                  "raw": "{\n  \"templateId\": \"8cdecef5-0bda-4896-8f67-69e981cef66c\",\n  \"clientId\": \"78556ed3-147f-4fe3-a07e-718a1cf8c2ef\"\n}"
                 }
               },
               "status": "OK",
@@ -38696,7 +38872,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"to\": {\n      \"kind\": \"client\",\n      \"id\": \"23eab9f8-5b1e-4044-b540-c8c12d18371f\",\n      \"name\": \"Postman Email Probe\",\n      \"email\": \"postman-email-probe@example.com\"\n    },\n    \"templateId\": \"17371213-c118-410e-a5fe-8b7b962ac59e\",\n    \"subject\": \"Checking in, Postman\",\n    \"body\": \"Dear Postman,\\n\\nJust checking in.\\n\\nAri Admin\",\n    \"missing\": []\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"to\": {\n      \"kind\": \"client\",\n      \"id\": \"78556ed3-147f-4fe3-a07e-718a1cf8c2ef\",\n      \"name\": \"Postman Email Probe\",\n      \"email\": \"postman-email-probe@example.com\"\n    },\n    \"templateId\": \"8cdecef5-0bda-4896-8f67-69e981cef66c\",\n    \"subject\": \"Checking in, Postman\",\n    \"body\": \"Dear Postman,\\n\\nJust checking in.\\n\\nAri Admin\",\n    \"missing\": []\n  }\n}"
             },
             {
               "name": "400 \u00b7 Two recipients",
@@ -38715,7 +38891,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"clientId\": \"23eab9f8-5b1e-4044-b540-c8c12d18371f\",\n  \"operatorId\": \"00000000-0000-4000-8000-000000000000\"\n}"
+                  "raw": "{\n  \"clientId\": \"78556ed3-147f-4fe3-a07e-718a1cf8c2ef\",\n  \"operatorId\": \"00000000-0000-4000-8000-000000000000\"\n}"
                 }
               },
               "status": "Bad Request",
@@ -38728,7 +38904,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"clientId\": \"Choose one recipient: a client or an operator\"\n  },\n  \"path\": \"/api/emails/preview\",\n  \"timestamp\": \"2026-11-10T08:40:31.311Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"clientId\": \"Choose one recipient: a client or an operator\"\n  },\n  \"path\": \"/api/emails/preview\",\n  \"timestamp\": \"2026-11-29T09:15:51.580Z\"\n}"
             },
             {
               "name": "400 \u00b7 That client does not exist",
@@ -38760,7 +38936,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"That client does not exist\",\n  \"path\": \"/api/emails/preview\",\n  \"timestamp\": \"2026-11-10T08:40:31.313Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"That client does not exist\",\n  \"path\": \"/api/emails/preview\",\n  \"timestamp\": \"2026-11-29T09:15:51.582Z\"\n}"
             },
             {
               "name": "403 \u00b7 A referral agent cannot email",
@@ -38779,7 +38955,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"templateId\": \"17371213-c118-410e-a5fe-8b7b962ac59e\",\n  \"clientId\": \"23eab9f8-5b1e-4044-b540-c8c12d18371f\"\n}"
+                  "raw": "{\n  \"templateId\": \"8cdecef5-0bda-4896-8f67-69e981cef66c\",\n  \"clientId\": \"78556ed3-147f-4fe3-a07e-718a1cf8c2ef\"\n}"
                 }
               },
               "status": "Forbidden",
@@ -38792,7 +38968,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 403,\n  \"message\": \"This is desk data; the referral portal cannot read it.\",\n  \"path\": \"/api/emails/preview\",\n  \"timestamp\": \"2026-11-10T08:40:31.314Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 403,\n  \"message\": \"This is desk data; the referral portal cannot read it.\",\n  \"path\": \"/api/emails/preview\",\n  \"timestamp\": \"2026-11-29T09:15:51.583Z\"\n}"
             }
           ]
         },
@@ -38860,7 +39036,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"templateId\": \"17371213-c118-410e-a5fe-8b7b962ac59e\",\n  \"clientId\": \"23eab9f8-5b1e-4044-b540-c8c12d18371f\",\n  \"subject\": \"Checking in, {client_first_name}\",\n  \"body\": \"Dear {client_first_name},\\n\\nJust checking in.\\n\\n{broker_name}\"\n}"
+                  "raw": "{\n  \"templateId\": \"8cdecef5-0bda-4896-8f67-69e981cef66c\",\n  \"clientId\": \"78556ed3-147f-4fe3-a07e-718a1cf8c2ef\",\n  \"subject\": \"Checking in, {client_first_name}\",\n  \"body\": \"Dear {client_first_name},\\n\\nJust checking in.\\n\\n{broker_name}\"\n}"
                 }
               },
               "status": "Created",
@@ -38873,7 +39049,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"51041627-9aea-45e4-86e3-d6893d20de26\",\n    \"toEmail\": \"postman-email-probe@example.com\",\n    \"toName\": \"Postman Email Probe\",\n    \"subject\": \"Checking in, Postman\",\n    \"status\": \"QUEUED\",\n    \"error\": null,\n    \"templateId\": \"17371213-c118-410e-a5fe-8b7b962ac59e\",\n    \"template\": {\n      \"id\": \"17371213-c118-410e-a5fe-8b7b962ac59e\",\n      \"name\": \"Postman \\u2014 Check-in\",\n      \"category\": \"CLIENT_UPDATE\"\n    },\n    \"clientId\": \"23eab9f8-5b1e-4044-b540-c8c12d18371f\",\n    \"client\": {\n      \"id\": \"23eab9f8-5b1e-4044-b540-c8c12d18371f\",\n      \"firstName\": \"Postman\",\n      \"lastName\": \"Email Probe\",\n      \"companyName\": null\n    },\n    \"operatorId\": null,\n    \"operator\": null,\n    \"tripId\": null,\n    \"trip\": null,\n    \"quoteId\": null,\n    \"quote\": null,\n    \"invoiceId\": null,\n    \"createdAt\": \"2026-11-10T08:40:31.317Z\",\n    \"createdById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n    \"createdBy\": {\n      \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"firstName\": \"Ari\",\n      \"lastName\": \"Admin\",\n      \"email\": \"admin@example.com\"\n    },\n    \"body\": \"Dear Postman,\\n\\nJust checking in.\\n\\nAri Admin\",\n    \"invoice\": null,\n    \"willDeliver\": false\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"6ff10a5b-f99e-4a1b-a951-d784755d1a13\",\n    \"toEmail\": \"postman-email-probe@example.com\",\n    \"toName\": \"Postman Email Probe\",\n    \"subject\": \"Checking in, Postman\",\n    \"status\": \"QUEUED\",\n    \"error\": null,\n    \"templateId\": \"8cdecef5-0bda-4896-8f67-69e981cef66c\",\n    \"template\": {\n      \"id\": \"8cdecef5-0bda-4896-8f67-69e981cef66c\",\n      \"name\": \"Postman \\u2014 Check-in\",\n      \"category\": \"CLIENT_UPDATE\"\n    },\n    \"clientId\": \"78556ed3-147f-4fe3-a07e-718a1cf8c2ef\",\n    \"client\": {\n      \"id\": \"78556ed3-147f-4fe3-a07e-718a1cf8c2ef\",\n      \"firstName\": \"Postman\",\n      \"lastName\": \"Email Probe\",\n      \"companyName\": null\n    },\n    \"operatorId\": null,\n    \"operator\": null,\n    \"tripId\": null,\n    \"trip\": null,\n    \"quoteId\": null,\n    \"quote\": null,\n    \"itineraryId\": null,\n    \"tripRequestId\": null,\n    \"operatorQuoteId\": null,\n    \"invoiceId\": null,\n    \"createdAt\": \"2026-11-29T09:15:51.596Z\",\n    \"createdById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n    \"createdBy\": {\n      \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"firstName\": \"Ari\",\n      \"lastName\": \"Admin\",\n      \"email\": \"admin@example.com\"\n    },\n    \"body\": \"Dear Postman,\\n\\nJust checking in.\\n\\nAri Admin\",\n    \"invoice\": null,\n    \"willDeliver\": false\n  }\n}"
             },
             {
               "name": "400 \u00b7 A merge field is not on file",
@@ -38891,7 +39067,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"clientId\": \"23eab9f8-5b1e-4044-b540-c8c12d18371f\",\n  \"subject\": \"Your trip\",\n  \"body\": \"Flying {route} on {departure_date}.\"\n}"
+                  "raw": "{\n  \"clientId\": \"78556ed3-147f-4fe3-a07e-718a1cf8c2ef\",\n  \"subject\": \"Your trip\",\n  \"body\": \"Flying {route} on {departure_date}.\"\n}"
                 }
               },
               "status": "Bad Request",
@@ -38904,7 +39080,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Not on file for this email: Route, Departure date. Pick the record it comes from, or type it in.\",\n  \"path\": \"/api/emails\",\n  \"timestamp\": \"2026-11-10T08:40:31.315Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Not on file for this email: Route, Departure date. Pick the record it comes from, or type it in.\",\n  \"path\": \"/api/emails\",\n  \"timestamp\": \"2026-11-29T09:15:51.586Z\"\n}"
             },
             {
               "name": "401 \u00b7 Not signed in",
@@ -38922,7 +39098,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"clientId\": \"23eab9f8-5b1e-4044-b540-c8c12d18371f\"\n}"
+                  "raw": "{\n  \"clientId\": \"78556ed3-147f-4fe3-a07e-718a1cf8c2ef\"\n}"
                 }
               },
               "status": "Unauthorized",
@@ -38935,7 +39111,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 401,\n  \"message\": \"Unauthorized\",\n  \"path\": \"/api/emails\",\n  \"timestamp\": \"2026-11-10T08:40:31.322Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 401,\n  \"message\": \"Unauthorized\",\n  \"path\": \"/api/emails\",\n  \"timestamp\": \"2026-11-29T09:15:51.615Z\"\n}"
             }
           ]
         },
@@ -39032,7 +39208,7 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/emails?clientId=23eab9f8-5b1e-4044-b540-c8c12d18371f",
+                  "raw": "{{baseUrl}}/emails?clientId=78556ed3-147f-4fe3-a07e-718a1cf8c2ef",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -39051,7 +39227,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"id\": \"51041627-9aea-45e4-86e3-d6893d20de26\",\n      \"toEmail\": \"postman-email-probe@example.com\",\n      \"toName\": \"Postman Email Probe\",\n      \"subject\": \"Checking in, Postman\",\n      \"status\": \"LOGGED\",\n      \"error\": null,\n      \"templateId\": \"17371213-c118-410e-a5fe-8b7b962ac59e\",\n      \"template\": {\n        \"id\": \"17371213-c118-410e-a5fe-8b7b962ac59e\",\n        \"name\": \"Postman \\u2014 Check-in\",\n        \"category\": \"CLIENT_UPDATE\"\n      },\n      \"clientId\": \"23eab9f8-5b1e-4044-b540-c8c12d18371f\",\n      \"client\": {\n        \"id\": \"23eab9f8-5b1e-4044-b540-c8c12d18371f\",\n        \"firstName\": \"Postman\",\n        \"lastName\": \"Email Probe\",\n        \"companyName\": null\n      },\n      \"operatorId\": null,\n      \"operator\": null,\n      \"tripId\": null,\n      \"trip\": null,\n      \"quoteId\": null,\n      \"quote\": null,\n      \"invoiceId\": null,\n      \"createdAt\": \"2026-11-10T08:40:31.317Z\",\n      \"createdById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"createdBy\": {\n        \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n        \"firstName\": \"Ari\",\n        \"lastName\": \"Admin\",\n        \"email\": \"admin@example.com\"\n      },\n      \"invoice\": null\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"total\": 1,\n    \"totalPages\": 1,\n    \"hasNext\": false,\n    \"hasPrevious\": false\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"id\": \"6ff10a5b-f99e-4a1b-a951-d784755d1a13\",\n      \"toEmail\": \"postman-email-probe@example.com\",\n      \"toName\": \"Postman Email Probe\",\n      \"subject\": \"Checking in, Postman\",\n      \"status\": \"LOGGED\",\n      \"error\": null,\n      \"templateId\": \"8cdecef5-0bda-4896-8f67-69e981cef66c\",\n      \"template\": {\n        \"id\": \"8cdecef5-0bda-4896-8f67-69e981cef66c\",\n        \"name\": \"Postman \\u2014 Check-in\",\n        \"category\": \"CLIENT_UPDATE\"\n      },\n      \"clientId\": \"78556ed3-147f-4fe3-a07e-718a1cf8c2ef\",\n      \"client\": {\n        \"id\": \"78556ed3-147f-4fe3-a07e-718a1cf8c2ef\",\n        \"firstName\": \"Postman\",\n        \"lastName\": \"Email Probe\",\n        \"companyName\": null\n      },\n      \"operatorId\": null,\n      \"operator\": null,\n      \"tripId\": null,\n      \"trip\": null,\n      \"quoteId\": null,\n      \"quote\": null,\n      \"itineraryId\": null,\n      \"tripRequestId\": null,\n      \"operatorQuoteId\": null,\n      \"invoiceId\": null,\n      \"createdAt\": \"2026-11-29T09:15:51.596Z\",\n      \"createdById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"createdBy\": {\n        \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n        \"firstName\": \"Ari\",\n        \"lastName\": \"Admin\",\n        \"email\": \"admin@example.com\"\n      },\n      \"invoice\": null\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"total\": 1,\n    \"totalPages\": 1,\n    \"hasNext\": false,\n    \"hasPrevious\": false\n  }\n}"
             },
             {
               "name": "400 \u00b7 Unknown status",
@@ -39078,7 +39254,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"status\": \"Invalid option: expected one of \\\"QUEUED\\\"|\\\"SENT\\\"|\\\"LOGGED\\\"|\\\"FAILED\\\"\"\n  },\n  \"path\": \"/api/emails?status=DELIVERED\",\n  \"timestamp\": \"2026-11-10T08:40:31.325Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"status\": \"Invalid option: expected one of \\\"QUEUED\\\"|\\\"SENT\\\"|\\\"LOGGED\\\"|\\\"FAILED\\\"\"\n  },\n  \"path\": \"/api/emails\",\n  \"timestamp\": \"2026-11-29T09:15:51.630Z\"\n}"
             }
           ]
         },
@@ -39117,13 +39293,13 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/emails/51041627-9aea-45e4-86e3-d6893d20de26",
+                  "raw": "{{baseUrl}}/emails/6ff10a5b-f99e-4a1b-a951-d784755d1a13",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "emails",
-                    "51041627-9aea-45e4-86e3-d6893d20de26"
+                    "6ff10a5b-f99e-4a1b-a951-d784755d1a13"
                   ]
                 }
               },
@@ -39137,7 +39313,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"51041627-9aea-45e4-86e3-d6893d20de26\",\n    \"toEmail\": \"postman-email-probe@example.com\",\n    \"toName\": \"Postman Email Probe\",\n    \"subject\": \"Checking in, Postman\",\n    \"status\": \"LOGGED\",\n    \"error\": null,\n    \"templateId\": \"17371213-c118-410e-a5fe-8b7b962ac59e\",\n    \"template\": {\n      \"id\": \"17371213-c118-410e-a5fe-8b7b962ac59e\",\n      \"name\": \"Postman \\u2014 Check-in\",\n      \"category\": \"CLIENT_UPDATE\"\n    },\n    \"clientId\": \"23eab9f8-5b1e-4044-b540-c8c12d18371f\",\n    \"client\": {\n      \"id\": \"23eab9f8-5b1e-4044-b540-c8c12d18371f\",\n      \"firstName\": \"Postman\",\n      \"lastName\": \"Email Probe\",\n      \"companyName\": null\n    },\n    \"operatorId\": null,\n    \"operator\": null,\n    \"tripId\": null,\n    \"trip\": null,\n    \"quoteId\": null,\n    \"quote\": null,\n    \"invoiceId\": null,\n    \"createdAt\": \"2026-11-10T08:40:31.317Z\",\n    \"createdById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n    \"createdBy\": {\n      \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"firstName\": \"Ari\",\n      \"lastName\": \"Admin\",\n      \"email\": \"admin@example.com\"\n    },\n    \"body\": \"Dear Postman,\\n\\nJust checking in.\\n\\nAri Admin\",\n    \"invoice\": null\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"6ff10a5b-f99e-4a1b-a951-d784755d1a13\",\n    \"toEmail\": \"postman-email-probe@example.com\",\n    \"toName\": \"Postman Email Probe\",\n    \"subject\": \"Checking in, Postman\",\n    \"status\": \"LOGGED\",\n    \"error\": null,\n    \"templateId\": \"8cdecef5-0bda-4896-8f67-69e981cef66c\",\n    \"template\": {\n      \"id\": \"8cdecef5-0bda-4896-8f67-69e981cef66c\",\n      \"name\": \"Postman \\u2014 Check-in\",\n      \"category\": \"CLIENT_UPDATE\"\n    },\n    \"clientId\": \"78556ed3-147f-4fe3-a07e-718a1cf8c2ef\",\n    \"client\": {\n      \"id\": \"78556ed3-147f-4fe3-a07e-718a1cf8c2ef\",\n      \"firstName\": \"Postman\",\n      \"lastName\": \"Email Probe\",\n      \"companyName\": null\n    },\n    \"operatorId\": null,\n    \"operator\": null,\n    \"tripId\": null,\n    \"trip\": null,\n    \"quoteId\": null,\n    \"quote\": null,\n    \"itineraryId\": null,\n    \"tripRequestId\": null,\n    \"operatorQuoteId\": null,\n    \"invoiceId\": null,\n    \"createdAt\": \"2026-11-29T09:15:51.596Z\",\n    \"createdById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n    \"createdBy\": {\n      \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"firstName\": \"Ari\",\n      \"lastName\": \"Admin\",\n      \"email\": \"admin@example.com\"\n    },\n    \"body\": \"Dear Postman,\\n\\nJust checking in.\\n\\nAri Admin\",\n    \"invoice\": null\n  }\n}"
             },
             {
               "name": "404 \u00b7 Not found",
@@ -39165,7 +39341,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 404,\n  \"message\": \"Email not found\",\n  \"path\": \"/api/emails/00000000-0000-4000-8000-000000000000\",\n  \"timestamp\": \"2026-11-10T08:40:31.329Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 404,\n  \"message\": \"Email not found\",\n  \"path\": \"/api/emails/00000000-0000-4000-8000-000000000000\",\n  \"timestamp\": \"2026-11-29T09:15:51.639Z\"\n}"
             }
           ]
         },
@@ -39210,13 +39386,13 @@
                 "method": "DELETE",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/email-templates/17371213-c118-410e-a5fe-8b7b962ac59e",
+                  "raw": "{{baseUrl}}/email-templates/8cdecef5-0bda-4896-8f67-69e981cef66c",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "email-templates",
-                    "17371213-c118-410e-a5fe-8b7b962ac59e"
+                    "8cdecef5-0bda-4896-8f67-69e981cef66c"
                   ]
                 }
               },
@@ -39238,13 +39414,13 @@
                 "method": "DELETE",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/email-templates/17371213-c118-410e-a5fe-8b7b962ac59e",
+                  "raw": "{{baseUrl}}/email-templates/8cdecef5-0bda-4896-8f67-69e981cef66c",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "email-templates",
-                    "17371213-c118-410e-a5fe-8b7b962ac59e"
+                    "8cdecef5-0bda-4896-8f67-69e981cef66c"
                   ]
                 }
               },
@@ -39258,7 +39434,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 403,\n  \"message\": \"You do not have permission for Email Templates \\u00b7 Archive / restore\",\n  \"path\": \"/api/email-templates/17371213-c118-410e-a5fe-8b7b962ac59e\",\n  \"timestamp\": \"2026-11-10T08:40:31.333Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 403,\n  \"message\": \"You do not have permission for Email Templates \\u00b7 Archive / restore\",\n  \"path\": \"/api/email-templates/8cdecef5-0bda-4896-8f67-69e981cef66c\",\n  \"timestamp\": \"2026-11-29T09:15:51.769Z\"\n}"
             },
             {
               "name": "404 \u00b7 Already archived",
@@ -39266,13 +39442,13 @@
                 "method": "DELETE",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/email-templates/17371213-c118-410e-a5fe-8b7b962ac59e",
+                  "raw": "{{baseUrl}}/email-templates/8cdecef5-0bda-4896-8f67-69e981cef66c",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "email-templates",
-                    "17371213-c118-410e-a5fe-8b7b962ac59e"
+                    "8cdecef5-0bda-4896-8f67-69e981cef66c"
                   ]
                 }
               },
@@ -39286,7 +39462,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 404,\n  \"message\": \"Template not found\",\n  \"path\": \"/api/email-templates/17371213-c118-410e-a5fe-8b7b962ac59e\",\n  \"timestamp\": \"2026-11-10T08:40:31.332Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 404,\n  \"message\": \"Template not found\",\n  \"path\": \"/api/email-templates/8cdecef5-0bda-4896-8f67-69e981cef66c\",\n  \"timestamp\": \"2026-11-29T09:15:51.768Z\"\n}"
             }
           ]
         },
@@ -39332,13 +39508,13 @@
                 "method": "POST",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/email-templates/17371213-c118-410e-a5fe-8b7b962ac59e/restore",
+                  "raw": "{{baseUrl}}/email-templates/8cdecef5-0bda-4896-8f67-69e981cef66c/restore",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "email-templates",
-                    "17371213-c118-410e-a5fe-8b7b962ac59e",
+                    "8cdecef5-0bda-4896-8f67-69e981cef66c",
                     "restore"
                   ]
                 }
@@ -39353,7 +39529,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"17371213-c118-410e-a5fe-8b7b962ac59e\",\n    \"name\": \"Postman \\u2014 Check-in\",\n    \"category\": \"CLIENT_UPDATE\",\n    \"subject\": \"Checking in, {client_first_name}\",\n    \"body\": \"Dear {client_first_name},\\n\\nJust checking in.\\n\\n{broker_name}\",\n    \"active\": true,\n    \"createdAt\": \"2026-11-10T08:40:31.286Z\",\n    \"createdById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n    \"updatedAt\": \"2026-11-10T08:40:31.334Z\",\n    \"updatedById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n    \"updatedBy\": {\n      \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"firstName\": \"Ari\",\n      \"lastName\": \"Admin\",\n      \"email\": \"admin@example.com\"\n    },\n    \"deletedAt\": null,\n    \"deletedById\": null,\n    \"restoredAt\": \"2026-11-10T08:40:31.334Z\",\n    \"restoredById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n    \"deletedBy\": null,\n    \"restoredBy\": {\n      \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"firstName\": \"Ari\",\n      \"lastName\": \"Admin\",\n      \"email\": \"admin@example.com\"\n    },\n    \"createdBy\": {\n      \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"firstName\": \"Ari\",\n      \"lastName\": \"Admin\",\n      \"email\": \"admin@example.com\"\n    }\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"8cdecef5-0bda-4896-8f67-69e981cef66c\",\n    \"name\": \"Postman \\u2014 Check-in\",\n    \"category\": \"CLIENT_UPDATE\",\n    \"subject\": \"Checking in, {client_first_name}\",\n    \"body\": \"Dear {client_first_name},\\n\\nJust checking in.\\n\\n{broker_name}\",\n    \"active\": true,\n    \"createdAt\": \"2026-11-29T09:15:51.515Z\",\n    \"createdById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n    \"updatedAt\": \"2026-11-29T09:15:51.771Z\",\n    \"updatedById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n    \"updatedBy\": {\n      \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"firstName\": \"Ari\",\n      \"lastName\": \"Admin\",\n      \"email\": \"admin@example.com\"\n    },\n    \"deletedAt\": null,\n    \"deletedById\": null,\n    \"restoredAt\": \"2026-11-29T09:15:51.770Z\",\n    \"restoredById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n    \"deletedBy\": null,\n    \"restoredBy\": {\n      \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"firstName\": \"Ari\",\n      \"lastName\": \"Admin\",\n      \"email\": \"admin@example.com\"\n    },\n    \"createdBy\": {\n      \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"firstName\": \"Ari\",\n      \"lastName\": \"Admin\",\n      \"email\": \"admin@example.com\"\n    }\n  }\n}"
             }
           ]
         },
@@ -39422,7 +39598,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"ids\": [\n    \"17371213-c118-410e-a5fe-8b7b962ac59e\",\n    \"00000000-0000-4000-8000-000000000000\"\n  ]\n}"
+                  "raw": "{\n  \"ids\": [\n    \"8cdecef5-0bda-4896-8f67-69e981cef66c\",\n    \"00000000-0000-4000-8000-000000000000\"\n  ]\n}"
                 }
               },
               "status": "OK",
@@ -39467,7 +39643,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"ids\": \"Select at least one row\"\n  },\n  \"path\": \"/api/email-templates/bulk-delete\",\n  \"timestamp\": \"2026-11-10T08:40:31.341Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"ids\": \"Select at least one row\"\n  },\n  \"path\": \"/api/email-templates/bulk-delete\",\n  \"timestamp\": \"2026-11-29T09:15:51.782Z\"\n}"
             }
           ]
         },
@@ -39536,7 +39712,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"ids\": [\n    \"17371213-c118-410e-a5fe-8b7b962ac59e\"\n  ]\n}"
+                  "raw": "{\n  \"ids\": [\n    \"8cdecef5-0bda-4896-8f67-69e981cef66c\"\n  ]\n}"
                 }
               },
               "status": "OK",
@@ -39554,7 +39730,306 @@
           ]
         },
         {
-          "name": "15 \u00b7 Teardown",
+          "name": "15 \u00b7 Send and mark the quote sent",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// A draft quote for the probe client, so the email has something to mark sent.",
+                  "const base = pm.variables.get('baseUrl');",
+                  "pm.sendRequest({ url: base + '/quotes', method: 'POST',",
+                  "    header: { 'Content-Type': 'application/json', 'X-CSRF-Token': pm.collectionVariables.get('csrfToken') },",
+                  "    body: { mode: 'raw', raw: JSON.stringify({ clientId: pm.collectionVariables.get('emailProbeClientId'),",
+                  "        basePrice: 20000, operatorCost: 16000 }) } }, function (err, res) {",
+                  "    if (!err && res.code === 201) { pm.collectionVariables.set('emailProbeQuoteId', res.json().data.id); }",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('newEmailId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}",
+                "description": "Required on every write. Captured automatically after any login or refresh."
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"{{emailProbeClientId}}\",                           // one of clientId / operatorId \u00b7 the recipient\n  \"quoteId\": \"{{emailProbeQuoteId}}\",                             // optional \u00b7 a quote of this client's; its PDF is attached\n  \"subject\": \"Your quote\",                                        // required\n  \"body\": \"Dear {client_first_name},\\n\\nYour quote is attached.\",   // required\n  \"markSent\": true                                                // optional \u00b7 default false. Marks the quote sent through its own rule, only when a mail server is configured (willDeliver); a later delivery failure puts it back and tasks the sender\n  // \"attachPdf\": optional \u00b7 default true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/emails",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "emails"
+              ]
+            },
+            "description": "Feedback B6. `markSent: true` marks the named document sent \u2014 the quote, else the invoice, else the itinerary \u2014 through its own rule, in the same request, and only when `willDeliver` is true. It needs the right to mark it (QUOTES \u00b7 SEND, ITINERARIES \u00b7 SEND, or RECEIVABLES \u00b7 CREATE for a draft invoice), checked before anything is written: 403 otherwise. If the mail server later refuses the email for good, the document goes back to what it was \u2014 only if nobody has changed it since \u2014 and the sender gets a high-priority task saying what happened. Captured on a log-driver API, so this example marks nothing (`willDeliver: false`)."
+          },
+          "response": [
+            {
+              "name": "201 \u00b7 Queued (no mail server, so nothing marked)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/emails",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "emails"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"clientId\": \"78556ed3-147f-4fe3-a07e-718a1cf8c2ef\",\n  \"quoteId\": \"8566268c-3373-4989-9cae-c938533b3746\",\n  \"subject\": \"Your quote\",\n  \"body\": \"Dear {client_first_name},\\n\\nYour quote is attached.\",\n  \"markSent\": true\n}"
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"9a4349f0-a6d0-4ea9-98eb-8a08e80f30aa\",\n    \"toEmail\": \"postman-email-probe@example.com\",\n    \"toName\": \"Postman Email Probe\",\n    \"subject\": \"Your quote\",\n    \"status\": \"QUEUED\",\n    \"error\": null,\n    \"templateId\": null,\n    \"template\": null,\n    \"clientId\": \"78556ed3-147f-4fe3-a07e-718a1cf8c2ef\",\n    \"client\": {\n      \"id\": \"78556ed3-147f-4fe3-a07e-718a1cf8c2ef\",\n      \"firstName\": \"Postman\",\n      \"lastName\": \"Email Probe\",\n      \"companyName\": null\n    },\n    \"operatorId\": null,\n    \"operator\": null,\n    \"tripId\": null,\n    \"trip\": null,\n    \"quoteId\": \"8566268c-3373-4989-9cae-c938533b3746\",\n    \"quote\": {\n      \"id\": \"8566268c-3373-4989-9cae-c938533b3746\",\n      \"reference\": 5\n    },\n    \"itineraryId\": null,\n    \"tripRequestId\": null,\n    \"operatorQuoteId\": null,\n    \"invoiceId\": null,\n    \"createdAt\": \"2026-11-29T09:15:51.685Z\",\n    \"createdById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n    \"createdBy\": {\n      \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"firstName\": \"Ari\",\n      \"lastName\": \"Admin\",\n      \"email\": \"admin@example.com\"\n    },\n    \"body\": \"Dear Postman,\\n\\nYour quote is attached.\",\n    \"invoice\": null,\n    \"willDeliver\": false\n  }\n}"
+            },
+            {
+              "name": "403 \u00b7 An assistant cannot mark a quote sent",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/emails",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "emails"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"clientId\": \"78556ed3-147f-4fe3-a07e-718a1cf8c2ef\",\n  \"quoteId\": \"8566268c-3373-4989-9cae-c938533b3746\",\n  \"subject\": \"Your quote\",\n  \"body\": \"Dear {client_first_name},\\n\\nYour quote is attached.\",\n  \"markSent\": true\n}"
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 403,\n  \"message\": \"You do not have permission to mark this document sent\",\n  \"path\": \"/api/emails\",\n  \"timestamp\": \"2026-11-29T09:15:51.693Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "16 \u00b7 Ask an operator by email",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// A probe operator on example.com, an enquiry for the probe client, and the ask that links them.",
+                  "const base = pm.variables.get('baseUrl');",
+                  "const headers = { 'Content-Type': 'application/json', 'X-CSRF-Token': pm.collectionVariables.get('csrfToken') };",
+                  "const post = (path, payload, done) => pm.sendRequest({ url: base + path, method: 'POST', header: headers,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(payload) } }, function (err, res) { if (!err && res.code === 201) done(res.json().data); });",
+                  "pm.sendRequest({ url: base + '/airports?limit=2', method: 'GET' }, function (err, res) {",
+                  "    if (err || res.code !== 200) return;",
+                  "    const airports = res.json().data;",
+                  "    post('/operators', { name: 'Postman Email Probe Aviation ' + Date.now() % 1000000, homeBase: 'Teterboro, NJ',",
+                  "        primaryContact: 'Probe Desk', contactEmail: 'postman-email-operator@example.com' }, function (operator) {",
+                  "        pm.collectionVariables.set('emailProbeOperatorId', operator.id);",
+                  "        post('/trip-requests', { clientId: pm.collectionVariables.get('emailProbeClientId'),",
+                  "            originAirportId: airports[0].id, destinationAirportId: airports[1].id, departureDate: '2026-12-18',",
+                  "            passengers: 4, luggageCount: 3, luggageWeightLb: 120 }, function (request) {",
+                  "            pm.collectionVariables.set('emailProbeRequestId', request.id);",
+                  "            post('/operator-quotes', { tripRequestId: request.id, operatorId: operator.id, suggestedAircraft: 'Citation XLS' },",
+                  "                function (ask) { pm.collectionVariables.set('emailProbeAskId', ask.id); });",
+                  "        });",
+                  "    });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('newEmailId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}",
+                "description": "Required on every write. Captured automatically after any login or refresh."
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operatorId\": \"{{emailProbeOperatorId}}\",                       // the recipient \u00b7 a trip request goes only to an operator\n  \"tripRequestId\": \"{{emailProbeRequestId}}\",                     // optional \u00b7 the enquiry; fills route, date, passengers, aircraft and luggage\n  \"operatorQuoteId\": \"{{emailProbeAskId}}\",                       // optional \u00b7 this operator's ask on that request; must match both\n  \"subject\": \"Quote request \u2014 {route}\",                           // required\n  \"body\": \"{request_id}: {passenger_count} passengers, {luggage_count} bags, {luggage_weight_lb} lb, {aircraft}\"   // required \u00b7 luggage fields fill only for an operator\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/emails",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "emails"
+              ]
+            },
+            "description": "Feedback B6, Ask an Operator. `tripRequestId` (and optionally `operatorQuoteId`, the ask) fill the request's facts for the operator: `{request_id}`, `{route}`, `{departure_date}`, `{passenger_count}`, `{aircraft}` (the suggested aircraft, else the category) and the luggage fields, which fill only for an operator. The email is on the request's timeline. Needs OPERATOR_SOURCING \u00b7 VIEW. A request is never emailed to a client, and the ask must be this operator's on this request."
+          },
+          "response": [
+            {
+              "name": "201 \u00b7 Queued to the operator",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/emails",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "emails"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"operatorId\": \"01c09a1c-7392-490a-9f71-9d08f435ebce\",\n  \"tripRequestId\": \"bb62d123-bad6-4a65-9f6e-ae3a4daeab0d\",\n  \"operatorQuoteId\": \"523abf1a-4482-4e60-9c89-3d0bf830516d\",\n  \"subject\": \"Quote request \\u2014 {route}\",\n  \"body\": \"{request_id}: {passenger_count} passengers, {luggage_count} bags, {luggage_weight_lb} lb, {aircraft}\"\n}"
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"27774db0-047d-4274-8122-c8ad1e047b82\",\n    \"toEmail\": \"postman-email-operator@example.com\",\n    \"toName\": \"Postman Email Probe Aviation\",\n    \"subject\": \"Quote request \\u2014 EGGW \\u2192 KHPN\",\n    \"status\": \"QUEUED\",\n    \"error\": null,\n    \"templateId\": null,\n    \"template\": null,\n    \"clientId\": null,\n    \"client\": null,\n    \"operatorId\": \"01c09a1c-7392-490a-9f71-9d08f435ebce\",\n    \"operator\": {\n      \"id\": \"01c09a1c-7392-490a-9f71-9d08f435ebce\",\n      \"name\": \"Postman Email Probe Aviation\"\n    },\n    \"tripId\": null,\n    \"trip\": null,\n    \"quoteId\": null,\n    \"quote\": null,\n    \"itineraryId\": null,\n    \"tripRequestId\": \"bb62d123-bad6-4a65-9f6e-ae3a4daeab0d\",\n    \"operatorQuoteId\": \"523abf1a-4482-4e60-9c89-3d0bf830516d\",\n    \"invoiceId\": null,\n    \"createdAt\": \"2026-11-29T09:15:51.743Z\",\n    \"createdById\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n    \"createdBy\": {\n      \"id\": \"0ff457ab-86fd-480d-b9b4-75f401214244\",\n      \"firstName\": \"Ari\",\n      \"lastName\": \"Admin\",\n      \"email\": \"admin@example.com\"\n    },\n    \"body\": \"TR-8: 4 passengers, 3 bags, 120 lb, Citation XLS\",\n    \"invoice\": null,\n    \"willDeliver\": false\n  }\n}"
+            },
+            {
+              "name": "400 \u00b7 A trip request goes only to an operator",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/emails",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "emails"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"clientId\": \"78556ed3-147f-4fe3-a07e-718a1cf8c2ef\",\n  \"tripRequestId\": \"bb62d123-bad6-4a65-9f6e-ae3a4daeab0d\",\n  \"subject\": \"x\",\n  \"body\": \"x\"\n}"
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"A trip request is emailed only to an operator\",\n  \"path\": \"/api/emails\",\n  \"timestamp\": \"2026-11-29T09:15:51.750Z\"\n}"
+            },
+            {
+              "name": "400 \u00b7 Not this operator\u2019s ask",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/emails",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "emails"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"operatorId\": \"5b9b7f0c-08ba-49cb-bb1f-0b23ba76ea61\",\n  \"tripRequestId\": \"bb62d123-bad6-4a65-9f6e-ae3a4daeab0d\",\n  \"operatorQuoteId\": \"523abf1a-4482-4e60-9c89-3d0bf830516d\",\n  \"subject\": \"Quote request \\u2014 {route}\",\n  \"body\": \"{request_id}: {passenger_count} passengers, {luggage_count} bags, {luggage_weight_lb} lb, {aircraft}\"\n}"
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"That operator quote is not this operator\\u2019s ask on this trip request\",\n  \"path\": \"/api/emails\",\n  \"timestamp\": \"2026-11-29T09:15:51.762Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "17 \u00b7 Teardown",
           "event": [
             {
               "listen": "prerequest",
@@ -39567,7 +40042,13 @@
                   "pm.sendRequest({ url: base + '/email-templates/' + pm.collectionVariables.get('newEmailTemplateId'),",
                   "    method: 'DELETE', header: csrf }, function () {});",
                   "pm.sendRequest({ url: base + '/clients/' + pm.collectionVariables.get('emailProbeClientId'),",
-                  "    method: 'DELETE', header: csrf }, function () {});"
+                  "    method: 'DELETE', header: csrf }, function () {});",
+                  "// And the quote, the ask, the enquiry and the operator the two B6 requests wrote.",
+                  "for (const [path, key] of [['/quotes/', 'emailProbeQuoteId'], ['/operator-quotes/', 'emailProbeAskId'],",
+                  "    ['/trip-requests/', 'emailProbeRequestId'], ['/operators/', 'emailProbeOperatorId']]) {",
+                  "    const id = pm.collectionVariables.get(key);",
+                  "    if (id) { pm.sendRequest({ url: base + path + id, method: 'DELETE', header: csrf }, function () {}); }",
+                  "}"
                 ]
               }
             },
@@ -39600,7 +40081,7 @@
                 }
               ]
             },
-            "description": "Archives the template and the probe client this folder wrote. A GET so the request itself changes nothing."
+            "description": "Archives the template, the probe client, and the quote, ask, enquiry and operator this folder wrote. A GET so the request itself changes nothing."
           },
           "response": []
         }

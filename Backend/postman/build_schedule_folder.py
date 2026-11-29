@@ -104,6 +104,18 @@ def build(owner: Session, broker: Session, agent: Session, anonymous: Session):
         cap['stats_400'] = owner.request('GET', '/schedule/stats?on=18-12-2026')
         cap['calendar'] = owner.request('GET', f'/schedule/calendar?year=2026&search={ref}')
         cap['calendar_400'] = owner.request('GET', '/schedule/calendar')
+
+        # Feedback B6 (R2-F5): an invoice due inside the window, sent so it
+        # counts, on the folder's own trip — archived again below.
+        invoice = owner.request('POST', '/receivables', {'tripId': trip['id'], 'amount': 4500, 'dueDate': OUT_DAY})[1]['data']
+        try:
+            owner.request('PATCH', f"/receivables/{invoice['id']}", {'status': 'SENT'})
+            cap['due'] = owner.request('GET', f'/schedule/due-dates?{window}')
+            cap['due_400'] = owner.request('GET', '/schedule/due-dates?from=2026-12-01&to=2027-03-31')
+            cap['due_401'] = anonymous.request('GET', f'/schedule/due-dates?{window}')
+            cap['due_403'] = agent.request('GET', f'/schedule/due-dates?{window}')
+        finally:
+            owner.request('DELETE', f"/receivables/{invoice['id']}")
     finally:
         owner.request('DELETE', f"/trips/{trip['id']}")
 
@@ -198,7 +210,36 @@ def build(owner: Session, broker: Session, agent: Session, anonymous: Session):
             ],
         },
         {
-            'name': '05 · Teardown',
+            'name': '05 · Due dates',
+            'event': [script('test', [
+                "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('a list with its meta', () => { const b = pm.response.json(); pm.expect(b.data).to.be.an('array'); pm.expect(b.meta.total).to.eql(b.data.length); });",
+            ])],
+            'request': {
+                'method': 'GET', 'header': [],
+                'url': url('/schedule/due-dates', [
+                    {'key': 'from', 'value': WINDOW[0], 'description': 'required · YYYY-MM-DD, inclusive, by the due day.'},
+                    {'key': 'to', 'value': WINDOW[1], 'description': 'required · YYYY-MM-DD, inclusive. On or after `from`, at most 92 days on. No other parameter is accepted.'},
+                ]),
+                'description': (
+                    'Feedback B6. Invoice and operator bill due dates for the calendar, two kinds (exact values): '
+                    '`CLIENT_PAYMENT_DUE` — a SENT invoice with a balance, read through Receivables, only with '
+                    'RECEIVABLES · VIEW — and `PAY_OPERATOR` — an operator bill with a balance, read through '
+                    'Operator Payments, only with OPERATOR_PAYMENTS · VIEW. A kind the caller may not see is never '
+                    'read; each keeps its module\'s reach. Each row: `id`, `kind`, `date`, `number`, `name`, '
+                    '`tripReference`, `balance`. The bounded window is the page: at most 500 rows, all on page 1, '
+                    'with full `meta`; a window holding more is a 400. Staff only.'),
+            },
+            'response': [
+                example('200 · A client payment due on the outbound day', 'GET', f'/schedule/due-dates?{window}', *cap['due']),
+                example('400 · A window wider than 92 days', 'GET', '/schedule/due-dates?from=2026-12-01&to=2027-03-31',
+                        *cap['due_400']),
+                example('401 · Not signed in', 'GET', f'/schedule/due-dates?{window}', *cap['due_401']),
+                example('403 · A referral agent has no calendar', 'GET', f'/schedule/due-dates?{window}', *cap['due_403']),
+            ],
+        },
+        {
+            'name': '06 · Teardown',
             'event': [script('prerequest', TEARDOWN), status_test(200, 'probe trip archived')],
             'request': {
                 'method': 'GET', 'header': [], 'url': url('/schedule/stats'),
