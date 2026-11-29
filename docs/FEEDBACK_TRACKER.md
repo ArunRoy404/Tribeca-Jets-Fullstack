@@ -59,8 +59,8 @@ this section is the record of what is actually true.
 | R1-01 | 33 | **Quotes apply Settings on the server**: FET rate, validity, terms and apply-FET when the field is absent; **default markup used** (base = cost + markup); delete the hardcoded `0.075` in `quotes.service.ts`. Mark the rows ✅ in `MODULES.md` §26 | Settings reach only the form today; the markup setting does nothing anywhere | done (B1, 27 Nov) |
 | R1-02 | 11 | **Deposit capped at the quote total**, in the API and the form | A deposit above the total breaks invoicing | done (B1, 27 Nov) |
 | R1-03 | 32 | **Client requirements move to an internal field**, out of Terms (`AddQuoteDialog.jsx` copies them into `terms`); preview title "QUOTE", not "QUOTES" | The client reads desk notes ("Catering for 4") as contract terms | done (B2, 27 Nov) |
-| R1-04 | 36 | **Ask an Operator sends a real email** through the shared compose form, logged in Sent | Toast says "Request sent" and nothing is sent; a charter can be lost waiting | open |
-| R1-05 | 22 | **A failed email undoes "Sent" on the quote/itinerary and tells the broker** (the worker's FAILED path) | Today a quote stays Sent when the worker later fails it, and nobody is told | open |
+| R1-04 | 36 | **Ask an Operator sends a real email** through the shared compose form, logged in Sent | Toast says "Request sent" and nothing is sent; a charter can be lost waiting | done (B6, 29 Nov) |
+| R1-05 | 22 | **A failed email undoes "Sent" on the quote/itinerary and tells the broker** (the worker's FAILED path) | Today a quote stays Sent when the worker later fails it, and nobody is told | done (B6, 29 Nov) |
 | R1-06 | 30 | **Commissions**: Mark Paid asks for method and reference, with a confirmation; a commission becomes **EARNED automatically when its trip completes** | Payouts with no trail; status never leaves PENDING | done (B3, 27 Nov) |
 
 **Medium — workflow safety**
@@ -153,7 +153,7 @@ this section is the record of what is actually true.
 | ID | Item | What is there | Left |
 |---|---|---|---|
 | R2-F1a | Client credit shown on the profile | **Credit** tab on the client page (`CLIENTS · VIEW_MONEY`) | — (applying it is R2-F1b) |
-| R2-F2 | One Invoices section | **Receivables** is that list — every invoice, trip-raised included | Rename to **Invoices** under Finance (label + route, old route redirects) |
+| R2-F2 | One Invoices section | **Receivables** is that list — every invoice, trip-raised included | Rename to **Invoices** under Finance (label + route, old route redirects) — **done (B6, 29 Nov)** |
 | R2-F8 | Wire details admin-only | Broker and Assistant can never hold Settings (`access.roles.ts`) | — ; wire details still print on invoices, as intended |
 | R2-T2 | Broker booking → admin approval | `TRIPS · APPROVE`, Approve / Decline, declined held, edit resubmits (9–10 Nov) | **"Edit financials"** shortcut in the approval banner — done (B3, 27 Nov) |
 | R2-C6 | "Contract" document category | `CHARTER_AGREEMENT` ("Charter Agreement") exists | Relabel or separate category — Ari Q16 |
@@ -175,9 +175,9 @@ this section is the record of what is actually true.
 | ID | What to do | Status |
 |---|---|---|
 | R2-F1b | **Apply credit to an invoice**: one transaction writes an invoice payment (new method `CLIENT_CREDIT`) and a linked credit APPLICATION; both balance guards apply | open — Ari Q3 |
-| R2-F3 | **Email any invoice** (draft or sent, PDF attached, shared compose form); marks it Sent only when delivered | open |
+| R2-F3 | **Email any invoice** (draft or sent, PDF attached, shared compose form); marks it Sent only when delivered | done (B6, 29 Nov) |
 | R2-F4 | **Invoice without a trip**: `Invoice.tripId` optional; tripless invoices scoped by client; ceiling only with a trip | open — Ari Q17 |
-| R2-F5 | **Due dates on the Schedule calendar**: client invoices and operator payables, two colours, "Client payment due" / "Pay operator", each under its own permission | open |
+| R2-F5 | **Due dates on the Schedule calendar**: client invoices and operator payables, two colours, "Client payment due" / "Pay operator", each under its own permission | done (B6, 29 Nov) |
 | R2-T5 | **Every booking notifies all Admins and Super Admins** — in-app + email (today: only a broker's booking, as a task + email, to approvers). Needs R2-N | open |
 | R2-C1 | Lead source **Other** takes free text (`leadSourceOther`) | done (B3, 27 Nov) |
 | R2-C2 | **"Referred by"** on clients and leads, shown in Referrals; desk **"Log referral"** form. *Absorbs R1-17* | open — Ari Q9, Q10 |
@@ -292,7 +292,7 @@ against the code on 25 Nov 2026.
 | R3-05 | **Passenger weight (lb)**, optional, per passenger (`TripPassenger.weightLb`) | R2-T4 (offered again when a past passenger is picked) |
 | R3-06 | **Luggage** on the trip — bag count and total weight (lb) — in a section under Passengers; also captured on the trip request and carried over by Convert to Trip | R2-T1 |
 
-**Status:** R3-04, R3-05 and R3-06 done (B4, 29 Nov). R3-01, R3-02 and R3-03 done (B5, 29 Nov).
+**Status:** R3-04, R3-05 and R3-06 done (B4, 29 Nov). R3-01, R3-02 and R3-03 done (B5, 29 Nov). B6 (R1-04, R1-05, R2-F2, R2-F3, R2-F5) done 29 Nov.
 
 **Major changes:** R3-01 and R3-03 together redesign every email and
 document — design-heavy, one batch of its own. R3-04–R3-06 are small schema

@@ -125,8 +125,83 @@ for a review, and how the owner likes to work, is in
   parent … snapshots/99/fs"). Postgres and Redis are unaffected. Build with
   `--platform linux/amd64`, or reset Docker's storage after backing up the
   database volumes.
-- **Next:** commit B5 when asked; walk the B5 screen and inbox checks;
-  then B6.
+- **B5 committed and pushed, 29 Nov** (six batches, `acae236`…`c75d907`).
+- **Deferred to the developer, for later (29 Nov):** the B5 screen and
+  inbox checks in `docs/DEVELOPER_TEST_CHECKLIST.md` → "B5 — Email and
+  document design" (Gmail, Outlook, Apple Mail and a phone; contact-block
+  switch; a WebP logo; quote, itinerary and invoice PDFs; previews; no
+  "Tribeca"). They need a real mail server and the developer's eyes, so
+  they wait; B4's screen checks are in the same file and also unwalked.
+  Anything that fails is fixed then.
+- **B6 brief written, 29 Nov:** `docs/codex-prompts/feedback-b06-emails-invoices.md`
+  (uncommitted). Read against the code first: invoice emails with the PDF
+  already work (only the reminder offers it, on SENT invoices); the compose
+  form never marks anything, the screens do in `onSent`; `EmailMessage`
+  drops `itineraryId`; Receivables has no SEND action. So the brief moves
+  marking into `POST /emails` (`markSent`, records the prior state), adds an
+  outcome hook in `core/mail` so a final failure undoes the mark only if
+  nobody changed it since and always tasks the sender (`EMAIL_FAILED`),
+  makes Ask an Operator open the compose form after recording the ask (new
+  `OPERATOR_REQUEST` template category; luggage merge fields operator-only),
+  adds "Email Invoice" on DRAFT and SENT invoices, renames Receivables to
+  Invoices (label and route only, `RECEIVABLES` stays the permission and
+  API name), and adds `GET /schedule/due-dates` with two-colour chips.
+  One additive migration (three FKs and `markedSent` on `email_messages`,
+  two enum values).
+- **B6 built, 29 Nov — Codex started it and hit its usage limit partway, so
+  the developer had Claude finish it (this batch only; the plan's "always
+  Codex" rule stands).** Codex had landed the migration, schema, `markSent`,
+  the `MailOutcomes` hook, the undo methods, the due-dates API, Ask an
+  Operator's compose, Email Invoice and the Invoices rename, with no tests,
+  no Postman and no report. Claude reviewed it and fixed:
+  - `"use client"` placed below imports in three files: the frontend build
+    failed.
+  - A refused mark was reported as "could not be queued"; now the email is
+    not queued, the row is FAILED "Not sent: …", and the real error returns.
+  - The mark permission was checked after the records were resolved, so a
+    caller who could not see the quote got a 400 instead of the 403.
+  - An approved or rejected quote emailed as a follow-up would have failed
+    the send; now it is emailed and not re-marked.
+  - The screens sent `markSent` regardless of the mark permission, so an
+    assistant's email would be refused; now only with it.
+  - The starter templates existed only in the seed (never run outside
+    development); a second migration inserts them, signed with the company
+    name from Settings. The operator template used `{departure_time}` and
+    `{return_date}`, which a request never or rarely has, so every send would
+    have been refused until the lines were deleted; trimmed to facts a
+    request carries.
+  - The due-date rows carried frontend routes from the API; the frontend
+    owns its links now.
+  - Wording: top bar, "Add Invoice", "Open Invoice"; the day agenda's
+    browser-locale weekday pinned.
+  Claude then built what was missing: the Schedule screen (shared
+  `DueDateChips`, day/week/month and mobile, the toggle in the URL), 31 new
+  tests (`emails.delivery`, `marked-sent`, `mail.outcomes`,
+  `schedule.due-dates`), the Postman requests, and the docs.
+- **B6 verified, 29 Nov:** backend lint, tsc, **120 files / 1,296 tests**;
+  frontend lint and build (45/45). Both migrations applied to the **Postman
+  copy only**. Live check on that copy with SMTP to a local Mailpit,
+  including real 550 refusals: **25/25** (one check fixed in the script,
+  not the code). Redirect checked on a production build. Postman: `26 · Email
+  Templates` (+2 requests) and `23 · Schedule` (+1) captured on the
+  log-driver API; each folder alone twice green; the full collection twice
+  green (490 / 489 requests, 351 assertions, 0 failures); label audit 0
+  mislabelled of 869. Probes archived. 4100 API and Mailpit stopped.
+- **B6 migrations applied to the dev database, 29 Nov** (developer's OK),
+  after a backup at
+  `~/Desktop/works/Tribeca-Jets-Handoff/db/tribeca_jets_2026-11-29_before_b6_migrations.dump`.
+  Schema up to date; both starter templates present; the dev API on 4000
+  answers the sent log, templates, due dates and tasks (200).
+- **Docs:** AGENTS.md (marking through `markSent`, the undo and task rule,
+  `MailOutcomes`, Ask an Operator, Invoices naming, due dates, the
+  `EmailMessage` exemption note), MODULE_FEATURE_STATUS (seven modules),
+  MODULES.md, tracker, plan, checklist (B6 screen checks), Ari's update.
+  **All B6 work is uncommitted.**
+- **B6 screen checks deferred to the developer, for later (29 Nov)**, with
+  B4's and B5's — `docs/DEVELOPER_TEST_CHECKLIST.md`.
+- **B6 committed and pushed, 29 Nov** (batches on `origin/roy`).
+- **Next:** then B7 (Notifications), which turns the EMAIL_FAILED
+  task into a notification.
 - **Superseded plan:** capture
   the four Postman folders on the isolated 4100 setup (the Clients capture
   now returns `passportNumber`); mark B4 done; then B5.

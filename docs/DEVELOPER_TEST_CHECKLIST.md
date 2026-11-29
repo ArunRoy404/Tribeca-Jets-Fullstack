@@ -269,3 +269,43 @@ the copy. The boxes below are the **screen and inbox** checks, not yet walked.
   look like their PDFs.
 - [ ] **No "Tribeca".** With another company name in Settings, nothing in an
   email or PDF says Tribeca, including the PDF's document properties.
+
+## B6 — Emails that tell the truth, and invoices (29 Nov 2026) · two migrations
+
+Migrations `20261129120000_feedback_b6` (email links, `markedSent`, two enum
+values) and `20261129120100_feedback_b6_starter_templates` (the "Operator
+Quote Request" and "Invoice" templates) are applied to the Postman copy and,
+since 29 Nov, to this Mac's dev database (backup taken first). The API was live-checked on that
+copy against a local Mailpit, including real 550 refusals (25 checks), and
+Postman is green. The boxes below are the **screen** checks, not yet walked;
+the ones about delivery need a mail server configured (Mailpit is enough).
+
+- [ ] **Ask an Operator.** Operator Sourcing → a request → Request Operator
+  Quote → pick an operator → Send Request. The toast says "Ask recorded for
+  …", then the email form opens to the operator with "Operator Quote Request"
+  filled in: reference, route, date, passengers, aircraft and luggage.
+  Send it: it is in the sent log and on the request's timeline. Open it
+  again and press Cancel: "The ask is recorded. No email was sent."
+- [ ] **Email operator again.** The request's detail sheet: each ask offers
+  "Email operator".
+- [ ] **Quote marked sent by the email.** A draft quote → email it: with a
+  mail server it is Sent at once; with none it stays Draft and the toast
+  says "Recorded, not delivered".
+- [ ] **A failed email takes it back.** Make the mail server refuse (Mailpit
+  chaos, or a bad recipient domain your server rejects): the quote returns to
+  Draft, and you get a High task "Email to … was not delivered" saying so.
+  Same for an itinerary and a draft invoice.
+- [ ] **Invoices.** The sidebar says Invoices; the old Receivables link (and
+  a bookmarked `/dashboard/receivables?…`) lands on the same view. "Add
+  Invoice" in the toolbar.
+- [ ] **Email Invoice.** A draft invoice's row menu, mobile card and detail
+  sheet offer "Email Invoice"; the PDF is attached; it becomes Sent only
+  when delivered. A sent invoice can be emailed again and stays Sent.
+- [ ] **Due dates on the Schedule.** A sent invoice with a balance and an
+  operator bill with a balance show on their due days in day, week and month
+  views (green: client payment due; amber: pay operator) and on mobile.
+  A chip opens the invoice or the bill. "Hide Due Dates" hides them. A
+  broker sees only their own clients' invoices; someone without Invoices
+  or Operator Payments sees neither the chips nor the button.
+- [ ] **Widths.** The Schedule views and the email dialogs at about 375px,
+  768px and 1440px, with no horizontal scroll (not checked in a browser).

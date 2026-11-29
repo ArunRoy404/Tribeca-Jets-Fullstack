@@ -823,6 +823,8 @@ written once and never edited, so an `updatedBy` would have nothing to say:
   sender. It has no archive trail either: an email cannot be unsent. Its
   content is never edited; only the mail worker moves `status` on from
   QUEUED, which is the system reporting delivery, not a person's edit.
+  `markedSent` (B6) is written once, in the send, as the receipt of what
+  the email marked sent — still not a person's edit.
 
 A sixth exception needs a line here, with its reason, in the same pass.
 
@@ -1575,6 +1577,17 @@ overdue, the overpayment check), `common/database/document-number.ts`
 `PaymentLedger` and `toPaymentRow`. Receivables and Operator Payments both
 use them; a third money module adds only what is its own.
 
+**Receivables is labelled "Invoices"** (Feedback B6, 29 Nov 2026): the
+sidebar, page and route (`/dashboard/invoices`; `proxy.js` redirects
+`/dashboard/receivables…` keeping the query). The permission module stays
+`RECEIVABLES` and the API stays `/receivables` — renaming either would
+rewrite every stored permission set and break every saved client.
+
+**Due dates on the Schedule** (`GET /schedule/due-dates`) read each kind
+through its owner (`ReceivablesService.dueDates`,
+`OperatorPaymentsService.dueDates`) and never read a kind the caller lacks
+VIEW on. The bounded window (92 days, 500 rows) is the page.
+
 **Which date a money figure counts by is fixed, and every report uses it.**
 Revenue, profit, margin and trip counts go by the day a trip **departs**;
 cash and FET collected by the day a **payment** arrived; outstanding AR/AP
@@ -1620,17 +1633,45 @@ never builds its own dialog, its own preview or its own merge.
 - A composed email is written as **QUEUED** first; the worker moves it to
   SENT, LOGGED or FAILED and only then writes the `email.sent` /
   `email.failed` timeline entries. The response carries `willDeliver` (a
-  mail server is configured), and the compose form marks a quote or
-  itinerary sent when the email is SENT, or QUEUED with `willDeliver` —
-  never when it will only be LOGGED.
+  mail server is configured). A document the email is about is marked sent
+  **by the server, in the send** (`markSent`, below) — never by the screen
+  after it, and never when the email will only be LOGGED.
 - **`SENT` means a mail server accepted it.** Without one configured the
   email is recorded as `LOGGED` — printed to the server log, delivered to
   nobody — and every screen and toast says "not delivered". A refusal is
   `FAILED`, answered with a 502, and still recorded. Never report a send the
   mail server did not take.
 - **Marking a record sent is a separate act from emailing it.** A quote's
-  or an itinerary's "Mark as Sent" delivers nothing and says so; the compose
-  form marks it sent only for an email that will reach someone (above).
+  or an itinerary's "Mark as Sent" delivers nothing and says so.
+- **An email marks its document sent through `markSent`, and a final
+  failure takes it back** (Feedback B6, 29 Nov 2026). `POST /emails` with
+  `markSent: true` marks one document — the quote, else the invoice (DRAFT
+  only), else the itinerary named by `itineraryId` — through **its owner's
+  own rule** (`markForEmail`), only when `willDeliver`, and stores the state
+  before in `email_messages.markedSent` before queueing. The right to mark
+  (QUOTES · SEND, ITINERARIES · SEND, RECEIVABLES · CREATE) is checked
+  before anything is resolved: 403. A screen passes `markSent` only when the
+  person holds it, so an email they may send is never refused for a mark
+  they may not make. If the owner refuses the mark, nothing is queued.
+  When the worker finally fails the email, the owner's `undoEmailSent`
+  restores the before-state **only while the document is exactly as the
+  email left it** (same stamps; for an invoice, no payment recorded) —
+  a later edit, decision or payment is never overwritten — and writes
+  `<kind>.send_undone`. The enquiry and client stage a quote send moved are
+  not rolled back. **Every final failure tasks the sender**
+  (`TaskSystemKind.EMAIL_FAILED`, HIGH, due today, the task's id is the
+  email's), saying what happened to the document; B7 turns it into a
+  notification.
+- **Core mail never imports a business module.** The worker reports a final
+  failure through `MailOutcomes` (`core/mail/mail.outcomes.ts`), after the
+  row is FAILED; a module registers a handler (`EmailsService`). A handler
+  error is logged, never rethrown.
+- **Ask an Operator records the ask, then opens the compose form**
+  (`OPERATOR_REQUEST` template). `tripRequestId` / `operatorQuoteId` fill the
+  request's facts for an operator only; luggage fields (`luggage_count`,
+  `luggage_weight_lb`) are operator data and stay missing for a client. A
+  starter template a flow opens with ships in a migration, not only in the
+  seed, which never runs outside development.
 - **Every email is built in one shell, `core/mail/mail.layout.ts`.** Account
   emails call `renderEmail` (eyebrow, heading, code or button, notice);
   a composed message is wrapped by `renderMessage` inside `MailService.deliver`.

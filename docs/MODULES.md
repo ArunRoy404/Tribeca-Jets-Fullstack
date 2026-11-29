@@ -52,7 +52,7 @@ set of broken joins the day the real table arrives.
 | 13 | **Schedule** | ✅ Done (28 Sep) — a view over trip legs | Trips (read-only view) |
 | 14 | **Flight Tracking** | ✅ Done (28 Sep) — manual, no provider | Trips, Aircraft |
 | 15 | **Empty Legs** | ✅ Done (27 Sep) | Operators, Aircraft, Airports; matching reads Trip Requests (adjustment #10b) |
-| 16 | **Receivables** | ✅ Done (28 Sep) | Trips, Clients |
+| 16 | **Receivables** (labelled **Invoices** since 29 Nov 2026; permission and API keep the name) | ✅ Done (28 Sep) | Trips, Clients |
 | 17 | **Operator Payments** | ✅ Done (28 Sep) | Trips, Operators |
 | 18 | **Commissions** | ✅ Done (27 Sep) | Trips, Users (built ahead of 16–17 for adjustment #11) |
 | 19 | **Transactions** | ✅ Done (28 Sep) — the money ledger, a view | 16, 17, 18 (a union view) |

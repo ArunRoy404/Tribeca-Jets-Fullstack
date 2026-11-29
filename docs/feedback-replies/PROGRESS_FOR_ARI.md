@@ -19,7 +19,7 @@ Here is where your feedback stands. We are working through the changes
 that don't need your answers first; the rest start as soon as you reply to
 the 19 questions we sent on 25 November.
 
-**Last updated: 27 November 2026**
+**Last updated: 29 November 2026**
 
 ## Being worked on now (no answers needed)
 
@@ -65,11 +65,11 @@ the 19 questions we sent on 25 November.
 - ❓ Your font and jet image go in when you send them (questions 16 and 17).
 
 **6. Emails you can rely on**
-- ⏳ "Ask an Operator" emails the operator for real and is kept in Sent.
-- ⏳ If an email fails, the quote or itinerary is no longer marked Sent and the broker is told.
-- ⏳ Email any invoice to the client with its PDF attached.
-- ⏳ "Receivables" is renamed "Invoices".
-- ⏳ Invoice and operator payment due dates appear on the Schedule.
+- ✅ "Ask an Operator" emails the operator for real and is kept in Sent.
+- ✅ If an email fails, the quote or itinerary is no longer marked Sent and the broker is told.
+- ✅ Email any invoice to the client with its PDF attached.
+- ✅ "Receivables" is renamed "Invoices".
+- ✅ Invoice and operator payment due dates appear on the Schedule.
 
 **7. Notifications**
 - ⏳ A notification bell in the top bar, with a list of what's new.

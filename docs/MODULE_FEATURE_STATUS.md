@@ -666,6 +666,8 @@ agents are something else: clients of type `TRAVEL_AGENT`.
 
 ## 9. Operator Sourcing ✅
 
+**Feedback B6 — done 29 Nov 2026 (built and reviewed by Claude; migrations on the Postman copy; Postman green):** Ask an Operator now records the ask (toast "Ask recorded for …") and then opens the shared compose form addressed to the operator, with the new `OPERATOR_REQUEST` starter template "Operator Quote Request" (shipped by migration as well as the seed). The email is filled from the request and the ask — reference, route, departure day, passengers, aircraft (suggested, else category) and luggage — stored with `tripRequestId` / `operatorQuoteId`, and on the request's timeline. Closing the form without sending says "The ask is recorded. No email was sent." An existing ask offers "Email operator" in the request's detail sheet. Luggage merge fields fill only for an operator.
+
 **One new table, not two.** The board's rows are trip requests being worked —
 client, broker, route, departure and budget are all `TripRequest` columns, and
 the New Sourcing Request form is the trip-request form with a quote deadline
@@ -746,6 +748,8 @@ the data did not supply" the hardest rule in this project.
 ## 10. Quotes ✅
 
 **Feedback B5 — done 29 Nov 2026 (reviewed; Postman green):** Quote PDFs use shared B5 tokens, embedded Montserrat, measured tables/totals, running headers, company metadata and page/contact footers. The form document preview follows the same section order; desk controls remain below it. Both aircraft photos stay side by side; uploaded WebP/GIF/AVIF photos convert through the shared raster helper. D15 exclusions retained.
+
+**Feedback B6 — done 29 Nov 2026 (built and reviewed by Claude; migrations on the Postman copy; Postman green):** Emailing a quote from Status Actions marks it sent on the server, in the send (`markSent`, only with QUOTES · SEND and only when a mail server is configured). If the mail server later refuses the email for good, the quote goes back to its previous status — only if unchanged since — and the sender gets an EMAIL_FAILED task; the enquiry and client stage are not rolled back. An approved or rejected quote can still be emailed and is not re-marked.
 
 **B4 · 28 Nov 2026 — reviewed by Claude, migration `20261128120000_feedback_b4` applied and Postman-verified 29 Nov 2026:** R3-04: optional interior upload beside exterior, both in list/detail responses, create/edit with photo-library/fleet suggestions, saved/form previews, duplication and staff/client PDF renderers. Each quote photo falls back to its aircraft photo. Trips carry no photo columns; itineraries read the booked quote through Trip.quoteId. Postman captured on the isolated 4100 API (29 Nov); folders pass standalone twice and the full collection twice.
 
@@ -992,6 +996,8 @@ operator bills, where a bill is recorded and paid. Absent for a role without
 
 **Feedback B5 — done 29 Nov 2026 (reviewed; Postman green):** Passenger PDFs and live/saved previews share the B5 section order, flight-leg and manifest columns, branding and advisor/footer blocks. PDF tables repeat headings after breaks; names, dates of birth and passports stay client-visible, weights/luggage stay excluded (D15). Shared image conversion supports WebP/GIF/AVIF photos and logos.
 
+**Feedback B6 — done 29 Nov 2026 (built and reviewed by Claude; migrations on the Postman copy; Postman green):** Emailing an itinerary marks it sent on the server (`markSent`, ITINERARIES · SEND, only when deliverable) and stores `itineraryId` on the email (it used to be dropped). A final delivery failure restores the previous sent stamp if unchanged and tasks the sender.
+
 **B4 · 28 Nov 2026 — reviewed by Claude, migration `20261128120000_feedback_b4` applied and Postman-verified 29 Nov 2026:** R3-04: effective photos resolve itinerary override → Trip.quote photos → Trip.aircraft photos on every read. Build/edit preview and library suggestions use the same relation, without storing trip photos. Passenger selects and previews/PDFs exclude weights and luggage (D15). Postman captured on the isolated 4100 API (29 Nov); folders pass standalone twice and the full collection twice.
 
 **A thin document over its trip, deliberately.** The passenger-facing document
@@ -1107,6 +1113,8 @@ of these cards makes a second request.
 ---
 
 ## 13. Schedule ✅ *(28 Sep 2026)*
+
+**Feedback B6 — done 29 Nov 2026 (built and reviewed by Claude; migrations on the Postman copy; Postman green):** Due dates on the calendar: `GET /schedule/due-dates` returns client payments due (SENT invoices with a balance; RECEIVABLES · VIEW) and operator bills to pay (OPERATOR_PAYMENTS · VIEW), each read through its owner under its reach and never read without the permission; 92-day window, 500-row cap. Day, week (all-day strip on desktop) and month (compact counts that open the day) views and both mobile layouts show them as chips in the success (client) and warning (operator) tones, linking to the invoice or bill. "Hide / Show Due Dates" in the toolbar (`?due=off`), offered only to someone who may see either kind. Keys sit under `trips`, so payments refresh them.
 
 **Working now**
 
@@ -1284,6 +1292,8 @@ of these cards makes a second request.
 ### 16. Receivables ✅ *(28 Sep 2026)*
 
 **Feedback B5 — done 29 Nov 2026 (reviewed; Postman green):** Client invoices use the shared B5 PDF tables/totals, embedded Montserrat, company metadata, running headers and page/contact footers; payment/wire facts and renderer signature retained.
+
+**Feedback B6 — done 29 Nov 2026 (built and reviewed by Claude; migrations on the Postman copy; Postman green):** Labelled **Invoices**: sidebar, top bar, "Add Invoice", route `/dashboard/invoices` (`/dashboard/receivables…` redirects, keeping the query). The permission (`RECEIVABLES`, catalogue label "Invoices") and API (`/receivables`) keep their names. "Email Invoice" on any live DRAFT or SENT invoice (row menu, mobile card, detail sheet) opens the compose form with the PDF attached and the "Invoice" starter template; a DRAFT is marked SENT only when deliverable and the person holds RECEIVABLES · CREATE, and goes back to DRAFT if the email finally fails with no payment recorded since. "Send Reminder" and "Mark Sent" are unchanged. Every in-app invoice link moved to the new route.
 
 **B3 · 27 Nov 2026 — implemented, awaiting review and unapplied migration `20261127120000_feedback_b3`:** R1-08: the trip completion preflight uses `invoicedCentsByTrip` and B1’s `uninvoicedCents` for that scoped trip. The uninvoiced amount is hidden without Receivables · View; its warning flag remains available. Postman definitions written; live capture/Newman deferred by the B3 brief.
 
@@ -1492,6 +1502,8 @@ anywhere in the system.
 
 ## 20. Tasks Board ✅ *(28 Sep 2026)*
 
+**Feedback B6 — done 29 Nov 2026 (built and reviewed by Claude; migrations on the Postman copy; Postman green):** New system task kind `EMAIL_FAILED`: when the mail server finally refuses a composed email, the sender gets a HIGH task due today, linked to the client and trip, saying the reason and what happened to the document it marked sent. Created through `TasksService.emailFailed` (idempotent: the task's id is the email's). Becomes a notification in B7.
+
 - Trip approval, assignment, and decline tasks carry a system source.
   Trip archive and restore move those tasks with the trip and preserve
   manual and independently archived work.
@@ -1571,6 +1583,8 @@ anywhere in the system.
 ## 21. Email Templates ✅ *(28 Sep 2026; reviewed 11 Oct 2026)*
 
 **Feedback B5 — done 29 Nov 2026 (reviewed; Postman green):** Composed emails always use the shared B5 renderMessage shell, escaped paragraphs/links, plain-text part and all-or-nothing Settings contact footer. The public PNG logo prefers the on-dark variant.
+
+**Feedback B6 — done 29 Nov 2026 (built and reviewed by Claude; migrations on the Postman copy; Postman green):** `POST /emails` takes `markSent` (marks the quote / draft invoice / itinerary through its owner, receipt in `markedSent`, 403 without the mark permission) and `tripRequestId` / `operatorQuoteId` (operator only). New merge source `request` (`request_id`, `return_date`, `aircraft_category`, `suggested_aircraft`, `luggage_count`, `luggage_weight_lb`). New category `OPERATOR_REQUEST`. The worker reports a final failure through `MailOutcomes`; the email service undoes the mark if unchanged and tasks the sender. Postman `26 · Email Templates` gains "15 · Send and mark the quote sent" and "16 · Ask an operator by email".
 
 **Reviewed 11 Oct 2026 (Module #27 in queue):**
 - **Permissions migrated to per-person access (`Module.EMAIL_TEMPLATES`):**

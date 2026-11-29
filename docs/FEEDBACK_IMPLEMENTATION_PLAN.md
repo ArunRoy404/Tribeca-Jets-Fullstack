@@ -209,6 +209,12 @@ migration, Postman verified.
   calendar, two colours, each under its own permission, keys under the
   trips namespace.
 
+**Done 29 Nov 2026:** started by Codex (which hit its limit partway) and
+finished, reviewed and verified by Claude — the developer's call for this
+batch only. Two migrations (the columns and enum values, then the starter
+templates), applied to the Postman copy; live-checked against a local mail
+server, including real refusals; Postman verified.
+
 ## B7 — Notifications
 
 `Notification` table (recipient, kind, subject, read at, link), a bell in
