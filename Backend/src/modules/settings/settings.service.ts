@@ -1,3 +1,6 @@
+import { companySlug } from '../../common/files/filename.js';
+import { Readable } from 'node:stream';
+import { readImageSize, readRasterStream } from '../../common/files/raster.js';
 import { BadRequestException, Injectable, Logger, NotFoundException, type OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../../core/prisma/prisma.service.js';
 import { AuditService } from '../../core/audit/audit.service.js';
@@ -138,22 +141,49 @@ export class SettingsService implements OnModuleInit {
    * only the one upload it names is ever served without a session, so this
    * is not a way to read any other file.
    */
-  async openLogo() {
-    const id = uploadIdFrom((await this.read()).logoUrl);
-    if (!id) throw new NotFoundException('No logo has been set.');
-    return this.uploads.openVouched(id);
+  async openLogo(format?: string) {
+    return this.openBrandLogo('logoUrl', format);
   }
 
-  /** The logo for dark backgrounds — the same rule: only the upload it names. */
-  async openLogoOnDark() {
-    const id = uploadIdFrom((await this.read()).logoOnDarkUrl);
-    if (!id) throw new NotFoundException('No logo for dark backgrounds has been set.');
-    return this.uploads.openVouched(id);
+  /** The logo for dark backgrounds — only the upload the setting names. */
+  async openLogoOnDark(format?: string) {
+    return this.openBrandLogo('logoOnDarkUrl', format);
+  }
+
+  /** Upload id → pixel size. A new logo is a new upload, so entries never go stale. */
+  private readonly logoSizes = new Map<string, { width: number; height: number } | null>();
+
+  /**
+   * The pixel size of a branding logo, for an email's `<img>` width and height:
+   * Outlook and Gmail ignore CSS sizing, so without the real proportions a
+   * square logo is stretched into a banner. Null when none is set or unreadable.
+   */
+  async logoSize(field: 'logoUrl' | 'logoOnDarkUrl'): Promise<{ width: number; height: number } | null> {
+    const id = uploadIdFrom((await this.read())[field]);
+    if (!id) return null;
+    if (!this.logoSizes.has(id)) {
+      try {
+        this.logoSizes.set(id, await readImageSize((await this.uploads.openVouched(id)).stream));
+      } catch {
+        return null;
+      }
+    }
+    return this.logoSizes.get(id) ?? null;
+  }
+
+  private async openBrandLogo(field: 'logoUrl' | 'logoOnDarkUrl', format?: string) {
+    const id = uploadIdFrom((await this.read())[field]);
+    if (!id) throw new NotFoundException(field === 'logoUrl' ? 'No logo has been set.' : 'No logo for dark backgrounds has been set.');
+    const file = await this.uploads.openVouched(id);
+    if (format !== 'png') return file;
+    const body = await readRasterStream(file.stream, true);
+    if (!body) throw new NotFoundException('The logo could not be rendered.');
+    return { ...file, stream: Readable.from(body), size: body.length, contentType: 'image/png', filename: 'logo.png' };
   }
 
   /**
-   * Reads a PNG or JPEG upload into a Buffer for embedding in a generated PDF.
-   * Returns null when absent, unsupported by PDFKit (WebP/AVIF/GIF), or missing
+   * Reads and converts an uploaded image into a Buffer for embedding in a generated PDF.
+   * Returns null when absent, invalid, or missing
    * from storage so PDF generation never fails over an image asset.
    */
   async readUploadRaster(urlOrId: string | null | undefined): Promise<Buffer | null> {
@@ -161,15 +191,7 @@ export class SettingsService implements OnModuleInit {
     if (!id) return null;
     try {
       const opened = await this.uploads.openVouched(id);
-      if (opened.contentType !== 'image/png' && opened.contentType !== 'image/jpeg') {
-        opened.stream.destroy();
-        return null;
-      }
-      const chunks: Buffer[] = [];
-      for await (const chunk of opened.stream) {
-        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array));
-      }
-      return Buffer.concat(chunks);
+      return await readRasterStream(opened.stream);
     } catch {
       return null;
     }
@@ -217,7 +239,7 @@ export class SettingsService implements OnModuleInit {
     return {
       body,
       contentType: PDF_CONTENT_TYPE,
-      filename: 'tribeca-document-header-preview.pdf',
+      filename: `${companySlug(brand.companyName)}-document-header-preview.pdf`,
     };
   }
 
@@ -515,7 +537,7 @@ export class SettingsService implements OnModuleInit {
     return {
       body,
       contentType: EXPORT_CONTENT_TYPES[query.format],
-      filename: `tribeca-${slug}-${span}.${EXPORT_EXTENSIONS[query.format]}`,
+      filename: `${companySlug((await this.read()).companyName)}-${slug}-${span}.${EXPORT_EXTENSIONS[query.format]}`,
     };
   }
 

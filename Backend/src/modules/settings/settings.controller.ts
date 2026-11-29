@@ -15,7 +15,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiBody, ApiConsumes, ApiOperation, ApiProduces, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiConsumes, ApiOperation, ApiQuery, ApiProduces, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { Public } from '../../common/decorators/public.decorator.js';
@@ -213,8 +213,9 @@ export class SettingsController {
     description: 'The logo image itself, with no session. 404 when no logo is set.',
   })
   @ApiResponse({ status: 200, description: 'The logo image.' })
-  async logo(@Res({ passthrough: true }) response: Response): Promise<StreamableFile> {
-    const file = await this.settings.openLogo();
+  @ApiQuery({ name: 'format', required: false, enum: ['png'], description: 'Optional PNG conversion for email clients. Omit to serve the stored image type.' })
+  async logo(@Query('format') format: string | undefined, @Res({ passthrough: true }) response: Response): Promise<StreamableFile> {
+    const file = await this.settings.openLogo(format);
     response.setHeader('Content-Type', file.contentType);
     response.setHeader('Content-Length', String(file.size));
     response.setHeader('Content-Disposition', contentDisposition(file));
@@ -233,8 +234,9 @@ export class SettingsController {
       '404 when none is set — the app then draws the main logo there.',
   })
   @ApiResponse({ status: 200, description: 'The logo image.' })
-  async logoOnDark(@Res({ passthrough: true }) response: Response): Promise<StreamableFile> {
-    const file = await this.settings.openLogoOnDark();
+  @ApiQuery({ name: 'format', required: false, enum: ['png'], description: 'Optional PNG conversion for email clients. Omit to serve the stored image type.' })
+  async logoOnDark(@Query('format') format: string | undefined, @Res({ passthrough: true }) response: Response): Promise<StreamableFile> {
+    const file = await this.settings.openLogoOnDark(format);
     response.setHeader('Content-Type', file.contentType);
     response.setHeader('Content-Length', String(file.size));
     response.setHeader('Content-Disposition', contentDisposition(file));

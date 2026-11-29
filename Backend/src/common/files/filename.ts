@@ -68,3 +68,15 @@ export function cleanFilename(raw: string | undefined | null): string {
     .trim();
   return shorten(name || FALLBACK, MAX_FILENAME_LENGTH);
 }
+
+/** Stable ASCII download stem from the configured company identity. */
+export function companySlug(name: string): string {
+  return (
+    name
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'company'
+  );
+}

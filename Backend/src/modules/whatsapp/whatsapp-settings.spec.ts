@@ -80,7 +80,7 @@ function fixture(encryptionReady = true) {
   const memory = { reset: vi.fn() };
   const phones = new WhatsappPhoneService(
     prisma as never, auth as never, verification as never,
-    settings, config as never, sender as never, audit as never, pending as never, memory as never,
+    settings, config as never, sender as never, audit as never, pending as never, memory as never, { read: async () => ({ companyName: 'Sample Charter Co.' }) } as never,
   );
   const setupMeta = () => settings.update(userId, { currentPassword: password, phoneNumberId: '9001', ...secrets }, {});
   return { settings, phones, box, row, prisma, audit, auth, verification, sender, pending, memory, setupMeta };
@@ -387,7 +387,7 @@ describe('WhatsApp phone linking', () => {
     await setupMeta();
     const result = await phones.sendCode(userId, input, {});
     expect(verification.issue).toHaveBeenCalledExactlyOnceWith(userId, purpose, { target: phone });
-    expect(sender.sendText).toHaveBeenCalledExactlyOnceWith(phone, 'Your Tribeca Jets code is 345678. Enter it in Settings › WhatsApp & AI, not in this chat. It expires in 7 minutes.');
+    expect(sender.sendText).toHaveBeenCalledExactlyOnceWith(phone, 'Your Sample Charter Co. code is 345678. Enter it in Settings › WhatsApp & AI, not in this chat. It expires in 7 minutes.');
     expect(audit.record).toHaveBeenLastCalledWith(expect.objectContaining({
       action: 'user.whatsapp_link_code_sent', entityId: userId, metadata: { fields: ['target'] },
     }));

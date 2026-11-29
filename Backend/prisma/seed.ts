@@ -714,6 +714,9 @@ async function main(): Promise<void> {
   });
 
   console.log('--- Seeding starter email templates (5 rows) ---');
+  const templateCompanyName = (await prisma.companySettings.findUniqueOrThrow({
+    where: { id: 1 }, select: { companyName: true },
+  })).companyName;
   const starterTemplates = [
     {
       name: 'Quote Follow-up — Standard',
@@ -732,7 +735,7 @@ async function main(): Promise<void> {
         '',
         'Best regards,',
         '{broker_name}',
-        'Tribeca Jets',
+        templateCompanyName,
       ].join('\n'),
     },
     {
@@ -753,7 +756,7 @@ async function main(): Promise<void> {
         '',
         'Safe travels,',
         '{broker_name}',
-        'Tribeca Jets',
+        templateCompanyName,
       ].join('\n'),
     },
     {
@@ -772,7 +775,7 @@ async function main(): Promise<void> {
         '',
         'Best regards,',
         '{broker_name}',
-        'Tribeca Jets',
+        templateCompanyName,
       ].join('\n'),
     },
     {
@@ -790,7 +793,7 @@ async function main(): Promise<void> {
         '',
         'Thank you,',
         '{broker_name}',
-        'Tribeca Jets',
+        templateCompanyName,
       ].join('\n'),
     },
     {
@@ -800,13 +803,13 @@ async function main(): Promise<void> {
       body: [
         'Dear {client_first_name},',
         '',
-        'Wishing you a very happy birthday from all of us at Tribeca Jets.',
+        `Wishing you a very happy birthday from all of us at ${templateCompanyName}.`,
         '',
         'Thank you for your continued trust — we look forward to welcoming you aboard again.',
         '',
         'Warm regards,',
         '{broker_name}',
-        'Tribeca Jets',
+        templateCompanyName,
       ].join('\n'),
     },
   ];

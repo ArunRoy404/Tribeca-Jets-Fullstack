@@ -1,3 +1,4 @@
+import { SettingsService } from '../settings/settings.service.js';
 import { BadGatewayException, BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { archiveData, restoreData } from '../../common/database/archive.js';
 import { toPrismaPagination } from '../../common/dto/pagination.dto.js';
@@ -44,6 +45,7 @@ export class WhatsappPhoneService {
     private readonly audit: AuditService,
     private readonly pending: WhatsappPending,
     private readonly memory: WhatsappMemory,
+    private readonly companySettings: SettingsService,
   ) {}
 
   async list(userId: string, query: QueryWhatsappPhonesDto) {
@@ -89,7 +91,8 @@ export class WhatsappPhoneService {
 
     const { challengeToken, code, expiresAt } = await this.verification.issue(userId, purpose, { ...context, target: phone });
     const ttl = this.config.verification.twoFactorTtlMinutes;
-    if (!await this.sender.sendText(phone, `Your Tribeca Jets code is ${code}. Enter it in Settings › WhatsApp & AI, not in this chat. It expires in ${ttl} minutes.`)) {
+    const companyName = (await this.companySettings.read()).companyName;
+    if (!await this.sender.sendText(phone, `Your ${companyName} code is ${code}. Enter it in Settings › WhatsApp & AI, not in this chat. It expires in ${ttl} minutes.`)) {
       await this.verification.cancel(challengeToken, purpose);
       throw new BadGatewayException(
         'WhatsApp did not accept the message — check the Meta settings and that this number can receive messages from the business number',
