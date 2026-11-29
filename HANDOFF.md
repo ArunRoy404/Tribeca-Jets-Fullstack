@@ -72,7 +72,61 @@ for a review, and how the owner likes to work, is in
 - **B4 marked done, 29 Nov:** tracker (R2-T1, R2-T4, R3-04–06), plan,
   checklist (screen checks), Ari's update and the client reply. Tester
   replies unchanged (B4 holds no tester issues). Committed and pushed to
-  `origin/roy` at the developer's request. **Next: B5.**
+  `origin/roy` at the developer's request.
+- **B5 brief written, 29 Nov:** `docs/codex-prompts/feedback-b05-email-pdf-design.md`
+  (uncommitted). One tokens file shared by emails and PDFs, Montserrat
+  embedded in PDFs, `sharp` to turn WebP/GIF/AVIF logos and photos into PNG
+  (today they silently drop out of PDFs), `?format=png` on the public logo
+  routes for Outlook, contact block in the email footer, page x of y and
+  company-name metadata on every PDF, previews matching the PDFs, and a
+  sample-render script whose output must never say Tribeca. No migration.
+  **Built by Codex 29 Nov** (report `docs/codex-reports/feedback-b05-email-pdf-design.txt`).
+- **B5 reviewed by Claude, 29 Nov — fixes uncommitted:**
+  - **Email logo stretched:** the header forced every logo to 160×48 and
+    relied on `object-fit`, which Outlook and Gmail ignore, so a square
+    logo became a banner. `SettingsService.logoSize()` reads the logo's
+    real pixel size (cached per upload) and `logoDimensions()` fits it in a
+    48px-high, 200px-wide box. Pinned.
+  - **Quote total stranded on page 2:** a standard three-line quote ended
+    7pt short, so "Total Charter Investment" sat alone at the top of page 2.
+    `drawTotalsBlock` now takes its heading and keeps heading, lines and
+    total together (a new page only when the block fits there; a breakdown
+    longer than a page still flows). The quote fits page 1 again. Pinned by
+    a test that fails without the fix.
+  - Composed emails' plain text: a blank line now separates the sender's
+    signature from the company contact block.
+  - Read and confirmed: conversion (AVIF reads as `heif`), `?format=png`
+    leaves the original route untouched, font paths resolve from `src/` and
+    the container's `dist/`, no PDF section lost, itinerary preview keeps its
+    gallery/attachment/manifest hint, seed's settings read is safe (the
+    migration inserts the row). Samples rendered and inspected: no
+    "Tribeca" anywhere.
+  - Checks: backend lint, tsc, **116 files / 1,265 tests**; frontend lint and
+    build (45/45).
+- **Docker recovered, B5 done (29 Nov):** the developer freed space and
+  reopened Docker; the dev database was intact (schema up to date). The
+  Postman copy was refreshed, `30 · Settings` recaptured with the
+  `?format=png` request (8 requests, 29 examples), the folder ran alone
+  twice green, the full collection twice green (478/477 requests, 347
+  assertions, 0 failures), and the label audit found 0 mislabelled of 860
+  examples. Tracker, plan, checklist (screen and inbox checks), Ari's
+  update and module status marked done. **All B5 work is uncommitted.**
+  The 4100 API is stopped; the dev API on 4000 is running.
+- **Codex's container check, done 29 Nov:** the production image
+  (`Backend/Dockerfile`, built for linux/amd64 like the VPS) installs
+  sharp 0.34.5 (libvips 8.17.3); inside it, WebP/GIF/AVIF become PNG,
+  PNG/JPEG pass through byte-identical, a broken image is absent, the
+  fonts are copied, and a quote PDF embeds Montserrat and a WebP logo. The
+  container booted as Dokploy starts it (no pending migrations, Nest
+  started) against the Postman copy. Check image removed afterwards.
+- **Local Docker still has one damaged layer:** the arm64
+  `node:22-bookworm-slim` bottom layer's snapshot was lost when the disk
+  filled, so an arm64 build or run of that image fails ("failed to stat
+  parent … snapshots/99/fs"). Postgres and Redis are unaffected. Build with
+  `--platform linux/amd64`, or reset Docker's storage after backing up the
+  database volumes.
+- **Next:** commit B5 when asked; walk the B5 screen and inbox checks;
+  then B6.
 - **Superseded plan:** capture
   the four Postman folders on the isolated 4100 setup (the Clients capture
   now returns `passportNumber`); mark B4 done; then B5.

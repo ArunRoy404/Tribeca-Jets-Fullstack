@@ -35,6 +35,8 @@ Legend: ✅ done · ◐ partly done · ⬅ next · ⬜ not started
 
 ## 1. Auth & Sessions ✅
 
+**Feedback B5 — done 29 Nov 2026 (reviewed; Postman green):** Account emails use shared B5 email blocks, Montserrat/fallback, public PNG logo-on-dark and the Settings contact-footer switch; all retain text parts.
+
 **B2 · 27 Nov 2026 (implemented; reviewer/live checks pending):** removed the invented 240+ clients, $18M revenue and 96% success figures and their labels from the sign-in layout; the hero remains centered without replacement metrics.
 
 **Working now**
@@ -137,6 +139,8 @@ between the role accounts, was refused a sign-in with a correct password —
 ---
 
 ## 2. Users & Roles ✅
+
+**Feedback B5 — done 29 Nov 2026 (reviewed; Postman green):** Invitation HTML and text share the B5 mail identity; credentials stay escaped and no company name is hardcoded.
 
 **Working now**
 
@@ -741,6 +745,8 @@ the data did not supply" the hardest rule in this project.
 
 ## 10. Quotes ✅
 
+**Feedback B5 — done 29 Nov 2026 (reviewed; Postman green):** Quote PDFs use shared B5 tokens, embedded Montserrat, measured tables/totals, running headers, company metadata and page/contact footers. The form document preview follows the same section order; desk controls remain below it. Both aircraft photos stay side by side; uploaded WebP/GIF/AVIF photos convert through the shared raster helper. D15 exclusions retained.
+
 **B4 · 28 Nov 2026 — reviewed by Claude, migration `20261128120000_feedback_b4` applied and Postman-verified 29 Nov 2026:** R3-04: optional interior upload beside exterior, both in list/detail responses, create/edit with photo-library/fleet suggestions, saved/form previews, duplication and staff/client PDF renderers. Each quote photo falls back to its aircraft photo. Trips carry no photo columns; itineraries read the booked quote through Trip.quoteId. Postman captured on the isolated 4100 API (29 Nov); folders pass standalone twice and the full collection twice.
 
 **B3 · 27 Nov 2026 — implemented, awaiting review and unapplied migration `20261127120000_feedback_b3`:** R1-10: marking a quote sent moves an earlier-stage LEAD client to QUOTED through ClientsService in the quote update transaction. WON, LOST, QUOTED and active clients are preserved; the client timeline records the change. Postman definitions written; live capture/Newman deferred by the B3 brief.
@@ -983,6 +989,8 @@ operator bills, where a bill is recorded and paid. Absent for a role without
 ---
 
 ## 12. Itineraries ✅ *(28 Sep 2026, reviewed and signed off 11 Oct 2026)*
+
+**Feedback B5 — done 29 Nov 2026 (reviewed; Postman green):** Passenger PDFs and live/saved previews share the B5 section order, flight-leg and manifest columns, branding and advisor/footer blocks. PDF tables repeat headings after breaks; names, dates of birth and passports stay client-visible, weights/luggage stay excluded (D15). Shared image conversion supports WebP/GIF/AVIF photos and logos.
 
 **B4 · 28 Nov 2026 — reviewed by Claude, migration `20261128120000_feedback_b4` applied and Postman-verified 29 Nov 2026:** R3-04: effective photos resolve itinerary override → Trip.quote photos → Trip.aircraft photos on every read. Build/edit preview and library suggestions use the same relation, without storing trip photos. Passenger selects and previews/PDFs exclude weights and luggage (D15). Postman captured on the isolated 4100 API (29 Nov); folders pass standalone twice and the full collection twice.
 
@@ -1275,6 +1283,8 @@ of these cards makes a second request.
 
 ### 16. Receivables ✅ *(28 Sep 2026)*
 
+**Feedback B5 — done 29 Nov 2026 (reviewed; Postman green):** Client invoices use the shared B5 PDF tables/totals, embedded Montserrat, company metadata, running headers and page/contact footers; payment/wire facts and renderer signature retained.
+
 **B3 · 27 Nov 2026 — implemented, awaiting review and unapplied migration `20261127120000_feedback_b3`:** R1-08: the trip completion preflight uses `invoicedCentsByTrip` and B1’s `uninvoicedCents` for that scoped trip. The uninvoiced amount is hidden without Receivables · View; its warning flag remains available. Postman definitions written; live capture/Newman deferred by the B3 brief.
 
 **B2 · 27 Nov 2026:** recording or withdrawing a client payment writes `client.payment_recorded` / `client.payment_withdrawn` on its invoice’s Client, in addition to the invoice event. Client metadata is exactly invoice number, amount and method, never payment notes/reference; no historical backfill.
@@ -1560,6 +1570,8 @@ anywhere in the system.
 
 ## 21. Email Templates ✅ *(28 Sep 2026; reviewed 11 Oct 2026)*
 
+**Feedback B5 — done 29 Nov 2026 (reviewed; Postman green):** Composed emails always use the shared B5 renderMessage shell, escaped paragraphs/links, plain-text part and all-or-nothing Settings contact footer. The public PNG logo prefers the on-dark variant.
+
 **Reviewed 11 Oct 2026 (Module #27 in queue):**
 - **Permissions migrated to per-person access (`Module.EMAIL_TEMPLATES`):**
   - Controllers decorated with `@UseGuards(AccessGuard)` and `@StaffOnly()`, refusing partner/referral agent accounts with 403.
@@ -1764,6 +1776,8 @@ anywhere in the system.
 
 ## 23. Reports ✅ *(4 Oct 2026)*
 
+**Feedback B5 — done 29 Nov 2026 (reviewed; Postman green):** Operations PDF exports use the shared B5 measured table (repeated headings, numeric alignment), Montserrat, company metadata and page/contact footers. Download names derive from the configured company instead of a literal brand.
+
 **Which date counts** — decided 4 Oct 2026 without the client, under deadline
 (§17 leaves "report layouts and KPI formulas" open): **revenue, profit,
 margin and trip counts by the day a trip departs** (the money is earned when
@@ -1897,6 +1911,8 @@ asked for yet.
 
 ## 25. Client Portal 🟡 *(built 29 Oct 2026 — ready for owner test)*
 
+**Feedback B5 — done 29 Nov 2026 (reviewed; Postman green):** Portal quote, itinerary and invoice downloads inherit the shared B5 PDF design through the existing renderers. Existing scoped portal selects and D15 exclusions remain covered by tests.
+
 **B4 · 28 Nov 2026 — reviewed by Claude, migration `20261128120000_feedback_b4` applied and Postman-verified 29 Nov 2026:** R3-04 / D15: quote responses and PDF include interior/exterior photos with aircraft fallbacks; itinerary PDF follows override → booked quote → aircraft. Explicit client selects and PDF payloads exclude passenger weight and luggage; regression tests pin the boundary. Postman captured on the isolated 4100 API (29 Nov); folders pass standalone twice and the full collection twice.
 
 **Built 29 Oct 2026:**
@@ -1915,6 +1931,8 @@ role.
 ---
 
 ## 26. Settings / Import / Export / Backup — Settings ✅, Import/Export 🟡 *(screens 6 Oct, API 7 Oct, signed off 8 Oct 2026)*
+
+**Feedback B5 — done 29 Nov 2026 (reviewed; Postman green):** Branding preview uses shared B5 PDF blocks and company-derived metadata/filename. Public logo and logo-on-dark accept optional format=png; omission preserves stored bytes/type. Shared raster conversion supports PDF logos/photos in WebP, first-frame GIF and AVIF. Settings Postman builder includes PNG 200/404 definitions only; capture/Newman deliberately deferred until review.
 
 **Reviewed and signed off 8 Oct 2026** (review row 4, owner tested). The
 review built the API, branded every surface from it (portal included), made

@@ -189,6 +189,10 @@ Done means: sample of every email and PDF rendered to files in the review,
 checked at phone and desktop width, and in Outlook's rendering limits by
 inspection.
 
+**Done 29 Nov 2026:** built by Codex, reviewed and fixed by Claude (email
+logo kept in proportion, quote totals kept with their breakdown), no
+migration, Postman verified.
+
 ## B6 — Emails that tell the truth, and invoices
 
 - **R1-04:** Ask an Operator opens the shared compose form, addressed to

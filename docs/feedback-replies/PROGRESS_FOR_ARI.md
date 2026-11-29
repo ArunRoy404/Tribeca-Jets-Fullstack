@@ -59,9 +59,9 @@ the 19 questions we sent on 25 November.
 - ✅ Passengers from the client's past trips offered with one click — name, date of birth, weight and passport. The broker is asked to check the passport is still current.
 
 **5. New look for emails and PDFs**
-- ⏳ Every email redesigned: clean, aligned, and easy to read on a phone.
-- ⏳ Your logo and company details from Settings on every email and PDF.
-- ⏳ Quote, itinerary, invoice and report PDFs redesigned in one premium style.
+- ✅ Every email redesigned: clean, aligned, and easy to read on a phone.
+- ✅ Your logo and company details from Settings on every email and PDF.
+- ✅ Quote, itinerary, invoice and report PDFs redesigned in one premium style.
 - ❓ Your font and jet image go in when you send them (questions 16 and 17).
 
 **6. Emails you can rely on**

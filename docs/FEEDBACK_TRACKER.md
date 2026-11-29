@@ -292,7 +292,7 @@ against the code on 25 Nov 2026.
 | R3-05 | **Passenger weight (lb)**, optional, per passenger (`TripPassenger.weightLb`) | R2-T4 (offered again when a past passenger is picked) |
 | R3-06 | **Luggage** on the trip — bag count and total weight (lb) — in a section under Passengers; also captured on the trip request and carried over by Convert to Trip | R2-T1 |
 
-**Status:** R3-04, R3-05 and R3-06 done (B4, 29 Nov).
+**Status:** R3-04, R3-05 and R3-06 done (B4, 29 Nov). R3-01, R3-02 and R3-03 done (B5, 29 Nov).
 
 **Major changes:** R3-01 and R3-03 together redesign every email and
 document — design-heavy, one batch of its own. R3-04–R3-06 are small schema

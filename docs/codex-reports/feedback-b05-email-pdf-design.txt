@@ -1,0 +1,221 @@
+Feedback B5 — email and PDF design system
+29 November 2026
+Implemented; ready for review. No commit or push.
+
+1. FILES CHANGED (this session only)
+
+AGENTS.md — durable shared-design, brand-font, image-conversion and PDF footer rules.
+Backend/package.json — pins sharp at exactly 0.34.5.
+Backend/package-lock.json — records sharp and its native platform dependencies.
+Backend/assets/fonts/Montserrat-Regular.ttf — embedded regular font asset.
+Backend/assets/fonts/Montserrat-SemiBold.ttf — embedded section-heading font asset.
+Backend/assets/fonts/Montserrat-Bold.ttf — embedded title/emphasis font asset.
+Backend/assets/fonts/OFL.txt — upstream SIL Open Font License 1.1.
+Backend/assets/fonts/README.txt — font provenance and single-family-constant guidance.
+Backend/prisma/seed.ts — starter email prose takes the company name from Settings; SOURCE ONLY, NOT RUN.
+Backend/scripts/render-design-samples.ts — standalone, database/mail-server-free sample renderer.
+Backend/src/common/brand/design-tokens.ts — one email/PDF palette, font family, stacks and type scale.
+Backend/src/common/files/filename.ts — shared company-name download slug.
+Backend/src/common/files/raster.ts — shared conversion to PDF-compatible rasters and stream reader.
+Backend/src/common/files/raster.spec.ts — WebP/GIF/AVIF conversion, byte-preserving PNG/JPEG and invalid-image tests.
+Backend/src/common/pdf/pdf.format.ts — existing date/money/name/airport helpers extracted without changing their exports.
+Backend/src/common/pdf/pdf.document.ts — tokens, font registration/fallback, company metadata, wordmark, running headers and page/contact footers.
+Backend/src/common/pdf/pdf.blocks.ts — measured tables, repeated headings, totals and flowing notes/terms.
+Backend/src/common/pdf/pdf.templates.ts — all five existing renderers compose the shared system; signatures retained.
+Backend/src/common/pdf/pdf.spec.ts — updates the old built-in-vector-logo test description to the configured wordmark.
+Backend/src/common/pdf/pdf.design.spec.ts — metadata, embedded fonts/fallback, table pagination, page decoration and contact-switch regressions.
+Backend/src/core/mail/mail.layout.ts — 600px fluid shell, Outlook wrapper, escaped composable blocks, details and branding/contact footer.
+Backend/src/core/mail/mail.layout.spec.ts — updated generic default wordmark plus escaping, logo-order and contact-switch tests.
+Backend/src/core/mail/mail.service.ts — seven account messages and composed mail use the blocks, PNG logos and matching text/details/contact facts.
+Backend/src/core/mail/mail.service.spec.ts — exercises all eight queued email types without delivery or external services.
+Backend/src/modules/reports/reports.service.ts — company-derived operations PDF/CSV/XLSX filenames.
+Backend/src/modules/settings/settings.controller.ts — optional format=png for both public logo routes, including API query documentation.
+Backend/src/modules/settings/settings.service.ts — shared raster conversion, unchanged original-format path, PNG streaming and company-derived download names.
+Backend/src/modules/settings/settings.logos.spec.ts — verifies returned bytes, types, lengths and missing-logo 404s on both routes.
+Backend/src/modules/whatsapp/whatsapp-phone.service.ts — verification message takes the company name from Settings.
+Backend/src/modules/whatsapp/whatsapp-settings.spec.ts — injects a company-settings fixture and verifies its configured name.
+Backend/postman/build_settings_folder.py — adds the serial-numbered PNG-logo request and future live 200/404 captures; syntax parsed only.
+Frontend/src/app/globals.css — named darker-purple document-text token.
+Frontend/src/app/client-portal/[token]/page.js — dossier tab title inherits the root layout's configured company template.
+Frontend/src/components/common/DetailSheet.jsx — additive showLetterhead option; existing default retained.
+Frontend/src/components/common/TribecaLetterhead.jsx — additive document mode and optional logo override; configured wordmark fallback.
+Frontend/src/components/common/DocumentPreview.jsx — shared document headings, sections, grid, route, table, photos, advisor and footer.
+Frontend/src/components/quotes/QuoteDocumentPreview.jsx — client quote preview follows the PDF's order and columns.
+Frontend/src/components/quotes/AddQuoteDialog.jsx — uses the document preview, retaining existing desk information/actions below it.
+Frontend/src/components/itineraries/ItineraryPreview.jsx — PDF-matching route, summary, photos, services, legs, manifest, notes, advisor and footer.
+Frontend/src/components/itineraries/BuildItineraryDialog.jsx — supplies the complete document preview fields and avoids a duplicate letterhead.
+Frontend/src/components/itineraries/ItineraryDetailSheet.jsx — lets the shared preview own its document letterhead.
+docs/MODULE_FEATURE_STATUS.md — B5 implementation notes for Auth, Users, Quotes, Itineraries, Receivables, Reports, Settings, Email Templates and Client Portal.
+docs/codex-reports/feedback-b05-email-pdf-design.txt — this report.
+
+Pre-existing changes preserved, not authored/edited in this session:
+- HANDOFF.md
+- docs/FEEDBACK_TRACKER.md
+- docs/feedback-replies/PROGRESS_FOR_ARI.md
+- docs/codex-prompts/feedback-b05-email-pdf-design.md (already untracked)
+The developer checklist and feedback replies were not edited.
+
+2. PER ITEM
+
+R3-01 — DONE.
+The shell uses nested tables, inline styles, a fluid 600px maximum, an Outlook conditional wrapper, light-only colour scheme and hidden preheader. Header, eyebrow, heading, paragraph, button, details, code, credentials, notice, divider and footer are functions. Buttons put padding on the table cell. EmailContent.details is additive; existing renderEmail/renderMessage signatures remain usable. The seven account emails and composed message have non-empty text parts; trip details are escaped in HTML and appear as Label: value lines in text. The previous trip-email <strong>/<em> markup accidentally rendered as escaped text; those facts now occupy details rows. Composed messages always go through renderMessage, including when a caller supplied HTML.
+
+R3-02 — CODE DONE; Docker runtime verification PARTLY DONE.
+Branding comes from Settings. Email logo priority is on-dark, main, configured wordmark, with explicit image width/height and company alt text. Email and PDF contact blocks share the all-or-nothing rule. PDF metadata sets Author to the company and Creator/Producer to '<Company> Command Center'. PNG/JPEG pass through unchanged; WebP, first-frame GIF and AVIF convert through the same helper. Public logo routes preserve stored type/bytes without format=png. Invalid conversion remains absent for PDF embedding and returns 404 for a requested PNG logo.
+
+sharp installed successfully and conversion tests passed on this Mac under Node 22.23.3. The exact node:22-bookworm-slim install/conversion check was attempted, but Docker failed before starting the container:
+  docker: Error response from daemon: commit failed: write /var/lib/desktop-containerd/daemon/io.containerd.snapshotter.v1.overlayfs/metadata.db: read-only file system
+A retry after freeing npm cache space hung and its own Docker CLI process was stopped. Docker was not restarted; database containers were not modified. Therefore an actual successful Linux-container install is NOT claimed. The official support requirements cover the Node 22 / Bookworm glibc target (sources below).
+Backend/Dockerfile already has COPY . . after dependency installation, and Backend/.dockerignore does not exclude assets/. The fonts are therefore copied without a Dockerfile change.
+
+R3-03 — DONE.
+All five PDF renderers use the shared palette/font/blocks, Letter pages and the existing page margins. The operations report retains landscape Letter. Tables normalize their column widths to the content grid, measure wrapped rows, align numeric/money columns right, repeat headings on new pages and keep rows together. Notes flow above a reserved footer area. The quote's exterior/interior photo row remains side by side. The existing section order and D15 exclusions remain intact. Missing quote issue dates now show an em dash instead of inventing today's date.
+Every PDF page has its page count; later pages have a slim running header. Footer decoration temporarily disables body-margin pagination: sample inspection caught and fixed PDFKit adding blank pages while drawing below the normal text margin. A regression test now checks that finalization adds no pages.
+Font registration uses fresh aliases: PDFKit has already cached its default Helvetica at construction, so aliasing the embedded font to the name 'Helvetica' would leave body text unembedded. Samples were rechecked for Montserrat Regular, SemiBold and Bold after correcting this.
+The quote document preview follows PDF section order; existing quote stats, versions, flight details, financial controls, status actions and notes remain in a separate desk-information area. The itinerary preview now receives legs, advisor, arrival time, operator text/attachment and notes from both form paths. Its existing attachment link and pending-manifest count hint remain available. D15 weights/luggage remain absent from client document markup/PDFs and portal selects.
+
+Postman — WRITTEN ONLY, as requested.
+The Settings builder defines GET /settings/branding/logo?format=png with 200/404 examples captured when it is later run, documents format/default behaviour, checks PNG capture status/type and preserves serial order and teardown. It was parsed with Python ast.parse only. No builder, body-comment rewrite, capture or Newman was run. Collection JSON was not changed.
+
+Docs — DONE.
+The module feature notes explicitly say implemented/awaiting review; no tracker sign-off was made. Durable AGENTS additions: shared email/PDF blocks and tokens only; one brand-font constant and bundled fonts; every uploaded PDF image through the shared raster converter; PNG email-logo precedence; all-or-nothing contact identity; company metadata and buffered footer decoration that cannot create pages.
+
+3. DESIGN DECISIONS AND PRACTICAL LIMITS
+
+- Decorative purple stays #b44ff3. Document/body-size accent text is #8030b5: calculated contrast on white 6.982:1, versus 3.923:1 for #b44ff3. Both email/PDF tokens and the frontend named document token use this darker purple for text.
+- sharp is exactly 0.34.5, released 6 November 2025, well over two weeks before this session. Official release evidence: https://github.com/lovell/sharp/actions/runs/19138347662/attempts/1 ; supported native platforms/Node/glibc requirements: https://sharp.pixelplumbing.com/install/ . Runtime Docker check limitation is recorded above.
+- Brand font: Montserrat. Static Regular/SemiBold/Bold TTFs and OFL from https://github.com/JulietaUla/Montserrat/tree/master/fonts/ttf ; missing files fall back to Helvetica without failing document generation. No jet image added; Ari's Q13/Q14 remain unresolved.
+- PDF scale (points): title 19, section 8, body 9.5, small 8.5, caption 7, wordmark 14, route code 17, strong total 11. Email scale (pixels): title 23, body 15, small 13, caption 11, wordmark 17, verification code 34, credential value 16, small label 10, secondary 12, button 14. All live in the shared tokens file.
+- Contact details move to each PDF footer; the first-page brand area is logo/wordmark plus the document identity. A single PDF page has a reserved area above that footer so long text and tables do not overlap it.
+- No new merge-field catalogue was introduced. Starter template SOURCE now reads the configured name when seeding, without running the seed or rewriting existing saved template prose. Existing person-authored/stored email text is not automatically renamed when Settings changes.
+- Existing renderer signatures and PDF_THEME exports remain; format helpers are re-exported from pdf.document.ts after extraction. Frontend shared changes are additive; other screens retain their old behaviour.
+- Chrome browser checks do not establish pixel parity in Outlook/Apple Mail/Gmail. Outlook has the requested conservative table/MSO markup; actual inbox-device testing remains a review/deployment check.
+
+4. HARDCODED-NAME AUDIT
+
+Fixed:
+- Backend/src/core/mail/mail.layout.ts: generic test-only default wordmark replaces the Tribeca literal; real mail always receives Settings branding.
+- Backend/src/common/pdf/pdf.document.ts: removed the built-in Tribeca vector fallback; metadata and fallback wordmark use the supplied company.
+- Backend/src/modules/settings/settings.service.ts: branding-preview and data-export filenames use companySlug().
+- Backend/src/modules/reports/reports.service.ts: operations PDF/CSV/XLSX filenames use companySlug().
+- Backend/src/modules/whatsapp/whatsapp-phone.service.ts: verification-code message reads the company name from Settings.
+- Backend/prisma/seed.ts: five starter-template signatures and the birthday sentence use templateCompanyName read from Settings; seed not run.
+- Frontend/src/app/client-portal/[token]/page.js: tab title now uses 'Client Dossier', letting the root company title template supply the name.
+- The quote and itinerary client previews use TribecaLetterhead/useBranding; the component's name is retained as requested, but no customer-specific wordmark/image is used by document mode.
+
+Reported, NOT changed (requested exclusions):
+- Backend/src/modules/notes/notes.service.ts:98 — API error 'Notes are written by the Tribeca desk.'
+- Backend/src/modules/referrals/referrals.service.ts:181 — API error 'Referrals are updated by the Tribeca desk.'
+- Backend/src/main.ts:48 — Swagger title 'Tribeca Jets Command Center API'.
+- Backend/src/config/env.validation.ts:109 — MAIL_FROM default 'Tribeca Jets <no-reply@tribecajets.com>'.
+- Backend/.env.example:68 — example MAIL_FROM configuration; no .env file edited.
+- Backend/src/modules/whatsapp/whatsapp.agent.ts:35 — WhatsApp assistant instructions name Tribeca.
+
+Other non-document occurrences intentionally left alone:
+- Backend/src/modules/client-portal/client-portal.token.ts:4 — cryptographic domain separator 'tribeca-client-portal-v1'; changing it would invalidate existing links.
+- Backend/src/config/env.validation.ts:84 and Backend/src/modules/auth/auth.service.ts:723 — documentation/example domains.
+- Backend/src/modules/operator-payments/operator-payments.service.ts:144, operator-payments.controller.ts:33 and Backend/src/modules/users/dto/user.dto.ts:159 — source comments, not rendered strings.
+- Development seed company identity fixtures, test fixtures, source comments, frontend branding placeholders/library assets and the existing TribecaLetterhead identifier are not outgoing shell/PDF literals. Other screens were not swept or renamed.
+
+5. CHECKS AND SAMPLE INSPECTION
+
+Required command results:
+  cd Backend
+  npx prisma generate
+    Generated Prisma Client 7.10.0 successfully; generation only, no migration.
+  npm run lint
+    PASS, no errors or warnings in the final source run.
+  npx tsc --noEmit
+    PASS (also rerun after the starter-template source adjustment).
+  npm test
+    PASS: 116 files, 1,263 tests. Baseline at start: 112 files / 1,246 tests.
+    Final run: 9.36 seconds. Existing PDF, portal/D15 and mail tests remain green.
+  npx tsx scripts/render-design-samples.ts /tmp/b5-design-samples
+    32 email HTML + 32 text parts; 8 PDFs; output: /tmp/b5-design-samples
+  cd ../Frontend
+  npm run lint
+    PASS.
+  npm run build
+    PASS: 45/45 static pages; final build after removing the temporary test page.
+  git diff --check
+    PASS.
+
+Existing test/layout assertions changed:
+- mail.layout.spec.ts: default wordmark assertion now expects COMPANY, rather than TRIBECA JETS, for callers without Settings; configured-company/logo tests remain.
+- pdf.spec.ts: renamed the test description that promised a built-in vector logo, since the fallback is now the configured wordmark; validity assertions unchanged.
+- whatsapp-settings.spec.ts: injects sample company settings and expects 'Your Sample Charter Co. code ...' instead of a literal customer name.
+No old colour assertions required weakening or removal.
+
+Samples:
+- Eight email types x four variants (wordmark/logo x contact on/off): 32 HTML/text pairs. Samples use Sample Charter Co., invented contacts and example.com only. Production mail uses public PNG URLs; the standalone sample renderer embeds its generated PNG logo to make offline review possible.
+- Five standard PDFs plus long quote, long itinerary and converted-WebP-logo preview.
+- Parsed every PDF with PDF.js outside the repository: company Author/Creator/Producer verified; every actual page contains its matching Page x of y; no extracted sample text says Tribeca. Confirmed embedded Regular, SemiBold and Bold and a readable route arrow.
+- PDF page counts: branding preview 1; invoice 1; itinerary 2; operations 1; quote 2; long itinerary 3; long quote 4; WebP logo preview 1 (15 pages total).
+- Rendered PDFs to PNG outside the repository and inspected the five document designs, continuation pages, repeated manifest header, contact footer, aligned money and WebP-logo output. The two quote photos stay beside each other.
+- Chrome: all 32 email HTMLs at 320px and 600px (64 checks), plus quote/itinerary document components at 375/768/1440 (3 combined-page checks). No horizontal overflow or page errors.
+- Chrome: actual AddQuoteDialog and BuildItineraryDialog at each of 375/768/1440 (6 checks), with all API requests fulfilled from fixtures; no horizontal overflow or page errors. No save/send action executed. On desktop both panes show; mobile/tablet use Preview.
+- Total browser checks: 73. Temporary frontend fixture route removed and the temporary server on port 3105 stopped.
+- Time grep across changed text files found only existing explanatory AM/PM examples in AGENTS/docs/the brief. No changed runtime email/PDF/preview code contains AM/PM, hour12 or browser-default locale formatting. Rendered itinerary examples show 14:30 and 17:10.
+- The sample output, screenshots, PDF.js/Playwright helpers and logs are under /tmp, not staged or added to the repository.
+
+Environment/check failures resolved or reported:
+- Two early tsc invocations ran from the repository root, which has no TypeScript binary, and returned the unrelated npm 'tsc' stub error. Correct Backend invocations then passed; no dependency was added to the root.
+- An early sample command used the wrong working directory; the script was moved to the requested Backend/scripts path and rerun successfully.
+- Disk exhaustion interrupted intermediate checks. Clearing npm's disposable download cache freed about 3 GB; source files and database volumes were not removed. Interrupted checks were rerun successfully.
+- Docker container installation remains unverified due its storage failure, described above. No Docker reset/restart or database repair was attempted.
+
+6. RESTRICTIONS / RESTING STATE
+
+Nothing committed or pushed. No migration written or run. No schema changed.
+No seed, Postman builder, capture, body-comment rewrite or Newman executed.
+No database commands or database mutations; no .env file changed. Frontend builds retain their existing public-branding read behaviour. The standalone sample generator and unit tests use fixtures, with no database or mail server.
+All B5 work remains uncommitted as explicitly requested. Existing unrelated documentation changes remain in the tree. HANDOFF, tracker, developer checklist and feedback replies were not edited in this session.
+
+Final git status follows (M = unstaged modification; ?? = untracked):
+ M AGENTS.md
+ M Backend/package-lock.json
+ M Backend/package.json
+ M Backend/postman/build_settings_folder.py
+ M Backend/prisma/seed.ts
+ M Backend/src/common/files/filename.ts
+ M Backend/src/common/pdf/pdf.document.ts
+ M Backend/src/common/pdf/pdf.spec.ts
+ M Backend/src/common/pdf/pdf.templates.ts
+ M Backend/src/core/mail/mail.layout.spec.ts
+ M Backend/src/core/mail/mail.layout.ts
+ M Backend/src/core/mail/mail.service.ts
+ M Backend/src/modules/reports/reports.service.ts
+ M Backend/src/modules/settings/settings.controller.ts
+ M Backend/src/modules/settings/settings.service.ts
+ M Backend/src/modules/whatsapp/whatsapp-phone.service.ts
+ M Backend/src/modules/whatsapp/whatsapp-settings.spec.ts
+ M Frontend/src/app/client-portal/[token]/page.js
+ M Frontend/src/app/globals.css
+ M Frontend/src/components/common/DetailSheet.jsx
+ M Frontend/src/components/common/TribecaLetterhead.jsx
+ M Frontend/src/components/itineraries/BuildItineraryDialog.jsx
+ M Frontend/src/components/itineraries/ItineraryDetailSheet.jsx
+ M Frontend/src/components/itineraries/ItineraryPreview.jsx
+ M Frontend/src/components/quotes/AddQuoteDialog.jsx
+ M HANDOFF.md
+ M docs/FEEDBACK_TRACKER.md
+ M docs/MODULE_FEATURE_STATUS.md
+ M docs/feedback-replies/PROGRESS_FOR_ARI.md
+?? Backend/assets/fonts/Montserrat-Bold.ttf
+?? Backend/assets/fonts/Montserrat-Regular.ttf
+?? Backend/assets/fonts/Montserrat-SemiBold.ttf
+?? Backend/assets/fonts/OFL.txt
+?? Backend/assets/fonts/README.txt
+?? Backend/scripts/render-design-samples.ts
+?? Backend/src/common/brand/design-tokens.ts
+?? Backend/src/common/files/raster.spec.ts
+?? Backend/src/common/files/raster.ts
+?? Backend/src/common/pdf/pdf.blocks.ts
+?? Backend/src/common/pdf/pdf.design.spec.ts
+?? Backend/src/common/pdf/pdf.format.ts
+?? Backend/src/core/mail/mail.service.spec.ts
+?? Backend/src/modules/settings/settings.logos.spec.ts
+?? Frontend/src/components/common/DocumentPreview.jsx
+?? Frontend/src/components/quotes/QuoteDocumentPreview.jsx
+?? docs/codex-prompts/feedback-b05-email-pdf-design.md
+?? docs/codex-reports/feedback-b05-email-pdf-design.txt

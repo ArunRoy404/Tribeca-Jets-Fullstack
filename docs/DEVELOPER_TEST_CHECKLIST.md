@@ -244,3 +244,28 @@ the boxes below are the **screen** checks, not yet walked.
   and the last trip. Picking one fills the empty first row (the passenger
   count does not go up) with name, date of birth, weight and the full
   passport, all editable.
+
+## B5 — Email and document design (29 Nov 2026) · no migration
+
+Reviewed by Claude; 1,265 backend tests, both lints and the frontend build
+pass; sample emails and PDFs rendered and read. Postman: `30 · Settings`
+captures `?format=png` on the logo; the full collection is green twice on
+the copy. The boxes below are the **screen and inbox** checks, not yet walked.
+
+- [ ] **Emails.** Send yourself a two-factor code, a password reset and a
+  composed email (with a mail server configured): one design, the
+  logo-on-dark in the header at its own proportions (a square logo stays
+  square), the company contact block in the footer. Check Gmail, Outlook
+  and Apple Mail, and on a phone.
+- [ ] **Contact block switch.** Turn "Show company contact block" off in
+  Settings: the email footer and every PDF drop the whole block.
+- [ ] **WebP logo.** Upload a WebP (or AVIF) logo: it shows in emails and
+  on every PDF (it used to drop out of PDFs).
+- [ ] **Quote PDF.** A standard quote: the price breakdown and "Total
+  Charter Investment" sit together; every page says "Page x of y".
+- [ ] **Itinerary and invoice PDFs.** Same design; a 40-passenger manifest
+  repeats its column headings on each page.
+- [ ] **Previews match.** The quote form's preview and the itinerary preview
+  look like their PDFs.
+- [ ] **No "Tribeca".** With another company name in Settings, nothing in an
+  email or PDF says Tribeca, including the PDF's document properties.

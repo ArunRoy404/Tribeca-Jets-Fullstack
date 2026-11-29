@@ -607,6 +607,24 @@ contact block" is on, none of them while it is off (owner's rule); "<Company> Co
 `useProductName()`; tab titles come from the root layout's template; emails
 take `brand` from `MailService`. A new screen or email uses these.
 
+**Emails and PDFs share one design system** (Feedback B5, 29 Nov 2026).
+Colours, type scales and the single brand-font family constant live in
+`Backend/src/common/brand/design-tokens.ts`. Every email composes the blocks
+in `core/mail/mail.layout.ts`; every PDF composes the blocks in `common/pdf/`.
+Do not add a module-private palette, shell, table renderer or font family.
+The PDF font is embedded from `Backend/assets/fonts/` (with its OFL licence),
+with Helvetica only as the missing-file fallback. Keep `assets/` in Docker.
+
+**Every uploaded image reaches a PDF through `common/files/raster.ts`**, via
+`SettingsService.readUploadRaster`: PNG/JPEG stay byte-identical; WebP,
+first-frame GIF and AVIF become PNG; an invalid image is absent, never a PDF
+failure. Email logos use the public branding route with `format=png` and
+prefer the logo on dark, then the main logo, then the configured wordmark.
+The email contact footer follows the same all-or-nothing switch as documents.
+PDF metadata names the configured company, and every buffered page receives
+its running header (after page one), contact footer and `Page x of y` in
+`finalizePdf`; footer decoration must never create pages of its own.
+
 **The settings row is not soft-deletable**, like users: it is one row that
 is never created or removed by anyone, so it carries the four audit columns
 and no archive trail. Every change is in the audit log instead.
