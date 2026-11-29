@@ -18,7 +18,7 @@ export function useSendEmail() {
   return useMutation({
     mutationFn: (payload) => emailsService.send(payload),
     onSuccess: (data) => {
-      invalidate(queryKeys.emails.all, queryKeys.emailTemplates.all, queryKeys.notes.all);
+      invalidate(queryKeys.emails.all, queryKeys.emailTemplates.all, queryKeys.notes.all, queryKeys.quotes.all, queryKeys.itineraries.all, queryKeys.receivables.all, queryKeys.trips.all);
       if (!emailWillReachRecipient(data)) {
         toastInfo(
           "Recorded, not delivered",

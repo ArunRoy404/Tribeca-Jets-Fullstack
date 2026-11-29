@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { Ban, Building2, Check, Clock, Edit3, FileText, RotateCcw, XCircle } from "lucide-react";
 import SectionCard from "@/components/common/SectionCard";
 import StatusBadge from "@/components/common/StatusBadge";
@@ -19,6 +20,7 @@ export default function QuoteCard({
   onRecordResponse,
   onReopen,
   onBuildQuote,
+  onEmail,
   mayWrite = true,
   isDeciding = false,
 }) {
@@ -80,6 +82,8 @@ export default function QuoteCard({
           </p>
         </div>
       </div>
+
+      {onEmail && <Button variant="outline" className="gap-2 px-4" onClick={onEmail}>Email operator</Button>}
 
       {/* Hidden, not disabled, for a role that cannot act — a greyed-out pair
           of buttons invites a click and explains nothing. */}

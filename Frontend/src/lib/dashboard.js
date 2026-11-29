@@ -243,7 +243,7 @@ export function toPriorityItem(item) {
         ...base,
         title: `${displayName(item?.client)} owes ${formatMoneyExact(item?.invoice?.balance)} on ${item?.invoice?.number ?? "an invoice"}`,
         meta: formatTripReference(item?.trip?.reference),
-        href: `/dashboard/receivables?invoice=${item?.invoice?.id}`,
+        href: `/dashboard/invoices?invoice=${item?.invoice?.id}`,
       };
     case "OPERATOR_PAYMENT":
       return {
@@ -434,7 +434,7 @@ const SUBJECT_HREFS = {
   Quote: (id) => `/dashboard/quotes/${id}`,
   Operator: (id) => `/dashboard/operators/${id}`,
   Aircraft: (id) => `/dashboard/aircraft/${id}`,
-  Invoice: (id) => `/dashboard/receivables?invoice=${id}`,
+  Invoice: (id) => `/dashboard/invoices?invoice=${id}`,
   OperatorPayable: (id) => `/dashboard/operator-payments?bill=${id}`,
   Task: (id) => `/dashboard/tasks-board?task=${id}`,
 };

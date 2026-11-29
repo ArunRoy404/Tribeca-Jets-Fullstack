@@ -1,3 +1,4 @@
+// Invoices is the screen label; the public API and permission remain RECEIVABLES /receivables.
 import { request, requestWithMeta } from "@/lib/axios";
 import { uploadUrl } from "@/services/uploads.service";
 

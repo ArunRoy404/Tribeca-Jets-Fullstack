@@ -90,7 +90,7 @@ export default function TripConfirmationCard({ trip, onEditPassengers }) {
       id: "client-payment-received",
       label: "Client payment received",
       done: trip?.clientBilling?.rawState === "PAID",
-      href: `/dashboard/receivables?tripId=${trip?.id}`,
+      href: `/dashboard/invoices?tripId=${trip?.id}`,
     },
     {
       id: "operator-payment-sent",

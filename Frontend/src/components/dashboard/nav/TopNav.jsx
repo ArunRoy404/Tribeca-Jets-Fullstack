@@ -23,7 +23,7 @@ const routeNameMap = {
   "/dashboard/aircraft": "Aircraft",
   "/dashboard/documents": "Document Vault",
   "/dashboard/airports": "Airports",
-  "/dashboard/receivables": "Receivables",
+  "/dashboard/invoices": "Invoices",
   "/dashboard/operator-payments": "Operator Payments",
   "/dashboard/commissions": "Commissions",
   "/dashboard/transactions": "Transactions",

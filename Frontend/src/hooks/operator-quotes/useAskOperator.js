@@ -21,7 +21,7 @@ export function useAskOperator() {
       invalidate(queryKeys.tripRequests.all);
       // The operator's scorecard counts every ask.
       invalidate(queryKeys.operators.all);
-      toastSuccess(`Request sent to ${data?.operator?.name ?? "the operator"}`);
+      toastSuccess(`Ask recorded for ${data?.operator?.name ?? "the operator"}`);
     },
     onError: (error) => toastApiError(error, "Could not send this request"),
   });

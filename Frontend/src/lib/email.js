@@ -15,6 +15,7 @@ const DASH = "—";
 
 export const EMAIL_TEMPLATE_CATEGORIES = [
   "QUOTE_FOLLOW_UP",
+  "OPERATOR_REQUEST",
   "TRIP_CONFIRMATION",
   "CLIENT_UPDATE",
   "EMPTY_LEG",
@@ -24,6 +25,7 @@ export const EMAIL_TEMPLATE_CATEGORIES = [
 ];
 const CATEGORY_LABELS = {
   QUOTE_FOLLOW_UP: "Quote Follow-up",
+  OPERATOR_REQUEST: "Operator Request",
   TRIP_CONFIRMATION: "Trip Confirmation",
   CLIENT_UPDATE: "Client Update",
   EMPTY_LEG: "Empty Leg",
@@ -111,7 +113,7 @@ export function toSentEmail(email) {
  * What the compose form sends: exactly one recipient, and only the records
  * that were actually named. Empty ids are dropped, never sent as "".
  */
-export function emailContext({ clientId, operatorId, tripId, quoteId, invoiceId, itineraryId, templateId } = {}) {
-  const context = { clientId, operatorId, tripId, quoteId, invoiceId, itineraryId, templateId };
+export function emailContext({ clientId, operatorId, tripId, quoteId, invoiceId, itineraryId, tripRequestId, operatorQuoteId, templateId } = {}) {
+  const context = { clientId, operatorId, tripId, quoteId, invoiceId, itineraryId, tripRequestId, operatorQuoteId, templateId };
   return Object.fromEntries(Object.entries(context).filter(([, value]) => Boolean(value)));
 }

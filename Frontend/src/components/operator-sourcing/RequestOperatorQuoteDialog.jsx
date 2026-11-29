@@ -1,6 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import ComposeEmailDialog from "@/components/common/email/ComposeEmailDialog";
+import { usePermissions } from "@/hooks/common/usePermissions";
+import { Module, Action } from "@/lib/access";
 import { Send, X } from "lucide-react";
 import { useOperatorSourcingStore } from "@/store/useOperatorSourcingStore";
 import { useAskOperator, useOperatorQuotes } from "@/hooks/operator-quotes";
@@ -35,6 +38,8 @@ const EMPTY_FORM = { operatorId: "", suggestedAircraft: "", internalNotes: "" };
 export default function RequestOperatorQuoteDialog() {
   const quoteRequestId = useOperatorSourcingStore((s) => s.quoteRequestId);
   const closeQuoteRequest = useOperatorSourcingStore((s) => s.closeQuoteRequest);
+  const [composeFor, setComposeFor] = useState(null);
+  const { canAccess } = usePermissions();
   const [form, setForm] = useState(EMPTY_FORM);
 
   const { data } = useTripRequest(quoteRequestId, {
@@ -73,11 +78,15 @@ export default function RequestOperatorQuoteDialog() {
         suggestedAircraft: currentSuggested.trim() || undefined,
         internalNotes: form.internalNotes.trim() || undefined,
       },
-      { onSuccess: handleClose },
+      { onSuccess: (ask) => {
+        if (canAccess(Module.EMAIL_TEMPLATES, Action.SEND)) setComposeFor({ operatorId: ask?.operatorId, tripRequestId: ask?.tripRequestId, operatorQuoteId: ask?.id });
+        handleClose();
+      } },
     );
   };
 
   return (
+    <>
     <Dialog open={!!request} onOpenChange={(next) => !next && handleClose()}>
       <DialogContent className="sm:max-w-4xl rounded-2xl p-6 gap-4 max-h-[90vh] overflow-y-auto">
         {request && (
@@ -149,5 +158,9 @@ export default function RequestOperatorQuoteDialog() {
         )}
       </DialogContent>
     </Dialog>
+    <ComposeEmailDialog open={Boolean(composeFor)} onOpenChange={(next) => !next && setComposeFor(null)}
+      context={composeFor ?? {}} category="OPERATOR_REQUEST" title="Email operator"
+      unsentNotice="The ask is recorded. No email was sent." />
+    </>
   );
 }

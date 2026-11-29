@@ -80,7 +80,7 @@ export default function ReceivablesToolbar({
           {mayWrite && !isArchived && (
             <Button variant="outline" size="sm" className="px-3 sm:px-4 gap-2" onClick={() => onAddReceivable?.()}>
               <Plus className="size-3.5" />
-              <span>Add Receivable</span>
+              <span>Add Invoice</span>
             </Button>
           )}
         </div>

@@ -109,6 +109,13 @@ function refusedPage(request, pathname, allowed) {
 export function proxy(request) {
   const { pathname, search } = request.nextUrl;
 
+  // Canonical label/route only; clone keeps every query parameter and subpath.
+  if (pathname === "/dashboard/receivables" || pathname.startsWith("/dashboard/receivables/")) {
+    const url = request.nextUrl.clone();
+    url.pathname = pathname.replace("/dashboard/receivables", "/dashboard/invoices");
+    return NextResponse.redirect(url, 307);
+  }
+
   // Static files in public/ (e.g. /dashboard/img/logo.svg, /dashboard/bg/*.png)
   // are static assets, not CRM pages, and must never be redirected by role.
   if (/\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|woff2?|ttf|eot)$/i.test(pathname)) {

@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+import EmailInvoiceDialog from "./EmailInvoiceDialog";
+
 import Link from "next/link";
 import { DollarSign, Download, Pencil, RotateCcw, Send, Trash2 } from "lucide-react";
 import DetailSheet from "@/components/common/DetailSheet";
@@ -32,12 +35,14 @@ const LABEL = "text-[14px]";
  * ones withdrawn, with who withdrew them. Nothing is summed here.
  */
 export default function ReceivableDetailSheet() {
+  const [emailOpen, setEmailOpen] = useState(false);
   const params = useReceivablesTableParams();
   const id = params.invoice || null;
   const { data, isPending, error, refetch } = useReceivable(id);
   const item = data ? toReceivableRow(data) : null;
 
   const { canAccess } = usePermissions();
+  const maySend = canAccess(Module.EMAIL_TEMPLATES, Action.SEND);
   const mayCreate = canAccess(Module.RECEIVABLES, Action.CREATE);
   const mayPay = canAccess(Module.RECEIVABLES, Action.PAY);
   const mayArchive = canAccess(Module.RECEIVABLES, Action.ARCHIVE);
@@ -196,7 +201,9 @@ export default function ReceivableDetailSheet() {
             </SectionCard>
           )}
 
-          {(mayCreate || mayPay || mayArchive) && (
+          <EmailInvoiceDialog invoice={emailOpen ? item : null} onOpenChange={setEmailOpen} />
+
+          {(mayCreate || mayPay || mayArchive || maySend) && (
             <div className="border-t border-secondary flex flex-wrap items-center justify-between gap-3 pt-4 w-full mt-auto">
               {item.isArchived ? (
                 mayArchive && (
@@ -208,6 +215,9 @@ export default function ReceivableDetailSheet() {
               ) : (
                 <>
                   <div className="flex flex-wrap gap-2">
+                    {maySend && ["DRAFT", "SENT"].includes(item.rawStatus) && (
+                      <Button variant="outline" className="gap-2 px-4" onClick={() => setEmailOpen(true)}>Email Invoice</Button>
+                    )}
                     {mayTouchPayments && item.hasBalance && (
                       <Button variant="success" className="gap-2 px-4" onClick={() => openPaymentModal(data)}>
                         <DollarSign className="size-4" />

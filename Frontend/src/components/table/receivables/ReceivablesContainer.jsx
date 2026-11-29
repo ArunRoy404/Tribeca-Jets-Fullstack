@@ -1,5 +1,7 @@
 "use client";
 
+import EmailInvoiceDialog from "@/components/receivables/EmailInvoiceDialog";
+
 import { useMemo, useState } from "react";
 import { DollarSign, Download, Edit, Eye, Mail, RotateCcw, Send, Trash2 } from "lucide-react";
 import CommonCard from "@/components/common/CommonCard";
@@ -52,6 +54,7 @@ export default function ReceivablesContainer({ revealDelay = 0 }) {
   const mayPay = canAccess(Module.RECEIVABLES, Action.PAY);
   const mayArchive = canAccess(Module.RECEIVABLES, Action.ARCHIVE);
   const maySend = canAccess(Module.EMAIL_TEMPLATES, Action.SEND);
+  const [emailFor, setEmailFor] = useState(null);
   const [reminderFor, setReminderFor] = useState(null);
 
   const openAddModal = useReceivablesStore((s) => s.openAddModal);
@@ -102,6 +105,9 @@ export default function ReceivablesContainer({ revealDelay = 0 }) {
     }
 
     const actions = [view, download];
+    if (maySend && ["DRAFT", "SENT"].includes(row?.rawStatus)) {
+      actions.push({ label: "Email Invoice", icon: <Mail />, onSelect: () => setEmailFor(row) });
+    }
     if (mayPay && row?.rawStatus === "SENT" && row?.hasBalance) {
       actions.push({ label: "Record Payment", icon: <DollarSign />, onSelect: () => openPaymentModal?.(row?.raw) });
     }
@@ -197,6 +203,7 @@ export default function ReceivablesContainer({ revealDelay = 0 }) {
 
         <AddReceivableDialog />
         <RecordPaymentDialog />
+        <EmailInvoiceDialog invoice={emailFor} onOpenChange={(open) => !open && setEmailFor(null)} />
         <ComposeEmailDialog
           open={Boolean(reminderFor)}
           onOpenChange={(open) => !open && setReminderFor(null)}
@@ -208,6 +215,7 @@ export default function ReceivablesContainer({ revealDelay = 0 }) {
             invoiceId: reminderFor?.id,
           }}
           category="PAYMENT"
+          defaultTemplateName="Payment Reminder"
           title="Send Payment Reminder"
           description="Email the client about this invoice. The amounts are filled in from the invoice as it stands today, and the Invoice PDF is attached."
         />

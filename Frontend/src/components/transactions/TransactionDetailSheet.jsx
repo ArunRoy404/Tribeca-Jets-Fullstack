@@ -19,7 +19,7 @@ export default function TransactionDetailSheet({ item, onClose }) {
 
   const targetLabel =
     item.rawKind === "CLIENT_PAYMENT"
-      ? "Open Invoice in Receivables"
+      ? "Open Invoice"
       : item.rawKind === "OPERATOR_PAYMENT"
         ? "Open Bill in Operator Payments"
         : "Open Commission in Commissions";

@@ -1,5 +1,7 @@
 "use client";
 
+import ComposeEmailDialog from "@/components/common/email/ComposeEmailDialog";
+
 import { useState } from "react";
 import { Send } from "lucide-react";
 import { useOperatorSourcingStore } from "@/store/useOperatorSourcingStore";
@@ -39,6 +41,7 @@ export default function SourcingRequestDetailSheet() {
   const mayCreate = canAccess(Module.OPERATOR_SOURCING, Action.CREATE);
   const mayEdit = canAccess(Module.OPERATOR_SOURCING, Action.EDIT);
 
+  const [composeFor, setComposeFor] = useState(null);
   const [recordingQuote, setRecordingQuote] = useState(null);
   const [confirmDialog, setConfirmDialog] = useState(null);
 
@@ -192,6 +195,7 @@ export default function SourcingRequestDetailSheet() {
                 <QuoteCard
                   key={quote.id}
                   quote={quote}
+                  onEmail={canAccess(Module.EMAIL_TEMPLATES, Action.SEND) && !request.isArchived ? () => setComposeFor({ operatorId: quote.operatorId, tripRequestId: request.id, operatorQuoteId: quote.id }) : undefined}
                   mayWrite={mayEdit}
                   isDeciding={isDeciding}
                   onApprove={() => handleApprove(quote)}
@@ -220,6 +224,9 @@ export default function SourcingRequestDetailSheet() {
         )}
       </DetailSheet>
 
+      <ComposeEmailDialog open={Boolean(composeFor)} onOpenChange={(next) => !next && setComposeFor(null)}
+        context={composeFor ?? {}} category="OPERATOR_REQUEST" title="Email operator"
+        unsentNotice="The ask is recorded. No email was sent." />
       <RecordResponseDialog
         key={recordingQuote?.id}
         quote={recordingQuote}

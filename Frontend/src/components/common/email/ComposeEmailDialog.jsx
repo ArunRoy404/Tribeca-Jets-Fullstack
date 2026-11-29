@@ -13,6 +13,7 @@ import OperatorPicker from "@/components/operators/OperatorPicker";
 import TripPicker from "@/components/trips/TripPicker";
 import { useEmailTemplates, usePreviewEmail, useSendEmail } from "@/hooks/email-templates";
 import { emailContext } from "@/lib/email";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
 import EmailTemplatePicker from "@/components/email-templates/EmailTemplatePicker";
 
 const FIELD_CLASS = "h-13 px-4 rounded-sm text-base font-medium";
@@ -35,7 +36,7 @@ const KIND_OPTIONS = [
  * the broker has picked the record they come from or typed the fact over
  * them. Nothing is filled or guessed in the browser.
  */
-function ComposeForm({ context = {}, category, templateId: initialTemplateId, title, description, onClose, onSent }) {
+function ComposeForm({ context = {}, category, defaultTemplateName, templateId: initialTemplateId, title, description, markSent = false, onClose, onCancel, onSent }) {
   const fixedRecipient = Boolean(context.clientId || context.operatorId);
 
   const [kind, setKind] = useState("client");
@@ -55,7 +56,7 @@ function ComposeForm({ context = {}, category, templateId: initialTemplateId, ti
   // fetched, and the picker pages the rest (10 Nov 2026).
   const lookForDefault = Boolean(category) && chosenTemplateId === null;
   const { data: defaults } = useEmailTemplates(
-    { active: true, category, limit: 1, sortBy: "name", sortOrder: "asc" },
+    { active: true, category, search: defaultTemplateName, limit: 1, sortBy: "name", sortOrder: "asc" },
     { enabled: lookForDefault },
   );
   const templatesReady = !lookForDefault || Boolean(defaults);
@@ -74,9 +75,11 @@ function ComposeForm({ context = {}, category, templateId: initialTemplateId, ti
         quoteId: context.quoteId,
         invoiceId: context.invoiceId,
         itineraryId: context.itineraryId,
+        tripRequestId: context.tripRequestId,
+        operatorQuoteId: context.operatorQuoteId,
         templateId: templateId && templateId !== NONE ? templateId : undefined,
       }),
-    [clientId, operatorId, fixedRecipient, context.tripId, context.quoteId, context.invoiceId, context.itineraryId, pickedTripId, templateId],
+    [clientId, operatorId, fixedRecipient, context.tripId, context.quoteId, context.invoiceId, context.itineraryId, context.tripRequestId, context.operatorQuoteId, pickedTripId, templateId],
   );
   const hasRecipient = Boolean(request.clientId || request.operatorId);
 
@@ -115,7 +118,7 @@ function ComposeForm({ context = {}, category, templateId: initialTemplateId, ti
   const canSend = hasRecipient && Boolean(toEmail) && subject.trim() && body.trim() && !stillMissing.length && !filling;
   const handleSend = () =>
     send(
-      { ...request, subject, body },
+      { ...request, subject, body, markSent },
       {
         onSuccess: (email) => {
           onSent?.(email);
@@ -237,7 +240,7 @@ function ComposeForm({ context = {}, category, templateId: initialTemplateId, ti
       )}
 
       <div className="border-t border-secondary flex items-center justify-end gap-3 pt-4 w-full mt-2">
-        <Button type="button" variant="outline" onClick={onClose} className="px-5 h-10 font-medium text-[13px] gap-1.5">
+        <Button type="button" variant="outline" onClick={onCancel ?? onClose} className="px-5 h-10 font-medium text-[13px] gap-1.5">
           <X className="size-4" />
           Cancel
         </Button>
@@ -263,13 +266,20 @@ function Notice({ children }) {
  * `open` / `onOpenChange` are the host's. The form mounts fresh on every
  * open, so a second email never starts with the first one's draft.
  */
-export default function ComposeEmailDialog({ open, onOpenChange, ...props }) {
-  const close = () => onOpenChange?.(false);
+export default function ComposeEmailDialog({ open, onOpenChange, unsentNotice, ...props }) {
+  const [confirmClose, setConfirmClose] = useState(false);
+  const close = () => { setConfirmClose(false); onOpenChange?.(false); };
+  const requestClose = () => unsentNotice ? setConfirmClose(true) : close();
   return (
-    <Dialog open={Boolean(open)} onOpenChange={(next) => !next && close()}>
-      <DialogContent className="sm:max-w-3xl rounded-2xl p-6 gap-4 max-h-[90vh] overflow-y-auto">
-        {open && <ComposeForm {...props} onClose={close} />}
-      </DialogContent>
-    </Dialog>
+    <>
+      <Dialog open={Boolean(open)} onOpenChange={(next) => !next && requestClose()}>
+        <DialogContent className="sm:max-w-3xl rounded-2xl p-6 gap-4 max-h-[90vh] overflow-y-auto">
+          {open && <ComposeForm {...props} onClose={close} onCancel={requestClose} />}
+        </DialogContent>
+      </Dialog>
+      <ConfirmDialog open={confirmClose} onOpenChange={setConfirmClose}
+        title="Close without sending?" description={unsentNotice} confirmLabel="Close without sending"
+        onConfirm={close} />
+    </>
   );
 }

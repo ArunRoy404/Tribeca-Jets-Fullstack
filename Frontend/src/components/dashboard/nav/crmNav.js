@@ -52,7 +52,7 @@ export const CRM_SECTIONS = [
   {
     label: "Finance",
     items: [
-      { label: "Receivables", icon: "nav-receivables", href: "/dashboard/receivables", module: Module.RECEIVABLES },
+      { label: "Invoices", icon: "nav-receivables", href: "/dashboard/invoices", module: Module.RECEIVABLES },
       { label: "Operator Payments", icon: "nav-operator-payments", href: "/dashboard/operator-payments", module: Module.OPERATOR_PAYMENTS },
       { label: "Commissions", icon: "nav-commissions", href: "/dashboard/commissions", module: Module.COMMISSIONS },
       { label: "Transactions", icon: "nav-transactions", href: "/dashboard/transactions", module: Module.TRANSACTIONS },

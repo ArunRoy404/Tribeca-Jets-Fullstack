@@ -67,7 +67,7 @@ export default function BookingConfirmationDialog() {
       clientId: trip.clientId ?? trip.client?.id,
       amount: amount ? String(amount).replace(/[^0-9.]/g, "") : "",
     });
-    router.push(`/dashboard/receivables?tripId=${trip.id}`);
+    router.push(`/dashboard/invoices?tripId=${trip.id}`);
   };
 
   return (

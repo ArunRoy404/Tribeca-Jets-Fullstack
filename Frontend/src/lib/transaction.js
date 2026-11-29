@@ -27,7 +27,7 @@ function sourceHref(movement) {
   if (!id) return null;
   switch (movement?.kind) {
     case "CLIENT_PAYMENT":
-      return `/dashboard/receivables?invoice=${id}`;
+      return `/dashboard/invoices?invoice=${id}`;
     case "OPERATOR_PAYMENT":
       return `/dashboard/operator-payments?bill=${id}`;
     case "COMMISSION":

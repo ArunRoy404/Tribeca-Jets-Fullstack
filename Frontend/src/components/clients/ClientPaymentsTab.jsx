@@ -35,7 +35,7 @@ export default function ClientPaymentsTab({ client, onScheduleFollowUp, onMarkCo
   const { data: totals } = useReceivableStats({ clientId: client?.id }, { enabled: Boolean(client?.id) });
   const rows = (data?.data ?? []).map(toReceivableRow);
   const meta = data?.meta;
-  const href = (row) => `/dashboard/receivables?invoice=${row.id}`;
+  const href = (row) => `/dashboard/invoices?invoice=${row.id}`;
 
   return (
     <DetailCard className="gap-6 p-4 sm:p-6">

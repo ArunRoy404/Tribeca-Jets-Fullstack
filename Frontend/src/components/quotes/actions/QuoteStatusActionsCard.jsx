@@ -17,7 +17,6 @@ import { usePermissions } from "@/hooks/common/usePermissions";
 import { Module, Action } from "@/lib/access";
 import { canBookQuote } from "@/lib/quote";
 import { cn } from "@/lib/utils";
-import { emailWillReachRecipient } from "@/lib/email";
 
 const BUTTON = "w-full h-11 justify-center gap-2 font-montserrat font-medium text-[13px] transition-all";
 
@@ -244,7 +243,8 @@ export default function QuoteStatusActionsCard({ quote }) {
           category="QUOTE_FOLLOW_UP"
           title={`Email ${quote.reference} to the client`}
           description="The quote's total, FET and validity are filled in by the system. Once it is accepted, the quote is marked sent."
-          onSent={(email) => emailWillReachRecipient(email) && send({ id: quote.id })}
+          // Marked sent by the server when the email will be delivered; undone if it later fails.
+          markSent={maySendQuote}
         />
       )}
     </DetailCard>

@@ -123,7 +123,7 @@ export default function TripFinancialCard({ trip }) {
               {invoices.map((row) => (
                 <Line key={row.id}>
                   <span className="min-w-0 truncate">
-                    <Link href={`/dashboard/receivables?invoice=${row.id}`} className="font-semibold text-purple hover:underline">
+                    <Link href={`/dashboard/invoices?invoice=${row.id}`} className="font-semibold text-purple hover:underline">
                       {row.number}
                     </Link>{" "}
                     · {row.client} · due {row.due}

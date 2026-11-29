@@ -116,7 +116,7 @@ function InvoiceForm({ invoice, draft, onDone }) {
     <>
       <div className="border-b border-secondary pb-4 w-full flex flex-col gap-1">
         <DialogTitle className="font-montserrat font-bold text-[20px] text-foreground leading-none">
-          {editing ? `Edit ${invoice.number}` : "Add Receivable"}
+          {editing ? `Edit ${invoice.number}` : "Add Invoice"}
         </DialogTitle>
         {!editing && (
           <p className="font-montserrat text-[12px] text-muted-foreground">The invoice number is assigned when it is saved.</p>
@@ -245,7 +245,7 @@ function InvoiceForm({ invoice, draft, onDone }) {
           </Button>
           <Button type="submit" disabled={creating || updating} className="gap-2 px-4">
             {editing ? <Edit className="size-4" /> : <Plus className="size-4" />}
-            {editing ? "Save Changes" : "Add Receivable"}
+            {editing ? "Save Changes" : "Add Invoice"}
           </Button>
         </div>
       </form>
