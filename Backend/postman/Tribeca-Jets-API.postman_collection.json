@@ -43291,7 +43291,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"company\": {\n      \"companyName\": \"Tribeca Jets\",\n      \"companyTimeZone\": \"America/New_York\",\n      \"companyEmail\": \"operations@tribecajets.com\",\n      \"website\": \"https://tribecajets.com\",\n      \"phone\": \"+1 (212) 555-0100\",\n      \"address\": \"One World Trade Center, Suite 8500, New York, NY 10007\",\n      \"clientServicesLabel\": \"Private Client Desk\",\n      \"logoUrl\": null,\n      \"logoOnDarkUrl\": null,\n      \"showContactBlock\": true,\n      \"logoOnDocuments\": true,\n      \"showBrokerContact\": true,\n      \"wireBankName\": null,\n      \"wireBeneficiaryName\": null,\n      \"wireRoutingNumber\": null,\n      \"wireAccountNumber\": null,\n      \"wireSwiftBic\": null,\n      \"wireInstructions\": null\n    },\n    \"defaults\": {\n      \"defaultMarkupPercent\": 15,\n      \"quoteValidityHours\": 24,\n      \"defaultFetPercent\": 7.5,\n      \"applyFetByDefault\": true,\n      \"followUpIntervalDays\": 3,\n      \"defaultLeadStage\": \"NEW\",\n      \"defaultQuoteTerms\": \"Standard charter terms apply. Catering and de-icing billed at cost. 100% cancellation within 48h of departure.\"\n    },\n    \"security\": {\n      \"idleLogoutEnabled\": true,\n      \"idleTimeoutMinutes\": 10,\n      \"idleWarningMinutes\": 1,\n      \"showIdleWarning\": true,\n      \"requireAdminTwoFactor\": false\n    },\n    \"rateLimits\": {\n      \"failedSignInLimit\": 5,\n      \"failedSignInWindowMinutes\": 15,\n      \"signInLockoutMinutes\": 15,\n      \"failedSignInScope\": \"ACCOUNT_AND_IP\",\n      \"codeSendLimit\": 3,\n      \"codeSendWindowMinutes\": 15,\n      \"codeAttemptLimit\": 5\n    },\n    \"notifications\": {\n      \"emailNotifications\": true,\n      \"inAppNotifications\": true,\n      \"flightAlertsToBrokers\": true,\n      \"followUpReminders\": true,\n      \"paymentReminders\": true,\n      \"quoteExpiryReminders\": true,\n      \"quoteExpiryWarningHours\": 4,\n      \"paymentReminderDays\": 1,\n      \"followUpReminderMinutes\": 0\n    },\n    \"updatedAt\": \"2026-11-27T08:32:12.303Z\"\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"company\": {\n      \"companyName\": \"Tribeca Jets\",\n      \"companyTimeZone\": \"America/New_York\",\n      \"companyEmail\": \"fly@tribecajets.com\",\n      \"website\": null,\n      \"phone\": null,\n      \"address\": \"test address\",\n      \"clientServicesLabel\": \"test label\",\n      \"logoUrl\": null,\n      \"logoOnDarkUrl\": null,\n      \"showContactBlock\": false,\n      \"logoOnDocuments\": true,\n      \"showBrokerContact\": true,\n      \"wireBankName\": null,\n      \"wireBeneficiaryName\": null,\n      \"wireRoutingNumber\": null,\n      \"wireAccountNumber\": null,\n      \"wireSwiftBic\": null,\n      \"wireInstructions\": null\n    },\n    \"defaults\": {\n      \"defaultMarkupPercent\": 15,\n      \"quoteValidityHours\": 24,\n      \"defaultFetPercent\": 7.5,\n      \"applyFetByDefault\": true,\n      \"followUpIntervalDays\": 3,\n      \"defaultLeadStage\": \"NEW\",\n      \"defaultQuoteTerms\": null\n    },\n    \"security\": {\n      \"idleLogoutEnabled\": false,\n      \"idleTimeoutMinutes\": 10,\n      \"idleWarningMinutes\": 1,\n      \"showIdleWarning\": true,\n      \"requireAdminTwoFactor\": false\n    },\n    \"rateLimits\": {\n      \"failedSignInLimit\": 5,\n      \"failedSignInWindowMinutes\": 15,\n      \"signInLockoutMinutes\": 15,\n      \"failedSignInScope\": \"ACCOUNT_AND_IP\",\n      \"codeSendLimit\": 3,\n      \"codeSendWindowMinutes\": 15,\n      \"codeAttemptLimit\": 5\n    },\n    \"notifications\": {\n      \"emailNotifications\": true,\n      \"inAppNotifications\": true,\n      \"flightAlertsToBrokers\": true,\n      \"followUpReminders\": true,\n      \"paymentReminders\": true,\n      \"quoteExpiryReminders\": true,\n      \"quoteExpiryWarningHours\": 4,\n      \"paymentReminderDays\": 1,\n      \"followUpReminderMinutes\": 0\n    },\n    \"updatedAt\": \"2026-10-12T08:40:04.779Z\"\n  }\n}"
             },
             {
               "name": "403 \u00b7 A broker (Settings is locked for the role)",
@@ -43318,7 +43318,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 403,\n  \"message\": \"You do not have permission for Settings \\u00b7 View\",\n  \"path\": \"/api/settings\",\n  \"timestamp\": \"2026-11-27T08:36:15.852Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 403,\n  \"message\": \"You do not have permission for Settings \\u00b7 View\",\n  \"path\": \"/api/settings\",\n  \"timestamp\": \"2026-11-29T08:24:00.772Z\"\n}"
             },
             {
               "name": "401 \u00b7 Signed out",
@@ -43345,7 +43345,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 401,\n  \"message\": \"Unauthorized\",\n  \"path\": \"/api/settings\",\n  \"timestamp\": \"2026-11-27T08:36:15.855Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 401,\n  \"message\": \"Unauthorized\",\n  \"path\": \"/api/settings\",\n  \"timestamp\": \"2026-11-29T08:24:00.772Z\"\n}"
             }
           ]
         },
@@ -43422,7 +43422,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"company\": {\n      \"companyName\": \"Tribeca Jets\",\n      \"companyTimeZone\": \"America/New_York\",\n      \"companyEmail\": \"operations@tribecajets.com\",\n      \"website\": \"https://tribecajets.com\",\n      \"phone\": \"+1 (212) 555-0100\",\n      \"address\": \"One World Trade Center, Suite 8500, New York, NY 10007\",\n      \"clientServicesLabel\": \"Private Client Desk\",\n      \"logoUrl\": null,\n      \"logoOnDarkUrl\": null,\n      \"showContactBlock\": true,\n      \"logoOnDocuments\": true,\n      \"showBrokerContact\": true,\n      \"wireBankName\": null,\n      \"wireBeneficiaryName\": null,\n      \"wireRoutingNumber\": null,\n      \"wireAccountNumber\": null,\n      \"wireSwiftBic\": null,\n      \"wireInstructions\": null\n    },\n    \"defaults\": {\n      \"defaultMarkupPercent\": 15,\n      \"quoteValidityHours\": 48,\n      \"defaultFetPercent\": 7.5,\n      \"applyFetByDefault\": true,\n      \"followUpIntervalDays\": 3,\n      \"defaultLeadStage\": \"NEW\",\n      \"defaultQuoteTerms\": \"Standard charter terms apply. Catering and de-icing billed at cost. 100% cancellation within 48h of departure.\"\n    },\n    \"security\": {\n      \"idleLogoutEnabled\": true,\n      \"idleTimeoutMinutes\": 10,\n      \"idleWarningMinutes\": 1,\n      \"showIdleWarning\": true,\n      \"requireAdminTwoFactor\": false\n    },\n    \"rateLimits\": {\n      \"failedSignInLimit\": 5,\n      \"failedSignInWindowMinutes\": 15,\n      \"signInLockoutMinutes\": 15,\n      \"failedSignInScope\": \"ACCOUNT_AND_IP\",\n      \"codeSendLimit\": 3,\n      \"codeSendWindowMinutes\": 15,\n      \"codeAttemptLimit\": 5\n    },\n    \"notifications\": {\n      \"emailNotifications\": true,\n      \"inAppNotifications\": true,\n      \"flightAlertsToBrokers\": true,\n      \"followUpReminders\": true,\n      \"paymentReminders\": true,\n      \"quoteExpiryReminders\": true,\n      \"quoteExpiryWarningHours\": 4,\n      \"paymentReminderDays\": 1,\n      \"followUpReminderMinutes\": 0\n    },\n    \"updatedAt\": \"2026-11-27T08:36:15.994Z\"\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"company\": {\n      \"companyName\": \"Tribeca Jets\",\n      \"companyTimeZone\": \"America/New_York\",\n      \"companyEmail\": \"fly@tribecajets.com\",\n      \"website\": null,\n      \"phone\": null,\n      \"address\": \"test address\",\n      \"clientServicesLabel\": \"test label\",\n      \"logoUrl\": null,\n      \"logoOnDarkUrl\": null,\n      \"showContactBlock\": false,\n      \"logoOnDocuments\": true,\n      \"showBrokerContact\": true,\n      \"wireBankName\": null,\n      \"wireBeneficiaryName\": null,\n      \"wireRoutingNumber\": null,\n      \"wireAccountNumber\": null,\n      \"wireSwiftBic\": null,\n      \"wireInstructions\": null\n    },\n    \"defaults\": {\n      \"defaultMarkupPercent\": 15,\n      \"quoteValidityHours\": 48,\n      \"defaultFetPercent\": 7.5,\n      \"applyFetByDefault\": true,\n      \"followUpIntervalDays\": 3,\n      \"defaultLeadStage\": \"NEW\",\n      \"defaultQuoteTerms\": null\n    },\n    \"security\": {\n      \"idleLogoutEnabled\": false,\n      \"idleTimeoutMinutes\": 10,\n      \"idleWarningMinutes\": 1,\n      \"showIdleWarning\": true,\n      \"requireAdminTwoFactor\": false\n    },\n    \"rateLimits\": {\n      \"failedSignInLimit\": 5,\n      \"failedSignInWindowMinutes\": 15,\n      \"signInLockoutMinutes\": 15,\n      \"failedSignInScope\": \"ACCOUNT_AND_IP\",\n      \"codeSendLimit\": 3,\n      \"codeSendWindowMinutes\": 15,\n      \"codeAttemptLimit\": 5\n    },\n    \"notifications\": {\n      \"emailNotifications\": true,\n      \"inAppNotifications\": true,\n      \"flightAlertsToBrokers\": true,\n      \"followUpReminders\": true,\n      \"paymentReminders\": true,\n      \"quoteExpiryReminders\": true,\n      \"quoteExpiryWarningHours\": 4,\n      \"paymentReminderDays\": 1,\n      \"followUpReminderMinutes\": 0\n    },\n    \"updatedAt\": \"2026-11-29T08:24:00.821Z\"\n  }\n}"
             },
             {
               "name": "200 \u00b7 A logo set (an image upload URL)",
@@ -43440,7 +43440,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"company\": {\n    \"logoUrl\": \"/api/uploads/6a882def-1c21-4e7b-b116-b32b138b0bcd\"\n  }\n}"
+                  "raw": "{\n  \"company\": {\n    \"logoUrl\": \"/api/uploads/ca652335-e8e6-4da2-a0be-b423581aa5ea\"\n  }\n}"
                 }
               },
               "status": "OK",
@@ -43453,7 +43453,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"company\": {\n      \"companyName\": \"Tribeca Jets\",\n      \"companyTimeZone\": \"Europe/London\",\n      \"companyEmail\": \"operations@tribecajets.com\",\n      \"website\": \"https://tribecajets.com\",\n      \"phone\": \"+1 (212) 555-0100\",\n      \"address\": \"One World Trade Center, Suite 8500, New York, NY 10007\",\n      \"clientServicesLabel\": \"Private Client Desk\",\n      \"logoUrl\": \"/api/uploads/6a882def-1c21-4e7b-b116-b32b138b0bcd\",\n      \"logoOnDarkUrl\": null,\n      \"showContactBlock\": false,\n      \"logoOnDocuments\": true,\n      \"showBrokerContact\": true,\n      \"wireBankName\": null,\n      \"wireBeneficiaryName\": null,\n      \"wireRoutingNumber\": null,\n      \"wireAccountNumber\": null,\n      \"wireSwiftBic\": null,\n      \"wireInstructions\": null\n    },\n    \"defaults\": {\n      \"defaultMarkupPercent\": 15,\n      \"quoteValidityHours\": 48,\n      \"defaultFetPercent\": 7.5,\n      \"applyFetByDefault\": true,\n      \"followUpIntervalDays\": 3,\n      \"defaultLeadStage\": \"NEW\",\n      \"defaultQuoteTerms\": \"Standard charter terms apply. Catering and de-icing billed at cost. 100% cancellation within 48h of departure.\"\n    },\n    \"security\": {\n      \"idleLogoutEnabled\": true,\n      \"idleTimeoutMinutes\": 10,\n      \"idleWarningMinutes\": 1,\n      \"showIdleWarning\": true,\n      \"requireAdminTwoFactor\": false\n    },\n    \"rateLimits\": {\n      \"failedSignInLimit\": 3,\n      \"failedSignInWindowMinutes\": 15,\n      \"signInLockoutMinutes\": 1,\n      \"failedSignInScope\": \"ACCOUNT_AND_IP\",\n      \"codeSendLimit\": 5,\n      \"codeSendWindowMinutes\": 15,\n      \"codeAttemptLimit\": 5\n    },\n    \"notifications\": {\n      \"emailNotifications\": true,\n      \"inAppNotifications\": true,\n      \"flightAlertsToBrokers\": true,\n      \"followUpReminders\": true,\n      \"paymentReminders\": true,\n      \"quoteExpiryReminders\": true,\n      \"quoteExpiryWarningHours\": 4,\n      \"paymentReminderDays\": 1,\n      \"followUpReminderMinutes\": 0\n    },\n    \"updatedAt\": \"2026-11-27T08:36:16.594Z\"\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"company\": {\n      \"companyName\": \"Tribeca Jets\",\n      \"companyTimeZone\": \"Europe/London\",\n      \"companyEmail\": \"fly@tribecajets.com\",\n      \"website\": null,\n      \"phone\": null,\n      \"address\": \"test address\",\n      \"clientServicesLabel\": \"test label\",\n      \"logoUrl\": \"/api/uploads/ca652335-e8e6-4da2-a0be-b423581aa5ea\",\n      \"logoOnDarkUrl\": null,\n      \"showContactBlock\": true,\n      \"logoOnDocuments\": true,\n      \"showBrokerContact\": true,\n      \"wireBankName\": null,\n      \"wireBeneficiaryName\": null,\n      \"wireRoutingNumber\": null,\n      \"wireAccountNumber\": null,\n      \"wireSwiftBic\": null,\n      \"wireInstructions\": null\n    },\n    \"defaults\": {\n      \"defaultMarkupPercent\": 15,\n      \"quoteValidityHours\": 48,\n      \"defaultFetPercent\": 7.5,\n      \"applyFetByDefault\": true,\n      \"followUpIntervalDays\": 3,\n      \"defaultLeadStage\": \"NEW\",\n      \"defaultQuoteTerms\": null\n    },\n    \"security\": {\n      \"idleLogoutEnabled\": false,\n      \"idleTimeoutMinutes\": 10,\n      \"idleWarningMinutes\": 1,\n      \"showIdleWarning\": true,\n      \"requireAdminTwoFactor\": false\n    },\n    \"rateLimits\": {\n      \"failedSignInLimit\": 3,\n      \"failedSignInWindowMinutes\": 15,\n      \"signInLockoutMinutes\": 1,\n      \"failedSignInScope\": \"ACCOUNT_AND_IP\",\n      \"codeSendLimit\": 5,\n      \"codeSendWindowMinutes\": 15,\n      \"codeAttemptLimit\": 5\n    },\n    \"notifications\": {\n      \"emailNotifications\": true,\n      \"inAppNotifications\": true,\n      \"flightAlertsToBrokers\": true,\n      \"followUpReminders\": true,\n      \"paymentReminders\": true,\n      \"quoteExpiryReminders\": true,\n      \"quoteExpiryWarningHours\": 4,\n      \"paymentReminderDays\": 1,\n      \"followUpReminderMinutes\": 0\n    },\n    \"updatedAt\": \"2026-11-29T08:24:01.014Z\"\n  }\n}"
             },
             {
               "name": "200 \u00b7 The company time zone set",
@@ -43484,7 +43484,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"company\": {\n      \"companyName\": \"Tribeca Jets\",\n      \"companyTimeZone\": \"Europe/London\",\n      \"companyEmail\": \"operations@tribecajets.com\",\n      \"website\": \"https://tribecajets.com\",\n      \"phone\": \"+1 (212) 555-0100\",\n      \"address\": \"One World Trade Center, Suite 8500, New York, NY 10007\",\n      \"clientServicesLabel\": \"Private Client Desk\",\n      \"logoUrl\": null,\n      \"logoOnDarkUrl\": null,\n      \"showContactBlock\": true,\n      \"logoOnDocuments\": true,\n      \"showBrokerContact\": true,\n      \"wireBankName\": null,\n      \"wireBeneficiaryName\": null,\n      \"wireRoutingNumber\": null,\n      \"wireAccountNumber\": null,\n      \"wireSwiftBic\": null,\n      \"wireInstructions\": null\n    },\n    \"defaults\": {\n      \"defaultMarkupPercent\": 15,\n      \"quoteValidityHours\": 48,\n      \"defaultFetPercent\": 7.5,\n      \"applyFetByDefault\": true,\n      \"followUpIntervalDays\": 3,\n      \"defaultLeadStage\": \"NEW\",\n      \"defaultQuoteTerms\": \"Standard charter terms apply. Catering and de-icing billed at cost. 100% cancellation within 48h of departure.\"\n    },\n    \"security\": {\n      \"idleLogoutEnabled\": true,\n      \"idleTimeoutMinutes\": 10,\n      \"idleWarningMinutes\": 1,\n      \"showIdleWarning\": true,\n      \"requireAdminTwoFactor\": false\n    },\n    \"rateLimits\": {\n      \"failedSignInLimit\": 5,\n      \"failedSignInWindowMinutes\": 15,\n      \"signInLockoutMinutes\": 15,\n      \"failedSignInScope\": \"ACCOUNT_AND_IP\",\n      \"codeSendLimit\": 3,\n      \"codeSendWindowMinutes\": 15,\n      \"codeAttemptLimit\": 5\n    },\n    \"notifications\": {\n      \"emailNotifications\": true,\n      \"inAppNotifications\": true,\n      \"flightAlertsToBrokers\": true,\n      \"followUpReminders\": true,\n      \"paymentReminders\": true,\n      \"quoteExpiryReminders\": true,\n      \"quoteExpiryWarningHours\": 4,\n      \"paymentReminderDays\": 1,\n      \"followUpReminderMinutes\": 0\n    },\n    \"updatedAt\": \"2026-11-27T08:36:16.055Z\"\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"company\": {\n      \"companyName\": \"Tribeca Jets\",\n      \"companyTimeZone\": \"Europe/London\",\n      \"companyEmail\": \"fly@tribecajets.com\",\n      \"website\": null,\n      \"phone\": null,\n      \"address\": \"test address\",\n      \"clientServicesLabel\": \"test label\",\n      \"logoUrl\": null,\n      \"logoOnDarkUrl\": null,\n      \"showContactBlock\": false,\n      \"logoOnDocuments\": true,\n      \"showBrokerContact\": true,\n      \"wireBankName\": null,\n      \"wireBeneficiaryName\": null,\n      \"wireRoutingNumber\": null,\n      \"wireAccountNumber\": null,\n      \"wireSwiftBic\": null,\n      \"wireInstructions\": null\n    },\n    \"defaults\": {\n      \"defaultMarkupPercent\": 15,\n      \"quoteValidityHours\": 48,\n      \"defaultFetPercent\": 7.5,\n      \"applyFetByDefault\": true,\n      \"followUpIntervalDays\": 3,\n      \"defaultLeadStage\": \"NEW\",\n      \"defaultQuoteTerms\": null\n    },\n    \"security\": {\n      \"idleLogoutEnabled\": false,\n      \"idleTimeoutMinutes\": 10,\n      \"idleWarningMinutes\": 1,\n      \"showIdleWarning\": true,\n      \"requireAdminTwoFactor\": false\n    },\n    \"rateLimits\": {\n      \"failedSignInLimit\": 5,\n      \"failedSignInWindowMinutes\": 15,\n      \"signInLockoutMinutes\": 15,\n      \"failedSignInScope\": \"ACCOUNT_AND_IP\",\n      \"codeSendLimit\": 3,\n      \"codeSendWindowMinutes\": 15,\n      \"codeAttemptLimit\": 5\n    },\n    \"notifications\": {\n      \"emailNotifications\": true,\n      \"inAppNotifications\": true,\n      \"flightAlertsToBrokers\": true,\n      \"followUpReminders\": true,\n      \"paymentReminders\": true,\n      \"quoteExpiryReminders\": true,\n      \"quoteExpiryWarningHours\": 4,\n      \"paymentReminderDays\": 1,\n      \"followUpReminderMinutes\": 0\n    },\n    \"updatedAt\": \"2026-11-29T08:24:00.844Z\"\n  }\n}"
             },
             {
               "name": "400 \u00b7 A fixed offset is not a time zone",
@@ -43515,7 +43515,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"company.companyTimeZone\": \"Use a time zone name, e.g. America/New_York\"\n  },\n  \"path\": \"/api/settings\",\n  \"timestamp\": \"2026-11-27T08:36:16.080Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"company.companyTimeZone\": \"Use a time zone name, e.g. America/New_York\"\n  },\n  \"path\": \"/api/settings\",\n  \"timestamp\": \"2026-11-29T08:24:00.852Z\"\n}"
             },
             {
               "name": "400 \u00b7 Not one of the offered values",
@@ -43546,7 +43546,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"defaults.quoteValidityHours\": \"Quote validity must be one of 12, 24, 48, 72, 168\"\n  },\n  \"path\": \"/api/settings\",\n  \"timestamp\": \"2026-11-27T08:36:16.026Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"defaults.quoteValidityHours\": \"Quote validity must be one of 12, 24, 48, 72, 168\"\n  },\n  \"path\": \"/api/settings\",\n  \"timestamp\": \"2026-11-29T08:24:00.830Z\"\n}"
             },
             {
               "name": "400 \u00b7 An unknown field",
@@ -43577,7 +43577,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"defaults\": \"Unrecognized key: \\\"quoteValidity\\\"\"\n  },\n  \"path\": \"/api/settings\",\n  \"timestamp\": \"2026-11-27T08:36:16.030Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"defaults\": \"Unrecognized key: \\\"quoteValidity\\\"\"\n  },\n  \"path\": \"/api/settings\",\n  \"timestamp\": \"2026-11-29T08:24:00.833Z\"\n}"
             },
             {
               "name": "400 \u00b7 The warning must come before the timeout",
@@ -43608,7 +43608,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"security.idleWarningMinutes\": \"The warning must come before the timeout\"\n  },\n  \"path\": \"/api/settings\",\n  \"timestamp\": \"2026-11-27T08:36:16.035Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"security.idleWarningMinutes\": \"The warning must come before the timeout\"\n  },\n  \"path\": \"/api/settings\",\n  \"timestamp\": \"2026-11-29T08:24:00.835Z\"\n}"
             },
             {
               "name": "400 \u00b7 A document is not a logo",
@@ -43639,7 +43639,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Bad Request Exception\",\n  \"path\": \"/api/settings\",\n  \"timestamp\": \"2026-11-27T08:36:16.481Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Bad Request Exception\",\n  \"path\": \"/api/settings\",\n  \"timestamp\": \"2026-11-29T08:24:00.987Z\"\n}"
             },
             {
               "name": "403 \u00b7 A broker",
@@ -43670,7 +43670,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 403,\n  \"message\": \"You do not have permission for Settings \\u00b7 Edit\",\n  \"path\": \"/api/settings\",\n  \"timestamp\": \"2026-11-27T08:36:16.039Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 403,\n  \"message\": \"You do not have permission for Settings \\u00b7 Edit\",\n  \"path\": \"/api/settings\",\n  \"timestamp\": \"2026-11-29T08:24:00.837Z\"\n}"
             },
             {
               "name": "200 \u00b7 Rate limits \u2014 a limit set to Never (null)",
@@ -43701,7 +43701,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"company\": {\n      \"companyName\": \"Tribeca Jets\",\n      \"companyTimeZone\": \"Europe/London\",\n      \"companyEmail\": \"operations@tribecajets.com\",\n      \"website\": \"https://tribecajets.com\",\n      \"phone\": \"+1 (212) 555-0100\",\n      \"address\": \"One World Trade Center, Suite 8500, New York, NY 10007\",\n      \"clientServicesLabel\": \"Private Client Desk\",\n      \"logoUrl\": null,\n      \"logoOnDarkUrl\": null,\n      \"showContactBlock\": true,\n      \"logoOnDocuments\": true,\n      \"showBrokerContact\": true,\n      \"wireBankName\": null,\n      \"wireBeneficiaryName\": null,\n      \"wireRoutingNumber\": null,\n      \"wireAccountNumber\": null,\n      \"wireSwiftBic\": null,\n      \"wireInstructions\": null\n    },\n    \"defaults\": {\n      \"defaultMarkupPercent\": 15,\n      \"quoteValidityHours\": 48,\n      \"defaultFetPercent\": 7.5,\n      \"applyFetByDefault\": true,\n      \"followUpIntervalDays\": 3,\n      \"defaultLeadStage\": \"NEW\",\n      \"defaultQuoteTerms\": \"Standard charter terms apply. Catering and de-icing billed at cost. 100% cancellation within 48h of departure.\"\n    },\n    \"security\": {\n      \"idleLogoutEnabled\": true,\n      \"idleTimeoutMinutes\": 10,\n      \"idleWarningMinutes\": 1,\n      \"showIdleWarning\": true,\n      \"requireAdminTwoFactor\": false\n    },\n    \"rateLimits\": {\n      \"failedSignInLimit\": null,\n      \"failedSignInWindowMinutes\": 15,\n      \"signInLockoutMinutes\": 15,\n      \"failedSignInScope\": \"ACCOUNT_AND_IP\",\n      \"codeSendLimit\": 5,\n      \"codeSendWindowMinutes\": 15,\n      \"codeAttemptLimit\": 5\n    },\n    \"notifications\": {\n      \"emailNotifications\": true,\n      \"inAppNotifications\": true,\n      \"flightAlertsToBrokers\": true,\n      \"followUpReminders\": true,\n      \"paymentReminders\": true,\n      \"quoteExpiryReminders\": true,\n      \"quoteExpiryWarningHours\": 4,\n      \"paymentReminderDays\": 1,\n      \"followUpReminderMinutes\": 0\n    },\n    \"updatedAt\": \"2026-11-27T08:36:16.092Z\"\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"company\": {\n      \"companyName\": \"Tribeca Jets\",\n      \"companyTimeZone\": \"Europe/London\",\n      \"companyEmail\": \"fly@tribecajets.com\",\n      \"website\": null,\n      \"phone\": null,\n      \"address\": \"test address\",\n      \"clientServicesLabel\": \"test label\",\n      \"logoUrl\": null,\n      \"logoOnDarkUrl\": null,\n      \"showContactBlock\": false,\n      \"logoOnDocuments\": true,\n      \"showBrokerContact\": true,\n      \"wireBankName\": null,\n      \"wireBeneficiaryName\": null,\n      \"wireRoutingNumber\": null,\n      \"wireAccountNumber\": null,\n      \"wireSwiftBic\": null,\n      \"wireInstructions\": null\n    },\n    \"defaults\": {\n      \"defaultMarkupPercent\": 15,\n      \"quoteValidityHours\": 48,\n      \"defaultFetPercent\": 7.5,\n      \"applyFetByDefault\": true,\n      \"followUpIntervalDays\": 3,\n      \"defaultLeadStage\": \"NEW\",\n      \"defaultQuoteTerms\": null\n    },\n    \"security\": {\n      \"idleLogoutEnabled\": false,\n      \"idleTimeoutMinutes\": 10,\n      \"idleWarningMinutes\": 1,\n      \"showIdleWarning\": true,\n      \"requireAdminTwoFactor\": false\n    },\n    \"rateLimits\": {\n      \"failedSignInLimit\": null,\n      \"failedSignInWindowMinutes\": 15,\n      \"signInLockoutMinutes\": 15,\n      \"failedSignInScope\": \"ACCOUNT_AND_IP\",\n      \"codeSendLimit\": 5,\n      \"codeSendWindowMinutes\": 15,\n      \"codeAttemptLimit\": 5\n    },\n    \"notifications\": {\n      \"emailNotifications\": true,\n      \"inAppNotifications\": true,\n      \"flightAlertsToBrokers\": true,\n      \"followUpReminders\": true,\n      \"paymentReminders\": true,\n      \"quoteExpiryReminders\": true,\n      \"quoteExpiryWarningHours\": 4,\n      \"paymentReminderDays\": 1,\n      \"followUpReminderMinutes\": 0\n    },\n    \"updatedAt\": \"2026-11-29T08:24:00.856Z\"\n  }\n}"
             },
             {
               "name": "400 \u00b7 A rate limit that is not offered",
@@ -43732,7 +43732,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"rateLimits.failedSignInLimit\": \"Failed sign-ins allowed must be one of 3, 5, 10, 20, or null for Never\"\n  },\n  \"path\": \"/api/settings\",\n  \"timestamp\": \"2026-11-27T08:36:16.114Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 400,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"rateLimits.failedSignInLimit\": \"Failed sign-ins allowed must be one of 3, 5, 10, 20, or null for Never\"\n  },\n  \"path\": \"/api/settings\",\n  \"timestamp\": \"2026-11-29T08:24:00.862Z\"\n}"
             },
             {
               "name": "401 \u00b7 Then, with 3 failed sign-ins allowed, the second wrong password warns",
@@ -43751,7 +43751,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"locked-3028db46@example.com\",\n  \"password\": \"not-the-password\"\n}"
+                  "raw": "{\n  \"email\": \"locked-0b6459ed@example.com\",\n  \"password\": \"not-the-password\"\n}"
                 }
               },
               "status": "Unauthorized",
@@ -43764,7 +43764,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 401,\n  \"message\": \"Invalid email or password. 1 more failed attempt will pause sign-in for 1 minute.\",\n  \"path\": \"/api/auth/login\",\n  \"timestamp\": \"2026-11-27T08:36:16.282Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 401,\n  \"message\": \"Invalid email or password. 1 more failed attempt will pause sign-in for 1 minute.\",\n  \"path\": \"/api/auth/login\",\n  \"timestamp\": \"2026-11-29T08:24:00.941Z\"\n}"
             },
             {
               "name": "429 \u00b7 \u2026and the third pauses sign-in, saying for how long",
@@ -43783,7 +43783,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"locked-3028db46@example.com\",\n  \"password\": \"not-the-password\"\n}"
+                  "raw": "{\n  \"email\": \"locked-0b6459ed@example.com\",\n  \"password\": \"not-the-password\"\n}"
                 }
               },
               "status": "Too Many Requests",
@@ -43796,7 +43796,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 429,\n  \"message\": \"Too many failed sign-in attempts. Please try again in 1 minute.\",\n  \"path\": \"/api/auth/login\",\n  \"timestamp\": \"2026-11-27T08:36:16.366Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 429,\n  \"message\": \"Too many failed sign-in attempts. Please try again in 1 minute.\",\n  \"path\": \"/api/auth/login\",\n  \"timestamp\": \"2026-11-29T08:24:00.970Z\"\n}"
             },
             {
               "name": "200 \u00b7 Then, with \"require 2FA for administrators\" on, the owner signing in is asked for a code",
@@ -43828,7 +43828,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"requiresTwoFactor\": true,\n    \"email\": \"ad***@example.com\",\n    \"expiresInSeconds\": 600,\n    \"devCode\": {\n      \"code\": \"571741\",\n      \"notice\": \"SMTP is not configured, so no email was sent. This code is included in the response for development only and never appears once SMTP is set.\"\n    }\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"requiresTwoFactor\": true,\n    \"email\": \"ad***@example.com\",\n    \"expiresInSeconds\": 600,\n    \"devCode\": {\n      \"code\": \"786754\",\n      \"notice\": \"SMTP is not configured, so no email was sent. This code is included in the response for development only and never appears once SMTP is set.\"\n    }\n  }\n}"
             }
           ]
         },
@@ -43863,34 +43863,6 @@
           },
           "response": [
             {
-              "name": "200 \u00b7 The branding with the contact block",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": {
-                  "raw": "{{baseUrl}}/settings/branding",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "settings",
-                    "branding"
-                  ]
-                }
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json; charset=utf-8"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"companyName\": \"Tribeca Jets\",\n    \"logoUrl\": null,\n    \"logoOnDarkUrl\": null,\n    \"contact\": {\n      \"email\": \"operations@tribecajets.com\",\n      \"website\": \"https://tribecajets.com\",\n      \"phone\": \"+1 (212) 555-0100\",\n      \"address\": \"One World Trade Center, Suite 8500, New York, NY 10007\",\n      \"clientServicesLabel\": \"Private Client Desk\"\n    },\n    \"documents\": {\n      \"showContactBlock\": true,\n      \"showLogo\": true,\n      \"showBrokerContact\": true\n    }\n  }\n}"
-            },
-            {
               "name": "200 \u00b7 The branding without the contact block",
               "originalRequest": {
                 "method": "GET",
@@ -43917,6 +43889,34 @@
               ],
               "cookie": [],
               "body": "{\n  \"success\": true,\n  \"data\": {\n    \"companyName\": \"Tribeca Jets\",\n    \"logoUrl\": null,\n    \"logoOnDarkUrl\": null,\n    \"contact\": null,\n    \"documents\": {\n      \"showContactBlock\": false,\n      \"showLogo\": true,\n      \"showBrokerContact\": true\n    }\n  }\n}"
+            },
+            {
+              "name": "200 \u00b7 The branding with the contact block",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/settings/branding",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "settings",
+                    "branding"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"companyName\": \"Tribeca Jets\",\n    \"logoUrl\": null,\n    \"logoOnDarkUrl\": null,\n    \"contact\": {\n      \"email\": \"fly@tribecajets.com\",\n      \"website\": null,\n      \"phone\": null,\n      \"address\": \"test address\",\n      \"clientServicesLabel\": \"test label\"\n    },\n    \"documents\": {\n      \"showContactBlock\": true,\n      \"showLogo\": true,\n      \"showBrokerContact\": true\n    }\n  }\n}"
             }
           ]
         },
@@ -43960,7 +43960,7 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/settings/branding/logo?v=6a882def-1c21-4e7b-b116-b32b138b0bcd",
+                  "raw": "{{baseUrl}}/settings/branding/logo?v=ca652335-e8e6-4da2-a0be-b423581aa5ea",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -44010,7 +44010,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 404,\n  \"message\": \"No logo has been set.\",\n  \"path\": \"/api/settings/branding/logo\",\n  \"timestamp\": \"2026-11-27T08:36:16.554Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 404,\n  \"message\": \"No logo has been set.\",\n  \"path\": \"/api/settings/branding/logo\",\n  \"timestamp\": \"2026-11-29T08:24:01.005Z\"\n}"
             }
           ]
         },
@@ -44054,7 +44054,7 @@
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/settings/branding/logo-on-dark?v=6a882def-1c21-4e7b-b116-b32b138b0bcd",
+                  "raw": "{{baseUrl}}/settings/branding/logo-on-dark?v=ca652335-e8e6-4da2-a0be-b423581aa5ea",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -44104,12 +44104,110 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 404,\n  \"message\": \"No logo for dark backgrounds has been set.\",\n  \"path\": \"/api/settings/branding/logo-on-dark\",\n  \"timestamp\": \"2026-11-27T08:36:16.639Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 404,\n  \"message\": \"No logo for dark backgrounds has been set.\",\n  \"path\": \"/api/settings/branding/logo-on-dark\",\n  \"timestamp\": \"2026-11-29T08:24:01.030Z\"\n}"
             }
           ]
         },
         {
-          "name": "06 \u00b7 Desk defaults (broker)",
+          "name": "06 \u00b7 Company logo as PNG (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 or 404', () => pm.expect(pm.response.code).to.be.oneOf([200, 404]));",
+                  "if (pm.response.code === 200) { pm.test('PNG image', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('image/png')); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/settings/branding/logo?format=png",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "settings",
+                "branding",
+                "logo"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "png",
+                  "description": "Optional; exact value png converts to PNG. Default: omitted, serve stored type."
+                }
+              ]
+            },
+            "description": "Public PNG rendering for email clients. Optional `format=png` (case-sensitive); omit it to serve the stored type. 404 when no logo is set or the image cannot be decoded. `v` is an optional upload-id cache key with no default; it never selects another upload. The logo-on-dark route accepts the same parameters."
+          },
+          "response": [
+            {
+              "name": "200 \u00b7 PNG logo",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/settings/branding/logo?format=png",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "settings",
+                    "branding",
+                    "logo"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"_\": \"PNG image body \\u2014 73 bytes.\"\n}"
+            },
+            {
+              "name": "404 \u00b7 No logo set",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/settings/branding/logo?format=png",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "settings",
+                    "branding",
+                    "logo"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 404,\n  \"message\": \"No logo has been set.\",\n  \"path\": \"/api/settings/branding/logo\",\n  \"timestamp\": \"2026-11-29T08:24:01.006Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "07 \u00b7 Desk defaults (broker)",
           "event": [
             {
               "listen": "prerequest",
@@ -44192,7 +44290,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"quoteValidityHours\": 24,\n    \"defaultFetPercent\": 7.5,\n    \"applyFetByDefault\": true,\n    \"defaultQuoteTerms\": \"Standard charter terms apply. Catering and de-icing billed at cost. 100% cancellation within 48h of departure.\",\n    \"defaultLeadStage\": \"NEW\",\n    \"followUpIntervalDays\": 3\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"quoteValidityHours\": 24,\n    \"defaultFetPercent\": 7.5,\n    \"applyFetByDefault\": true,\n    \"defaultQuoteTerms\": null,\n    \"defaultLeadStage\": \"NEW\",\n    \"followUpIntervalDays\": 3\n  }\n}"
             },
             {
               "name": "403 \u00b7 Referral agent",
@@ -44220,7 +44318,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 403,\n  \"message\": \"This is desk data; the referral portal cannot read it.\",\n  \"path\": \"/api/settings/desk-defaults\",\n  \"timestamp\": \"2026-11-27T08:36:15.980Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 403,\n  \"message\": \"This is desk data; the referral portal cannot read it.\",\n  \"path\": \"/api/settings/desk-defaults\",\n  \"timestamp\": \"2026-11-29T08:24:00.813Z\"\n}"
             },
             {
               "name": "401 \u00b7 No session",
@@ -44248,12 +44346,12 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": false,\n  \"statusCode\": 401,\n  \"message\": \"Unauthorized\",\n  \"path\": \"/api/settings/desk-defaults\",\n  \"timestamp\": \"2026-11-27T08:36:15.982Z\"\n}"
+              "body": "{\n  \"success\": false,\n  \"statusCode\": 401,\n  \"message\": \"Unauthorized\",\n  \"path\": \"/api/settings/desk-defaults\",\n  \"timestamp\": \"2026-11-29T08:24:00.813Z\"\n}"
             }
           ]
         },
         {
-          "name": "07 \u00b7 Teardown \u2014 put the settings back",
+          "name": "08 \u00b7 Teardown \u2014 put the settings back",
           "event": [
             {
               "listen": "prerequest",
@@ -44325,7 +44423,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"company\": {\n    \"companyName\": \"Tribeca Jets\",\n    \"companyTimeZone\": \"America/New_York\",\n    \"companyEmail\": \"operations@tribecajets.com\",\n    \"website\": \"https://tribecajets.com\",\n    \"phone\": \"+1 (212) 555-0100\",\n    \"address\": \"One World Trade Center, Suite 8500, New York, NY 10007\",\n    \"clientServicesLabel\": \"Private Client Desk\",\n    \"logoUrl\": null,\n    \"logoOnDarkUrl\": null,\n    \"showContactBlock\": true,\n    \"logoOnDocuments\": true,\n    \"showBrokerContact\": true,\n    \"wireBankName\": null,\n    \"wireBeneficiaryName\": null,\n    \"wireRoutingNumber\": null,\n    \"wireAccountNumber\": null,\n    \"wireSwiftBic\": null,\n    \"wireInstructions\": null\n  },\n  \"defaults\": {\n    \"defaultMarkupPercent\": 15,\n    \"quoteValidityHours\": 24,\n    \"defaultFetPercent\": 7.5,\n    \"applyFetByDefault\": true,\n    \"followUpIntervalDays\": 3,\n    \"defaultLeadStage\": \"NEW\",\n    \"defaultQuoteTerms\": \"Standard charter terms apply. Catering and de-icing billed at cost. 100% cancellation within 48h of departure.\"\n  },\n  \"security\": {\n    \"idleLogoutEnabled\": true,\n    \"idleTimeoutMinutes\": 10,\n    \"idleWarningMinutes\": 1,\n    \"showIdleWarning\": true,\n    \"requireAdminTwoFactor\": false\n  },\n  \"rateLimits\": {\n    \"failedSignInLimit\": 5,\n    \"failedSignInWindowMinutes\": 15,\n    \"signInLockoutMinutes\": 15,\n    \"failedSignInScope\": \"ACCOUNT_AND_IP\",\n    \"codeSendLimit\": 3,\n    \"codeSendWindowMinutes\": 15,\n    \"codeAttemptLimit\": 5\n  },\n  \"notifications\": {\n    \"emailNotifications\": true,\n    \"inAppNotifications\": true,\n    \"flightAlertsToBrokers\": true,\n    \"followUpReminders\": true,\n    \"paymentReminders\": true,\n    \"quoteExpiryReminders\": true,\n    \"quoteExpiryWarningHours\": 4,\n    \"paymentReminderDays\": 1,\n    \"followUpReminderMinutes\": 0\n  }\n}"
+                  "raw": "{\n  \"company\": {\n    \"companyName\": \"Tribeca Jets\",\n    \"companyTimeZone\": \"America/New_York\",\n    \"companyEmail\": \"fly@tribecajets.com\",\n    \"website\": null,\n    \"phone\": null,\n    \"address\": \"test address\",\n    \"clientServicesLabel\": \"test label\",\n    \"logoUrl\": null,\n    \"logoOnDarkUrl\": null,\n    \"showContactBlock\": false,\n    \"logoOnDocuments\": true,\n    \"showBrokerContact\": true,\n    \"wireBankName\": null,\n    \"wireBeneficiaryName\": null,\n    \"wireRoutingNumber\": null,\n    \"wireAccountNumber\": null,\n    \"wireSwiftBic\": null,\n    \"wireInstructions\": null\n  },\n  \"defaults\": {\n    \"defaultMarkupPercent\": 15,\n    \"quoteValidityHours\": 24,\n    \"defaultFetPercent\": 7.5,\n    \"applyFetByDefault\": true,\n    \"followUpIntervalDays\": 3,\n    \"defaultLeadStage\": \"NEW\",\n    \"defaultQuoteTerms\": null\n  },\n  \"security\": {\n    \"idleLogoutEnabled\": false,\n    \"idleTimeoutMinutes\": 10,\n    \"idleWarningMinutes\": 1,\n    \"showIdleWarning\": true,\n    \"requireAdminTwoFactor\": false\n  },\n  \"rateLimits\": {\n    \"failedSignInLimit\": 5,\n    \"failedSignInWindowMinutes\": 15,\n    \"signInLockoutMinutes\": 15,\n    \"failedSignInScope\": \"ACCOUNT_AND_IP\",\n    \"codeSendLimit\": 3,\n    \"codeSendWindowMinutes\": 15,\n    \"codeAttemptLimit\": 5\n  },\n  \"notifications\": {\n    \"emailNotifications\": true,\n    \"inAppNotifications\": true,\n    \"flightAlertsToBrokers\": true,\n    \"followUpReminders\": true,\n    \"paymentReminders\": true,\n    \"quoteExpiryReminders\": true,\n    \"quoteExpiryWarningHours\": 4,\n    \"paymentReminderDays\": 1,\n    \"followUpReminderMinutes\": 0\n  }\n}"
                 }
               },
               "status": "OK",
@@ -44338,7 +44436,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"company\": {\n      \"companyName\": \"Tribeca Jets\",\n      \"companyTimeZone\": \"America/New_York\",\n      \"companyEmail\": \"operations@tribecajets.com\",\n      \"website\": \"https://tribecajets.com\",\n      \"phone\": \"+1 (212) 555-0100\",\n      \"address\": \"One World Trade Center, Suite 8500, New York, NY 10007\",\n      \"clientServicesLabel\": \"Private Client Desk\",\n      \"logoUrl\": null,\n      \"logoOnDarkUrl\": null,\n      \"showContactBlock\": true,\n      \"logoOnDocuments\": true,\n      \"showBrokerContact\": true,\n      \"wireBankName\": null,\n      \"wireBeneficiaryName\": null,\n      \"wireRoutingNumber\": null,\n      \"wireAccountNumber\": null,\n      \"wireSwiftBic\": null,\n      \"wireInstructions\": null\n    },\n    \"defaults\": {\n      \"defaultMarkupPercent\": 15,\n      \"quoteValidityHours\": 24,\n      \"defaultFetPercent\": 7.5,\n      \"applyFetByDefault\": true,\n      \"followUpIntervalDays\": 3,\n      \"defaultLeadStage\": \"NEW\",\n      \"defaultQuoteTerms\": \"Standard charter terms apply. Catering and de-icing billed at cost. 100% cancellation within 48h of departure.\"\n    },\n    \"security\": {\n      \"idleLogoutEnabled\": true,\n      \"idleTimeoutMinutes\": 10,\n      \"idleWarningMinutes\": 1,\n      \"showIdleWarning\": true,\n      \"requireAdminTwoFactor\": false\n    },\n    \"rateLimits\": {\n      \"failedSignInLimit\": 5,\n      \"failedSignInWindowMinutes\": 15,\n      \"signInLockoutMinutes\": 15,\n      \"failedSignInScope\": \"ACCOUNT_AND_IP\",\n      \"codeSendLimit\": 3,\n      \"codeSendWindowMinutes\": 15,\n      \"codeAttemptLimit\": 5\n    },\n    \"notifications\": {\n      \"emailNotifications\": true,\n      \"inAppNotifications\": true,\n      \"flightAlertsToBrokers\": true,\n      \"followUpReminders\": true,\n      \"paymentReminders\": true,\n      \"quoteExpiryReminders\": true,\n      \"quoteExpiryWarningHours\": 4,\n      \"paymentReminderDays\": 1,\n      \"followUpReminderMinutes\": 0\n    },\n    \"updatedAt\": \"2026-11-27T08:36:16.834Z\"\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"company\": {\n      \"companyName\": \"Tribeca Jets\",\n      \"companyTimeZone\": \"America/New_York\",\n      \"companyEmail\": \"fly@tribecajets.com\",\n      \"website\": null,\n      \"phone\": null,\n      \"address\": \"test address\",\n      \"clientServicesLabel\": \"test label\",\n      \"logoUrl\": null,\n      \"logoOnDarkUrl\": null,\n      \"showContactBlock\": false,\n      \"logoOnDocuments\": true,\n      \"showBrokerContact\": true,\n      \"wireBankName\": null,\n      \"wireBeneficiaryName\": null,\n      \"wireRoutingNumber\": null,\n      \"wireAccountNumber\": null,\n      \"wireSwiftBic\": null,\n      \"wireInstructions\": null\n    },\n    \"defaults\": {\n      \"defaultMarkupPercent\": 15,\n      \"quoteValidityHours\": 24,\n      \"defaultFetPercent\": 7.5,\n      \"applyFetByDefault\": true,\n      \"followUpIntervalDays\": 3,\n      \"defaultLeadStage\": \"NEW\",\n      \"defaultQuoteTerms\": null\n    },\n    \"security\": {\n      \"idleLogoutEnabled\": false,\n      \"idleTimeoutMinutes\": 10,\n      \"idleWarningMinutes\": 1,\n      \"showIdleWarning\": true,\n      \"requireAdminTwoFactor\": false\n    },\n    \"rateLimits\": {\n      \"failedSignInLimit\": 5,\n      \"failedSignInWindowMinutes\": 15,\n      \"signInLockoutMinutes\": 15,\n      \"failedSignInScope\": \"ACCOUNT_AND_IP\",\n      \"codeSendLimit\": 3,\n      \"codeSendWindowMinutes\": 15,\n      \"codeAttemptLimit\": 5\n    },\n    \"notifications\": {\n      \"emailNotifications\": true,\n      \"inAppNotifications\": true,\n      \"flightAlertsToBrokers\": true,\n      \"followUpReminders\": true,\n      \"paymentReminders\": true,\n      \"quoteExpiryReminders\": true,\n      \"quoteExpiryWarningHours\": 4,\n      \"paymentReminderDays\": 1,\n      \"followUpReminderMinutes\": 0\n    },\n    \"updatedAt\": \"2026-11-29T08:24:01.092Z\"\n  }\n}"
             }
           ]
         }

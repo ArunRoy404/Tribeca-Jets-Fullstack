@@ -11,7 +11,7 @@ sends a code.
 
 The settings are the company's real ones, so the folder **restores them
 exactly**: the builder puts back every value it changed, and the Newman run
-saves the whole set in `01` and sends it back in `07 · Teardown`.
+saves the whole set in `01` and sends it back in `08 · Teardown`.
 """
 
 from __future__ import annotations
@@ -110,12 +110,16 @@ def capture() -> dict:
     # The logo: none, then one.
     owner.request('PATCH', '/settings', {'company': {'logoUrl': None}})
     cap['logo_none'] = anonymous.request('GET', '/settings/branding/logo')
+    cap['logo_png_none'] = anonymous.request('GET', '/settings/branding/logo?format=png')
     _, photo = owner.upload('/uploads/image', PHOTO, {'visibility': 'PUBLIC', 'label': 'Company logo'})
     cap['logo_body'] = {'company': {'logoUrl': photo['data']['url']}}
     cap['patch_logo'] = owner.request('PATCH', '/settings', cap['logo_body'])
     _, branding = anonymous.request('GET', '/settings/branding')
     cap['logo_path'] = branding['data']['logoUrl'].removeprefix('/api')
     cap['logo_fetch'] = fetch_bytes(cap['logo_path'])
+    cap['logo_png_fetch'] = fetch_bytes(cap['logo_path'] + '&format=png')
+    assert cap['logo_png_fetch'][0] == 200, cap['logo_png_fetch']
+    assert cap['logo_png_fetch'][2].get('Content-Type', '').startswith('image/png'), cap['logo_png_fetch']
 
     # The logo for dark backgrounds (10 Nov 2026): none, then one — the same
     # probe image, filed for the dark places.
@@ -298,7 +302,24 @@ def build(cap: dict) -> dict:
                 ],
             },
             {
-                'name': '06 · Desk defaults (broker)',
+                'name': '06 · Company logo as PNG (public)',
+                'event': [script('test', [
+                    "pm.test('200 or 404', () => pm.expect(pm.response.code).to.be.oneOf([200, 404]));",
+                    "if (pm.response.code === 200) { pm.test('PNG image', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('image/png')); }",
+                ])],
+                'request': {
+                    'method': 'GET', 'header': [],
+                    'url': url('/settings/branding/logo', [{'key': 'format', 'value': 'png', 'description': 'Optional; exact value png converts to PNG. Default: omitted, serve stored type.'}]),
+                    'description': 'Public PNG rendering for email clients. Optional `format=png` (case-sensitive); omit it to serve the stored type. 404 when no logo is set or the image cannot be decoded. `v` is an optional upload-id cache key with no default; it never selects another upload. The logo-on-dark route accepts the same parameters.',
+                },
+                'response': [
+                    example('200 · PNG logo', 'GET', '/settings/branding/logo?format=png', cap['logo_png_fetch'][0],
+                            {'_': f"PNG image body — {cap['logo_png_fetch'][1]} bytes."}, preview='text'),
+                    example('404 · No logo set', 'GET', '/settings/branding/logo?format=png', *cap['logo_png_none']),
+                ],
+            },
+            {
+                'name': '07 · Desk defaults (broker)',
                 'event': [script('prerequest', sign_in_as('brokerEmail', 'broker')), script('test', [
                     "pm.test('200 OK', () => pm.response.to.have.status(200));",
                     "pm.test('six defaults only', () => pm.expect(Object.keys(pm.response.json().data)).to.have.members(['quoteValidityHours', 'defaultFetPercent', 'applyFetByDefault', 'defaultQuoteTerms', 'defaultLeadStage', 'followUpIntervalDays']));",
@@ -312,7 +333,7 @@ def build(cap: dict) -> dict:
                 ],
             },
             {
-                'name': '07 · Teardown — put the settings back',
+                'name': '08 · Teardown — put the settings back',
                 'event': [
                     script('prerequest', [
                         "// Every value as 01 read it, so the run changes nothing the desk set.",
