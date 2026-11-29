@@ -16,7 +16,6 @@ import CommonInput from "@/components/common/CommonInput";
 import { CommonTimePicker } from "@/components/common/TimePicker";
 import TripPicker from "@/components/trips/TripPicker";
 import DetailTabNav from "@/components/common/DetailTabNav";
-import TribecaLetterhead from "@/components/common/TribecaLetterhead";
 import FileUpload, { ACCEPT } from "@/components/common/FileUpload";
 import ItineraryPreview from "@/components/itineraries/ItineraryPreview";
 import { cn } from "@/lib/utils";
@@ -58,6 +57,19 @@ function aircraftLabel(tripLike) {
   return tripLike?.aircraftDescription || "—";
 }
 
+/** Preview-only document fields shared by create and edit; no second stored identity. */
+function previewDocumentFields(source, form, status) {
+  return {
+    legs: source?.legs ?? [],
+    arrivalTime: form.arrivalTime || null,
+    assignedBroker: source?.assignedBroker ?? null,
+    operatorItineraryUrl: form.operatorItineraryUrl || null,
+    operatorItineraryText: form.operatorItineraryText || "",
+    notes: form.notes || "",
+    status,
+  };
+}
+
 /** The live preview while building against a freshly-picked trip (its full
  * detail, legs and passengers included — the list picker's rows do not carry
  * them). Nothing here is stored; it is only what the saved document would
@@ -67,6 +79,7 @@ function previewFromTripDetail(trip, form) {
   const first = legs[0] ?? null;
   const last = legs.length ? legs[legs.length - 1] : null;
   return {
+    ...previewDocumentFields(trip, form, "Pending"),
     tripReference: trip?.reference !== undefined && trip?.reference !== null ? `TJ-${trip.reference}` : "New Itinerary",
     client: trip?.client ? displayName(trip.client) : "—",
     originCode: first?.originAirport?.icao ?? "—",
@@ -99,6 +112,7 @@ function previewFromTripDetail(trip, form) {
  * response shape), so it needs no second trip fetch. */
 function previewFromItinerary(itinerary, form) {
   return {
+    ...previewDocumentFields(itinerary, form, itinerary?.status?.replaceAll("_", " ") || "Pending"),
     tripReference: itinerary?.tripReference ?? "—",
     client: itinerary?.client ? displayName(itinerary.client) : "—",
     originCode: itinerary?.originAirport?.icao ?? "—",
@@ -422,7 +436,6 @@ function ItineraryForm({ itinerary, onDone }) {
             activeTab !== "preview" && "hidden lg:flex"
           )}
         >
-          <TribecaLetterhead />
           <ItineraryPreview item={previewItem} />
         </div>
       </div>

@@ -20,6 +20,7 @@ export default function DetailSheet({
   resetKey,
   maxWidthClassName = "sm:data-[side=right]:max-w-175",
   bodyClassName,
+  showLetterhead = true,
   children,
 }) {
   const contentRef = useRef(null);
@@ -41,7 +42,7 @@ export default function DetailSheet({
         className={cn("data-[side=right]:w-full p-6 overflow-y-auto", maxWidthClassName)}
       >
         <div className={cn("flex flex-col gap-4 w-full", bodyClassName)}>
-          <TribecaLetterhead />
+          {showLetterhead && <TribecaLetterhead />}
           {children}
         </div>
       </SheetContent>

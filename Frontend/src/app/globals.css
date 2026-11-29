@@ -9,6 +9,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --color-document-accent: var(--document-accent);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-montserrat);
@@ -82,6 +83,7 @@
 }
 
 :root {
+  --document-accent: #8030b5;
   /* Core surfaces */
   --background: #ffffff;
   --foreground: #252832;

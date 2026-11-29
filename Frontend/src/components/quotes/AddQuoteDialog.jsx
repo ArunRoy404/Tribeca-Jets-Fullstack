@@ -43,12 +43,10 @@ import OperatorPicker from "@/components/operators/OperatorPicker";
 import AircraftPicker from "@/components/aircraft/AircraftPicker";
 import DatePicker from "@/components/common/DatePicker";
 import DetailTabNav from "@/components/common/DetailTabNav";
-import TribecaLetterhead from "@/components/common/TribecaLetterhead";
+import QuoteDocumentPreview from "@/components/quotes/QuoteDocumentPreview";
 import FileUpload, { ACCEPT } from "@/components/common/FileUpload";
-import QuoteAircraftPhotoCard from "@/components/quotes/photo/QuoteAircraftPhotoCard";
 import SuggestedPricePicker from "@/components/quotes/pricing/SuggestedPricePicker";
 import QuoteDetailStats from "@/components/quotes/header/QuoteDetailStats";
-import QuoteBreakdownCard from "@/components/quotes/breakdown/QuoteBreakdownCard";
 import FlightDetailsCard from "@/components/quotes/flight/FlightDetailsCard";
 import QuoteProfitabilityCard from "@/components/quotes/profitability/QuoteProfitabilityCard";
 import QuoteVersionsCard from "@/components/quotes/versions/QuoteVersionsCard";
@@ -417,6 +415,8 @@ export default function AddQuoteDialog() {
 
     return {
       id: editing?.id,
+      version: editing?.rawVersion ?? null,
+      status: editing?.status ?? "Draft",
       reference: editing ? editing.reference : "Draft — reference assigned on save",
 
       client: selectedClient ? displayName(selectedClient) : "—",
@@ -967,24 +967,11 @@ export default function AddQuoteDialog() {
               activeTab !== "preview" && "hidden lg:flex",
             )}
           >
-            <TribecaLetterhead />
-
-            <div className="flex flex-col items-center justify-center text-center gap-1 py-1">
-              <h2 className="font-montserrat font-bold text-[20px] tracking-[0.38em] text-foreground uppercase">
-                QUOTE
-              </h2>
-              <p className="font-montserrat font-medium text-[12px] text-muted-foreground">
-                {previewQuote.reference}
-              </p>
-            </div>
-
-            <QuoteAircraftPhotoCard quote={{ exteriorImageUrl: form.exteriorImageUrl || selectedAircraft?.exteriorImageUrl, interiorImageUrl: form.interiorImageUrl || selectedAircraft?.interiorImageUrl }} />
-
-            {/* Same stats row QuoteDetailsView shows for a saved quote — not
-                a second, preview-only copy of the same five tiles. */}
+            <QuoteDocumentPreview quote={previewQuote} aircraft={selectedAircraft} clientEmail={selectedClient?.email} broker={selectedBroker}
+              photos={{ exteriorImageUrl: form.exteriorImageUrl || selectedAircraft?.exteriorImageUrl, interiorImageUrl: form.interiorImageUrl || selectedAircraft?.interiorImageUrl }} />
+            <h3 className="font-montserrat font-semibold text-sm border-t border-border pt-4">Desk details</h3>
             <QuoteDetailStats quote={previewQuote} />
 
-            <QuoteBreakdownCard quote={previewQuote} />
             {editing && <QuoteVersionsCard quote={editing} />}
             <FlightDetailsCard quote={previewQuote} />
             {seesFinancials && <QuoteProfitabilityCard quote={previewQuote} />}

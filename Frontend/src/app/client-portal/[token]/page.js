@@ -2,7 +2,7 @@ import { use } from "react";
 import ClientPortalView from "@/components/client-portal/ClientPortalView";
 
 export const metadata = {
-  title: "Client Dossier · Tribeca Jets",
+  title: "Client Dossier",
 };
 
 export default function ClientPortalPage({ params }) {

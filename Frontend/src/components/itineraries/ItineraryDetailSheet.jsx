@@ -42,6 +42,7 @@ export default function ItineraryDetailSheet({ itineraryId, onClose }) {
       onOpenChange={(open) => !open && onClose?.()}
       resetKey={itineraryId}
       bodyClassName="gap-6"
+      showLetterhead={false}
     >
       {!isPending && row && (
         <>

@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+import { passthroughImageLoader, uploadUrl } from "@/services/uploads.service";
 import BrandLogo from "@/components/common/BrandLogo";
 import { useBranding } from "@/hooks/settings";
 import { cn } from "@/lib/utils";
@@ -16,18 +18,21 @@ import { cn } from "@/lib/utils";
  * "Show company contact block" on, the name, website, email, phone and
  * address — whichever are filled in; with it off, nothing.
  */
-export default function TribecaLetterhead({ className }) {
+export default function TribecaLetterhead({ className, document = false, logoUrl }) {
   const { data: branding } = useBranding();
   const showLogo = branding?.documents?.showLogo !== false;
   // `contact` is null while the company hides its contact block.
-  const contact = branding?.contact;
+  const contact = document ? null : branding?.contact;
   const lines = contact
     ? [branding.companyName, contact.website, contact.email, contact.phone, contact.address].filter(Boolean)
     : [];
 
   return (
-    <div className={cn("flex items-start justify-between border-b border-border pb-4 pr-8 w-full", className)}>
-      {showLogo ? <BrandLogo tone="dark" width={80} height={48} className="h-12 w-auto" /> : <div />}
+    <div className={cn("flex items-start justify-between border-b border-border pb-4 pr-8 w-full", document && "border-purple border-b-2 pr-0", className)}>
+      {document ? (
+        showLogo && (logoUrl || branding?.logoUrl) ? <Image src={uploadUrl(logoUrl || branding?.logoUrl)} alt={branding?.companyName || "Company"} width={160} height={48} loader={passthroughImageLoader} className="h-12 max-w-full object-contain" />
+          : <span className="font-montserrat font-bold text-lg break-words">{branding?.companyName || "—"}</span>
+      ) : showLogo ? <BrandLogo tone="dark" width={80} height={48} className="h-12 w-auto" /> : <div />}
       {lines.length ? (
         <div className="flex flex-col items-end text-right text-[11px] font-montserrat text-muted-foreground">
           {lines.map((line, index) => (
