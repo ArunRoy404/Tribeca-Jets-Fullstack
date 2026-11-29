@@ -1,10 +1,20 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import type { Queue } from 'bullmq';
-import { MAIL_DRIVER, type MailDriver, type MailMessage } from './mail.interface.js';
+import {
+  MAIL_DRIVER,
+  type MailDriver,
+  type MailMessage,
+} from './mail.interface.js';
 import { MAIL_JOB_OPTIONS, MAIL_QUEUE, type MailJob } from './mail.queue.js';
 import { AppConfigService } from '../../config/config.service.js';
-import { renderEmail, renderMessage, type EmailBrand } from './mail.layout.js';
+import {
+  renderEmail,
+  renderMessage,
+  emailDetailsText,
+  emailContactText,
+  type EmailBrand,
+} from './mail.layout.js';
 import { SettingsService } from '../../modules/settings/settings.service.js';
 import { brandingView } from '../../modules/settings/settings.view.js';
 
@@ -32,9 +42,19 @@ export class MailService {
    */
   private async brand(): Promise<EmailBrand> {
     const branding = brandingView(await this.settings.read());
+    // The header shows the on-dark logo first; its size is the one that matters.
+    const logoSize = await this.settings.logoSize(branding.logoOnDarkUrl ? 'logoOnDarkUrl' : 'logoUrl');
     return {
       name: branding.companyName,
-      logoUrl: branding.logoUrl ? `${this.config.webAppUrl}${branding.logoUrl}` : null,
+      logoSize,
+      logoOnDarkUrl: branding.logoOnDarkUrl
+        ? `${this.config.webAppUrl}${branding.logoOnDarkUrl}&format=png`
+        : null,
+      showContactBlock: Boolean(branding.contact),
+      contact: branding.contact,
+      logoUrl: branding.logoUrl
+        ? `${this.config.webAppUrl}${branding.logoUrl}&format=png`
+        : null,
     };
   }
 
@@ -57,7 +77,11 @@ export class MailService {
     body: { text: string; html: string },
   ): Promise<void> {
     try {
-      await this.queue.add('account', { message: { to, subject, ...body } }, MAIL_JOB_OPTIONS);
+      await this.queue.add(
+        'account',
+        { message: { to, subject, ...body } },
+        MAIL_JOB_OPTIONS,
+      );
     } catch (error) {
       this.logger.error(
         `Could not queue "${subject}" to ${to}`,
@@ -74,12 +98,15 @@ export class MailService {
    * waiting on this one and must not be told it is on its way when it is not.
    */
   async enqueue(message: MailMessage, emailMessageId: string): Promise<void> {
+    const brand = await this.brand();
     await this.queue.add(
       'composed',
       {
         message: {
           ...message,
-          html: message.html ?? renderMessage(message.text, message.text.slice(0, 120), await this.brand()),
+          html: renderMessage(message.text, message.text.slice(0, 120), brand),
+          // The company's contact block, set apart from the sender's signature.
+          text: [message.text, ...(emailContactText(brand).length ? ['', ...emailContactText(brand)] : [])].join('\n'),
         },
         emailMessageId,
       },
@@ -111,7 +138,10 @@ export class MailService {
         preheader: `Your sign-in code is ${code}. It expires in ${expiresInMinutes} minutes.`,
         eyebrow: 'Sign-in verification',
         heading: 'Your sign-in code',
-        paragraphs: [`Hi ${firstName},`, `Enter this code to finish signing in to ${brand.name} Command Center.`],
+        paragraphs: [
+          `Hi ${firstName},`,
+          `Enter this code to finish signing in to ${brand.name} Command Center.`,
+        ],
         code: { value: code, caption },
         notice,
       }),
@@ -177,13 +207,23 @@ export class MailService {
     const notice =
       'Didn\u2019t ask to reset your password? You can ignore this email \u2014 your password has not been changed.';
     await this.send(to, `Reset your ${brand.name} password`, {
-      text: lines(brand, [`Hi ${firstName},`, '', `Your password reset code is: ${code}`, caption, '', notice]),
+      text: lines(brand, [
+        `Hi ${firstName},`,
+        '',
+        `Your password reset code is: ${code}`,
+        caption,
+        '',
+        notice,
+      ]),
       html: renderEmail({
         brand,
         preheader: `Your password reset code is ${code}.`,
         eyebrow: 'Password reset',
         heading: 'Reset your password',
-        paragraphs: [`Hi ${firstName},`, 'Enter this code to choose a new password for your account.'],
+        paragraphs: [
+          `Hi ${firstName},`,
+          'Enter this code to choose a new password for your account.',
+        ],
         code: { value: code, caption },
         notice,
       }),
@@ -195,10 +235,14 @@ export class MailService {
    * courtesy: it is how a user finds out their account was taken over if
    * someone else did it.
    */
-  async sendPasswordChangedNotice(to: string, firstName: string): Promise<void> {
+  async sendPasswordChangedNotice(
+    to: string,
+    firstName: string,
+  ): Promise<void> {
     const brand = await this.brand();
     const signIn = `${this.config.webAppUrl}/sign-in`;
-    const notice = 'Didn\u2019t make this change? Contact your administrator immediately.';
+    const notice =
+      'Didn\u2019t make this change? Contact your administrator immediately.';
     await this.send(to, `Your ${brand.name} password was changed`, {
       text: lines(brand, [
         `Hi ${firstName},`,
@@ -237,25 +281,32 @@ export class MailService {
     tripId: string,
   ): Promise<void> {
     const brand = await this.brand();
+    const details = [
+      { label: 'Trip', value: `TJ-${tripReference}` },
+      { label: 'Client', value: clientName },
+      ...(departureDate
+        ? [{ label: 'Departure Date', value: departureDate }]
+        : []),
+    ];
     const tripUrl = `${this.config.webAppUrl}/dashboard/trips/${tripId}`;
     await this.send(to, `New Trip Assigned: TJ-${tripReference}`, {
       text: lines(brand, [
         `Hi ${brokerName},`,
         '',
-        `You have been assigned to trip TJ-${tripReference} for client ${clientName}.`,
-        ...(departureDate ? [`Departure Date: ${departureDate}`] : []),
+        'You have been assigned to manage this trip.',
+        ...emailDetailsText(details),
         '',
         `View Trip: ${tripUrl}`,
       ]),
       html: renderEmail({
         brand,
+        details,
         preheader: `You have been assigned to trip TJ-${tripReference}.`,
         eyebrow: 'Trip Assignment',
         heading: `Trip TJ-${tripReference} Assigned`,
         paragraphs: [
           `Hi ${brokerName},`,
-          `You have been assigned to manage trip <strong>TJ-${tripReference}</strong> for client <strong>${clientName}</strong>.`,
-          ...(departureDate ? [`Scheduled departure: <strong>${departureDate}</strong>.`] : []),
+          'You have been assigned to manage this trip.',
         ],
         button: { label: 'View Trip in Command Center', href: tripUrl },
       }),
@@ -275,24 +326,31 @@ export class MailService {
     tripId: string,
   ): Promise<void> {
     const brand = await this.brand();
+    const details = [
+      { label: 'Trip', value: `TJ-${tripReference}` },
+      { label: 'Client', value: clientName },
+      { label: 'Broker', value: brokerName },
+    ];
     const tripUrl = `${this.config.webAppUrl}/dashboard/trips/${tripId}`;
     await this.send(to, `Trip Approval Required: TJ-${tripReference}`, {
       text: lines(brand, [
         `Hi ${adminName},`,
         '',
-        `Broker ${brokerName} has submitted trip TJ-${tripReference} for client ${clientName}.`,
+        'A trip has been submitted for review.',
+        ...emailDetailsText(details),
         'Admin review and approval is required.',
         '',
         `Review Trip: ${tripUrl}`,
       ]),
       html: renderEmail({
         brand,
+        details,
         preheader: `Trip TJ-${tripReference} submitted by ${brokerName} requires approval.`,
         eyebrow: 'Approval Required',
         heading: `Trip TJ-${tripReference} Pending Approval`,
         paragraphs: [
           `Hi ${adminName},`,
-          `Broker <strong>${brokerName}</strong> has submitted trip <strong>TJ-${tripReference}</strong> for client <strong>${clientName}</strong>.`,
+          'A trip has been submitted for review.',
           'Please review the flight details and approve the trip so operations can proceed.',
         ],
         button: { label: 'Review & Approve Trip', href: tripUrl },
@@ -312,6 +370,10 @@ export class MailService {
     tripId: string,
   ): Promise<void> {
     const brand = await this.brand();
+    const details = [
+      { label: 'Trip', value: `TJ-${tripReference}` },
+      ...(reason ? [{ label: 'Reason', value: reason }] : []),
+    ];
     const tripUrl = `${this.config.webAppUrl}/dashboard/trips/${tripId}`;
     const subject = approved
       ? `Trip TJ-${tripReference} Approved`
@@ -324,12 +386,13 @@ export class MailService {
         approved
           ? `Your trip TJ-${tripReference} has been reviewed and approved by an administrator.`
           : `Your trip TJ-${tripReference} approval was rejected.`,
-        ...(reason ? [`Reason: ${reason}`] : []),
+        ...emailDetailsText(details),
         '',
         `View Trip: ${tripUrl}`,
       ]),
       html: renderEmail({
         brand,
+        details,
         preheader: approved
           ? `Your trip TJ-${tripReference} has been approved.`
           : `Your trip TJ-${tripReference} approval was rejected.`,
@@ -338,9 +401,8 @@ export class MailService {
         paragraphs: [
           `Hi ${brokerName},`,
           approved
-            ? `Your trip <strong>TJ-${tripReference}</strong> has been reviewed and approved by an administrator.`
-            : `Your trip <strong>TJ-${tripReference}</strong> approval was rejected by an administrator.`,
-          ...(reason ? [`Reason: <em>${reason}</em>`] : []),
+            ? 'Your trip has been reviewed and approved by an administrator.'
+            : 'Your trip approval was rejected by an administrator.',
         ],
         button: { label: 'View Trip in Command Center', href: tripUrl },
       }),
@@ -350,5 +412,11 @@ export class MailService {
 
 /** A plain-text body from lines, signed the same way every time. */
 function lines(brand: EmailBrand, body: string[]): string {
-  return [...body, '', `\u2014 ${brand.name} Command Center`].join('\n');
+  return [
+    ...body,
+    '',
+    ...emailContactText(brand),
+    '',
+    `\u2014 ${brand.name} Command Center`,
+  ].join('\n');
 }
