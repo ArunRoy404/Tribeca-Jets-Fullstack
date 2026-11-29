@@ -51,12 +51,12 @@ the 19 questions we sent on 25 November.
 - ✅ A box to write the lead source when it is "Other".
 - ✅ "OA required" (Yes / No / Not set) on each operator.
 
-**4. Trip details**
-- ⏳ Quotes carry interior and exterior photos, and both go on to the itinerary.
-- ⏳ Passenger weight (lb).
-- ⏳ Luggage: number of bags and total weight. Weights and luggage go to the operator, never on the client's documents.
-- ⏳ Turn a trip request into a trip in one click, with everything filled in.
-- ⏳ Passengers from the client's past trips offered with one click.
+**4. Trip details — done**
+- ✅ Quotes carry interior and exterior photos, and both go on to the itinerary.
+- ✅ Passenger weight (lb).
+- ✅ Luggage: number of bags and total weight. Weights and luggage go to the operator, never on the client's documents.
+- ✅ Turn a trip request into a trip in one click, with everything filled in.
+- ✅ Passengers from the client's past trips offered with one click — name, date of birth, weight and passport. The broker is asked to check the passport is still current.
 
 **5. New look for emails and PDFs**
 - ⏳ Every email redesigned: clean, aligned, and easy to read on a phone.

@@ -210,3 +210,37 @@ ran; read-only label audit: **852 examples / 0 mislabelled / 0 missing labels**.
 All **15** new walk probes archived/withdrawn; copied broker permissions and
 update stamps restored exactly. No product changes; 4100 stopped; dev and
 4000 untouched. All screen checks above remain **screen — not walked**.
+
+## B4 — Trip data (29 Nov 2026) · one migration
+
+Migration `20261128120000_feedback_b4` (six nullable columns) applied to this
+Mac's dev database by Claude on 29 Nov, together with the seven earlier
+migrations it was missing; backup at
+`~/Desktop/works/Tribeca-Jets-Handoff/db/tribeca_jets_2026-11-29_before_b4_migrations.dump`.
+API portion verified on the Postman copy (nine write checks, all passed);
+the boxes below are the **screen** checks, not yet walked.
+
+- [ ] **Quote photos.** New Quote: an Exterior and an Interior photo field,
+  each offering the photo library and the chosen aircraft's photos. Both
+  show in the preview, on the saved quote and on its PDF. A quote with no
+  interior photo shows the aircraft's.
+- [ ] **Photos reach the itinerary.** Book that quote, build its itinerary:
+  the preview shows the quote's photos; an itinerary photo you upload
+  replaces them; removing it brings the quote's back.
+- [ ] **Passenger weight.** On a trip, give a passenger 180 lb: the card
+  shows "180 lb". Clear it and save: the line disappears (never "0 lb").
+- [ ] **Luggage.** New Trip: a Luggage card under Passengers. 0 bags and
+  120 lb save; the trip page shows "0 bags · 120 lb". 101 bags is refused.
+  The same two fields sit beside Passengers on a trip request.
+- [ ] **Not on the client's documents.** The client quote PDF, itinerary PDF
+  and client portal show no weight and no luggage.
+- [ ] **Convert to Trip.** On an open trip request (row menu, mobile card,
+  detail): Convert to Trip opens New Trip with client, broker, route, date,
+  passenger count and luggage filled in. Save: the request shows
+  "Converted to TJ-…" and no longer offers Convert. A lost, converted or
+  archived request offers no Convert.
+- [ ] **Saved passengers.** On a client with past trips, New Trip → "Add from
+  past trips": the list shows name, date of birth, the passport's last four
+  and the last trip. Picking one fills the empty first row (the passenger
+  count does not go up) with name, date of birth, weight and the full
+  passport, all editable.

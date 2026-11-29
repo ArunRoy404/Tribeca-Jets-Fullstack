@@ -45,7 +45,7 @@ as wording to reuse when its items ship.*
 | Detect emails that bounce later inside the recipient's mail system | 1 (QA #22) | The app can only see what its own mail server reports; every failure it sees is reported and the record is not marked Sent. Catching later bounces needs the mail provider's bounce service. |
 | Reset the passwords found in the browser | 1 (QA #5) | They belonged to the early prototype's sample accounts, not real logins. The old data is now wiped automatically. |
 | Allow any file type as a document | 1 (QA #6) | Kept to documents and photos only — the vault holds passports and IDs, so program files are refused. |
-| A separate saved-passengers list | 2 (Trips 4) | You still get one-click passengers: they come from the client's past trips, so there is one record per person and nothing to keep in step. |
+| A separate saved-passengers list | 2 (Trips 4) | You still get one-click passengers: they come from the client's past trips, so there is one record per person and nothing to keep in step. Picking one fills in their name, date of birth, weight and passport from their last trip. |
 | Sending FET reports to the accountant automatically | 2 (FET 13) | As you asked — an admin always clicks Send. It is built so a daily automatic report can be switched on later. |
 | Tribeca's font in every inbox | 2 (Bugs 5) | Gmail and Outlook ignore custom fonts; emails use the font where the inbox allows it and a close match elsewhere. |
 

@@ -230,5 +230,10 @@ POSTMAN_BASE=http://localhost:4100/api python3 postman/build_<module>_folder.py 
 npx newman run postman/Tribeca-Jets-API.postman_collection.json -e postman/Local.postman_environment.json \
   --env-var baseUrl=http://localhost:4100/api --folder "<NN · Module>"
 ```
+(If `.env` has no `SETTINGS_ENCRYPTION_KEY`, give the 4100 process its own
+throwaway one — `SETTINGS_ENCRYPTION_KEY=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")`
+on the same command line — or every WhatsApp settings request answers 400 and
+18 assertions fail. The Mac's system `python3` is 3.9: a builder using
+`str | None` hints needs `from __future__ import annotations` at its top.)
 (If `dist/main.js` is missing, tsc skipped emitting — keep the two
 `--incremental false --tsBuildInfoFile null` flags.)

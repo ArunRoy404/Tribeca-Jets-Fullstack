@@ -362,8 +362,12 @@ Tracking (#14), which read the same trip facts a third and fourth time.
 **Passenger weights and luggage are operator data: never on a client
 document, the portal or a client merge field.** Staff forms may store and
 show them; client quote and itinerary previews/PDFs and portal selects must
-exclude them. Saved-passenger suggestions reuse name, date of birth and last
-weight only, never passport numbers; passport reuse awaits the owner's decision.
+exclude them. Saved-passenger suggestions reuse the most recent trip's name,
+date of birth, weight **and passport number** (developer's decision, 29 Nov
+2026): they come only from trips the caller can already read, so reuse shows
+nothing new. The picker list masks the passport to its last four; the full
+number fills the row on pick, stays editable, and the form asks the broker to
+check it is still current.
 
 - **Enum values are the backend's `SCREAMING_SNAKE_CASE`**, on the wire and in the database. The frontend maps them to display labels at the edge; it never invents its own vocabulary (no `"Senior Broker"` on the wire when the enum says `SENIOR_BROKER`).
 - **Every list endpoint is paginated** and returns `{ success, data, meta }` with a full `meta`. There are no unpaginated list endpoints.

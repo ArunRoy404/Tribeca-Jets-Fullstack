@@ -1,6 +1,6 @@
 # Handoff — where the project is, and how to pick it up
 
-**Last updated: 28 November 2026.** Update the "Where we are" section in the
+**Last updated: 29 November 2026.** Update the "Where we are" section in the
 same pass as any session that ships, reviews or commits something. A stale
 handoff is worse than none: the next session trusts it.
 
@@ -14,6 +14,68 @@ for a review, and how the owner likes to work, is in
 ---
 
 ## Part 1 — Where we are
+
+### 29 Nov 2026 — B4 reviewed by Claude; fixes uncommitted; migration next
+
+- **Review done (step 1 of 5).** The B4 code matches the brief: scope and
+  404 order, D15 exclusions, create-omits / edit-clears, the photo fallback
+  order (itinerary override → quote → aircraft) and the six-column migration.
+- **Fixes, uncommitted:**
+  - **Pre-B4 bug:** the client portal's itinerary PDF listed passengers
+    removed from the manifest, passports included (its select had no
+    `deletedAt: null`); it now filters and orders by `sequence`. Pinned.
+  - **B4 bug:** picking a saved passenger appended a row past the stepper's
+    blank rows, so a one-person trip saved with a count of 2. It now fills
+    the first unnamed row; a request prefill makes one blank row per seat.
+  - **Passport reuse — developer's decision, 29 Nov:** saved passengers
+    now carry the most recent trip's passport (they come only from trips
+    the caller can already read). Masked to the last four in the picker
+    list, full number on pick, editable, with a check-it-is-current hint.
+    AGENTS.md and MODULE_FEATURE_STATUS updated.
+  - A bad `?fromRequest=` link now says the request cannot be converted,
+    not "Trip not found".
+- **Checks:** backend lint, tsc, 112 files / 1,246 tests; frontend lint and
+  build (45/45). No browser recheck of the fixes yet; no migration, no
+  Postman run.
+- **Migrated, 29 Nov (step 2):** this Mac's dev database (`tribeca_jets`,
+  data last restored 8 Oct) was **8 migrations behind** — B3 had been applied
+  on the other machine only. Backed up first to
+  `~/Desktop/works/Tribeca-Jets-Handoff/db/tribeca_jets_2026-11-29_before_b4_migrations.dump`,
+  then `db:deploy` applied `20261119120000_time_zones` through
+  `20261128120000_feedback_b4`; the two column drops copy their data into
+  the new WhatsApp tables first. The six B4 columns are present and nullable.
+  **Live read checks on the 4000 API (admin):** trip list/detail, request
+  list and quote list return the new fields (null on existing rows, as
+  expected); trip detail's quote carries both photos; saved passengers 200 /
+  404 unknown client / 400 `sortBy` / 401 no session. Writes (weight,
+  luggage, conversion, saved-passenger reuse) are not exercised on the
+  owner's data; they belong to the Postman run on the copy.
+- **Postman verified, 29 Nov (steps 3–4):** seeded `tribeca_postman` only
+  (the dev database was confirmed untouched), ran the 4100 API with log mail,
+  Redis db 1, multiplier 20 and a throwaway `SETTINGS_ENCRYPTION_KEY`
+  (this Mac's `.env` has none — without it the WhatsApp folders fail).
+  Captured Trip Requests 25, Quotes 50, Trips 39, Clients 31 examples. The
+  Clients builder now gives its probe a short-lived trip so the saved-
+  passengers 200 shows a real passenger with the reused passport (archived
+  after capture), accepts the trip archive's 204, and imports
+  `__future__.annotations` for Python 3.9. Each folder passed standalone
+  twice; the full collection passed twice, **476 requests / 346 assertions /
+  0 failures** — the second pass after waiting out the per-address code
+  limit (an earlier repeat inside 15 minutes got 429 on the reset-code
+  example). Label audit: **0 mislabelled across 858 examples / 343
+  requests**. Nine live write checks on the copy passed: luggage and weight
+  stored (0 bags kept), null clears, 101 bags and 0 lb refused, saved
+  passengers take the newest trip's passport, conversion marks the request
+  CONVERTED with its link in detail and list, a broker converting a request
+  outside reach gets 400. The portal boundary is covered by unit tests, not a
+  live portal call. The 4100 API is stopped.
+- **B4 marked done, 29 Nov:** tracker (R2-T1, R2-T4, R3-04–06), plan,
+  checklist (screen checks), Ari's update and the client reply. Tester
+  replies unchanged (B4 holds no tester issues). Committed and pushed to
+  `origin/roy` at the developer's request. **Next: B5.**
+- **Superseded plan:** capture
+  the four Postman folders on the isolated 4100 setup (the Clients capture
+  now returns `passportNumber`); mark B4 done; then B5.
 
 ### 28 Nov 2026 — B4 built, committed and pushed; review is next
 
@@ -50,8 +112,8 @@ for a review, and how the owner likes to work, is in
   collection twice, audit example labels, and verify the conversion/passenger
   flows against the migrated API. Only after review/checks pass mark B4 done and
   update the tracker, checklist and tester replies. B5 follows B4 review.
-- **Still pending:** the owner's passport-reuse decision (saved suggestions
-  deliberately omit passports); Ari's existing questions and the B8-before-B9
+- **Still pending:** ~~the passport-reuse decision~~ (decided 29 Nov: reuse);
+  Ari's existing questions and the B8-before-B9
   ordering decision. This session did not resolve them.
 
 **B4 commit batches — pushed to `origin/roy`, 28 Nov 2026:**

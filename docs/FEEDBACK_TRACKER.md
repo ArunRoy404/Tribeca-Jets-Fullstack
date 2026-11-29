@@ -193,9 +193,9 @@ this section is the record of what is actually true.
 | R2-N | **Notifications** — in-app bell + email | Feeds FET reminders (−3 days / due / overdue until sent), booking alerts (R2-T5), transfer approvals (R2-T3). Supersedes Round 1 D9 | open — Ari Q15 |
 | R2-F6 | **Trip expenses** | `TripExpense`: Catering / Transportation / Other (text) + amount; internal; in Reports | open — Ari Q6 |
 | R2-F7 | **Receipt vault** (Finance) | `Receipt`: uploaded photo, classified Legitimate / Potential / Non-expense before saving | open — Ari Q7 |
-| R2-T1 | **Convert to Trip** on a trip request | New-trip form pre-filled from the request, linked by `tripRequestId` | open |
+| R2-T1 | **Convert to Trip** on a trip request | New-trip form pre-filled from the request, linked by `tripRequestId` | done (B4, 29 Nov) |
 | R2-T3 | **Trip transfer** | Admin direct (`TRIPS · ASSIGN`); broker request with a note waits for admin approval (`TripTransfer` request + notifications) | open — Ari Q8 |
-| R2-T4 | **Saved passengers** | No new table: the client's past trips' passengers, de-duplicated by name + date of birth, one click to add | open |
+| R2-T4 | **Saved passengers** | No new table: the client's past trips' passengers, de-duplicated by name + date of birth, one click to add; reuses the last passport too (developer's decision, 29 Nov) | done (B4, 29 Nov) |
 
 **New navigation:** Finance › Invoices (renamed), Finance › FET Accounting,
 Finance › Receipts, Settings › Accountant.
@@ -291,6 +291,8 @@ against the code on 25 Nov 2026.
 | R3-04 | **Quote: interior and exterior photos** (`Quote.interiorImageUrl`), each with the photo library and suggestions, both on the quote PDF and preview. Booking a quote carries both photos to the trip's itinerary | — |
 | R3-05 | **Passenger weight (lb)**, optional, per passenger (`TripPassenger.weightLb`) | R2-T4 (offered again when a past passenger is picked) |
 | R3-06 | **Luggage** on the trip — bag count and total weight (lb) — in a section under Passengers; also captured on the trip request and carried over by Convert to Trip | R2-T1 |
+
+**Status:** R3-04, R3-05 and R3-06 done (B4, 29 Nov).
 
 **Major changes:** R3-01 and R3-03 together redesign every email and
 document — design-heavy, one batch of its own. R3-04–R3-06 are small schema

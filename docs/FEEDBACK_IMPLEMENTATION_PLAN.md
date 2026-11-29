@@ -152,7 +152,11 @@ Migration: `leadSourceOther`, `oaRequired`.
   de-duplicated by name + date of birth, offering the last weight (D17).
   No new table.
 
-Migration: the five columns above.
+Migration: the five columns above (six, counting luggage on both tables).
+
+**Done 29 Nov 2026:** built by Codex, reviewed and fixed by Claude, migration
+applied, Postman verified. Saved passengers also reuse the last passport
+(developer's decision, 29 Nov), masked in the picker list.
 
 ## B5 — Email and document design system
 
