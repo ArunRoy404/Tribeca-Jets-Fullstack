@@ -23,6 +23,8 @@ Re-runnable: the probe client it creates is archived at the end, so running it
 twice does not add rows to the working directory.
 """
 
+from __future__ import annotations  # Python 3.9 reads the `str | None` hints
+
 import json
 import re
 import pathlib
@@ -168,9 +170,23 @@ def main() -> None:
     captured += bool(set_body(ex['404 · Not found or out of scope'], *owner.request('GET', f'/clients/{UNKNOWN_ID}')))
 
     # Saved passengers are read-only. Capture every response from this run.
+    # The 200 needs a manifest to show: a short-lived trip for the probe, with
+    # one named passenger, archived again as soon as the page is captured.
     passenger_path = f'/clients/{probe_id}/passengers'
+    airports = owner.request('GET', '/airports?limit=2')[1]['data']
+    trip_status, trip = owner.request('POST', '/trips', {
+        'clientId': probe_id,
+        'legs': [{'originAirportId': airports[0]['id'], 'destinationAirportId': airports[1]['id'], 'departureDate': '2027-03-14'}],
+        'passengers': [{'fullName': 'Jonathan Reed', 'dateOfBirth': '1978-03-14', 'passportNumber': 'X1234567', 'weightLb': 180}],
+    })
+    if trip_status != 201:
+        raise SystemExit(f'saved-passenger trip was not created ({trip_status}): {trip}')
+    saved_page = owner.request('GET', passenger_path)
+    archived_status, _ = owner.request('DELETE', f"/trips/{trip['data']['id']}")
+    if archived_status not in (200, 204):
+        raise SystemExit(f'saved-passenger trip was not archived ({archived_status})')
     passenger_examples = [
-        example('200 · Saved passengers', 'GET', passenger_path, *owner.request('GET', passenger_path)),
+        example('200 · Saved passengers', 'GET', passenger_path, *saved_page),
         example('401 · Not signed in', 'GET', passenger_path, *anon.request('GET', passenger_path)),
         example('403 · Referral agent is not staff', 'GET', passenger_path, *partner.request('GET', passenger_path)),
         example('404 · Client missing or outside scope', 'GET', f'/clients/{UNKNOWN_ID}/passengers',
@@ -188,7 +204,7 @@ def main() -> None:
                 {'key': 'limit', 'value': '10', 'description': 'Rows per page, integer 1-100; default 10.'},
                 {'key': 'search', 'value': '', 'disabled': True, 'description': 'Optional trimmed full-name search, 1-200 characters; omitted by default.'},
             ]),
-            'description': 'Open staff read, scoped first by the client and then the trips. Live trips and passengers only. De-duplicated by trimmed case-insensitive full name plus DOB; most recent trip values win (departure day, then booking date, deterministic ties). Returns name, DOB, last weight in lb and lastTripReference, never passportNumber. Fixed newest-trip order; sortBy/sortOrder are not accepted. A new probe may have an empty page.',
+            'description': 'Open staff read, scoped first by the client and then the trips. Live trips and passengers only. De-duplicated by trimmed case-insensitive full name plus DOB; most recent trip values win (departure day, then booking date, deterministic ties). Returns name, DOB, last weight in lb, passportNumber and lastTripReference, all from the most recent trip (passport reuse decided by the developer, 29 Nov 2026). Fixed newest-trip order; sortBy/sortOrder are not accepted. Run on a new probe client the page is empty; the 200 example shows one passenger from a trip the capture created and archived.',
         },
         'response': passenger_examples,
     }
