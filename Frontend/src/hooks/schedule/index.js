@@ -7,3 +7,4 @@ export { useScheduleParams } from "./useScheduleParams";
 export { useScheduleEvents } from "./useScheduleEvents";
 export { useScheduleStats } from "./useScheduleStats";
 export { useScheduleCalendar } from "./useScheduleCalendar";
+export { useScheduleDueDates } from "./useScheduleDueDates";

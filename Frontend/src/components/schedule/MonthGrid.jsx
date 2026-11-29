@@ -2,7 +2,8 @@
 
 import { cn } from "@/lib/utils";
 import { useScheduleStore } from "@/store/useScheduleStore";
-import { useScheduleEvents, useScheduleParams } from "@/hooks/schedule";
+import { useScheduleDueDates, useScheduleEvents, useScheduleParams } from "@/hooks/schedule";
+import DueDateChips from "@/components/schedule/DueDateChips";
 import { getMonthGrid, isSameDay, formatShortDay, dayLabel, toISODate } from "@/lib/date";
 import FlightEventCard from "@/components/common/FlightEventCard";
 
@@ -15,7 +16,8 @@ const WEEKDAY_INITIALS = ["S", "M", "T", "W", "T", "F", "S"];
 const MAX_VISIBLE_EVENTS = 1;
 
 export default function MonthGrid() {
-  const { currentDate, goToDate } = useScheduleParams();
+  const { currentDate, goToDate, showDate } = useScheduleParams();
+  const { dueFor } = useScheduleDueDates();
   const { eventsFor: getEventsForDate } = useScheduleEvents();
   const selectEvent = useScheduleStore((s) => s.selectEvent);
   const openDaySchedule = useScheduleStore((s) => s.openDaySchedule);
@@ -39,6 +41,7 @@ export default function MonthGrid() {
               {week.map((day) => {
                 const inMonth = day.getMonth() === currentMonth;
                 const eventCount = getEventsForDate(day).length;
+                const hasDue = inMonth && dueFor(day).length > 0;
                 const isSelected = isSameDay(day, currentDate);
                 return (
                   <button
@@ -61,6 +64,14 @@ export default function MonthGrid() {
                         )}
                       />
                     )}
+                    {hasDue && (
+                      <span
+                        className={cn(
+                          "absolute top-1 right-1 size-1 rounded-full",
+                          isSelected ? "bg-primary-foreground" : "bg-success"
+                        )}
+                      />
+                    )}
                   </button>
                 );
               })}
@@ -69,6 +80,8 @@ export default function MonthGrid() {
         </div>
 
         <p className="font-montserrat font-bold text-[12px] text-foreground pt-1">{formatShortDay(currentDate)}</p>
+
+        <DueDateChips items={dueFor(currentDate)} />
 
         <div className="flex flex-col gap-2">
           {selectedDayEvents.map((event) => (
@@ -118,7 +131,10 @@ export default function MonthGrid() {
                   )}
                 >
                   <div className="flex items-center justify-between w-full shrink-0">
-                    <p className="font-montserrat font-bold text-[16px] text-foreground shrink-0">{day.getDate()}</p>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <p className="font-montserrat font-bold text-[16px] text-foreground shrink-0">{day.getDate()}</p>
+                      <DueDateChips items={dueFor(day)} compact onOpenDay={() => showDate("day", day)} />
+                    </div>
                     {events.length > 1 && (
                       <span className="font-montserrat text-[10px] text-purple font-medium group-hover:underline">
                         {events.length} flights

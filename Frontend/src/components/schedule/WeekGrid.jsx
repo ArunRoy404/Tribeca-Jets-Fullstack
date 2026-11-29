@@ -2,7 +2,8 @@
 
 import { cn } from "@/lib/utils";
 import { useScheduleStore } from "@/store/useScheduleStore";
-import { useScheduleEvents, useScheduleParams } from "@/hooks/schedule";
+import { useScheduleDueDates, useScheduleEvents, useScheduleParams } from "@/hooks/schedule";
+import DueDateChips from "@/components/schedule/DueDateChips";
 import { addDays, startOfWeek, dayLabel, formatShortDay, isSameDay } from "@/lib/date";
 import { formatTime } from "@/lib/time";
 import FlightEventCard from "@/components/common/FlightEventCard";
@@ -13,6 +14,8 @@ const HOUR_ROWS = Array.from({ length: 11 }, (_, index) => {
   return { hour, label: formatTime(`${hour}:00`) };
 });
 const ROW_HEIGHT = 72;
+/** One all-day chip's height in the desktop strip, so the hour rail stays aligned. */
+const DUE_CHIP_HEIGHT = 40;
 
 /**
  * Where a card sits on the rail. A departure outside 07:00–17:00 clamps to the
@@ -36,6 +39,9 @@ export default function WeekGrid() {
   const weekStart = startOfWeek(currentDate);
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const selectedDayEvents = getEventsForDate(currentDate);
+  const { dueFor } = useScheduleDueDates();
+  const mostDue = Math.max(0, ...weekDays.map((day) => dueFor(day).length));
+  const dueStripHeight = mostDue ? mostDue * DUE_CHIP_HEIGHT + 8 : 0;
 
   return (
     <>
@@ -44,6 +50,7 @@ export default function WeekGrid() {
           {weekDays.map((day) => {
             const isSelected = isSameDay(day, currentDate);
             const dayEvents = getEventsForDate(day);
+            const hasDue = dueFor(day).length > 0;
             return (
               <button
                 key={day.toISOString()}
@@ -64,12 +71,22 @@ export default function WeekGrid() {
                     )}
                   />
                 )}
+                {hasDue && (
+                  <span
+                    className={cn(
+                      "absolute top-1 left-1 size-1.5 rounded-full",
+                      isSelected ? "bg-primary-foreground" : "bg-success"
+                    )}
+                  />
+                )}
               </button>
             );
           })}
         </div>
 
         <p className="font-montserrat font-bold text-[12px] text-foreground">{formatShortDay(currentDate)}</p>
+
+        <DueDateChips items={dueFor(currentDate)} />
 
         <div className="flex flex-col gap-2">
           {selectedDayEvents.map((event) => (
@@ -86,6 +103,7 @@ export default function WeekGrid() {
       <div className="hidden lg:flex items-start w-full overflow-x-auto p-4">
       <div className="flex flex-col shrink-0 w-[52px]">
         <div className="h-[42px] shrink-0" />
+        {dueStripHeight > 0 && <div className="shrink-0" style={{ height: dueStripHeight }} />}
         {HOUR_ROWS.map((row) => (
           <div key={row.label} className="flex items-center justify-end pr-2" style={{ height: ROW_HEIGHT }}>
             <p className="font-montserrat font-normal text-[12px] text-muted-foreground whitespace-nowrap">{row.label}</p>
@@ -109,6 +127,12 @@ export default function WeekGrid() {
                 <p className="font-montserrat font-bold text-[12px] text-foreground">{dayLabel(day)}</p>
                 <p className="font-montserrat text-[12px] text-muted-foreground">{formatShortDay(day)}</p>
               </div>
+
+              {dueStripHeight > 0 && (
+                <div className="p-1 border-b border-secondary bg-white" style={{ height: dueStripHeight }}>
+                  <DueDateChips items={dueFor(day)} />
+                </div>
+              )}
 
               <div
                 className={cn("relative", isWeekend && "bg-secondary/40")}

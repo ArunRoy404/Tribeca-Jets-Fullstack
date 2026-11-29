@@ -1,4 +1,5 @@
 import { addDays, getMonthGrid, startOfWeek, toISODate } from "@/lib/date";
+import { formatMoneyExact } from "@/lib/money";
 import { displayName } from "@/lib/client";
 import { personName } from "@/lib/lead";
 import { formatTripReference, formatTripStatus, formatTripType } from "@/lib/trip";
@@ -97,4 +98,32 @@ export function toScheduleStats(stats) {
     { label: "Next 7 Days", value: value(stats?.nextSevenDays), tone: "info" },
     { label: "Completed Today", value: value(stats?.completedToday), tone: "success" },
   ];
+}
+
+/** The two kinds of due date the calendar shows, and how each reads. */
+export const DUE_KINDS = {
+  CLIENT_PAYMENT_DUE: { label: "Client payment due", tone: "client", hrefFor: (id) => `/dashboard/invoices?invoice=${id}` },
+  PAY_OPERATOR: { label: "Pay operator", tone: "operator", hrefFor: (id) => `/dashboard/operator-payments?bill=${id}` },
+};
+
+/**
+ * One due date from `GET /schedule/due-dates`, for the calendar. The date is
+ * a calendar day (`@db.Date`), so it is read as the UTC day it names, never
+ * shifted into the browser's zone. Unknown kinds are dropped, never guessed.
+ */
+export function toDueDate(row) {
+  const kind = DUE_KINDS[row?.kind];
+  if (!kind || !row?.id) return null;
+  return {
+    id: row.id,
+    kind: row.kind,
+    label: kind.label,
+    tone: kind.tone,
+    date: typeof row.date === "string" ? row.date.slice(0, 10) : null,
+    number: row.number ?? DASH,
+    name: row.name ?? DASH,
+    tripReference: row.tripReference ?? null,
+    balance: row.balance == null ? DASH : formatMoneyExact(row.balance),
+    href: kind.hrefFor(row.id),
+  };
 }

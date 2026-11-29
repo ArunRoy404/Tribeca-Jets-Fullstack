@@ -190,6 +190,8 @@ export const queryKeys = {
     list: (params) => ["trips", "schedule", "list", params ?? {}],
     stats: (params) => ["trips", "schedule", "stats", params ?? {}],
     calendar: (params) => ["trips", "schedule", "calendar", params ?? {}],
+    /** Invoice and operator bill due dates; payments invalidate `trips.all`, so these refresh with them. */
+    dueDates: (params) => ["trips", "schedule", "due-dates", params ?? {}],
   },
 
   /**

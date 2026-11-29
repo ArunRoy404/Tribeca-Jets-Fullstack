@@ -30,6 +30,8 @@ const SCHEMA = {
   assignedBrokerId: idField(),
   operatorId: idField(),
   aircraftId: idField(),
+  /** "off" hides invoice and bill due dates; shown is the default and stays out of the URL. */
+  due: { default: "", parse: enumParam(["off"]), local: true },
 };
 
 const FILTER_KEYS = ["search", "status", "type", "assignedBrokerId", "operatorId", "aircraftId"];
@@ -71,6 +73,8 @@ export function useScheduleParams() {
     setAssignedBrokerId: (assignedBrokerId) => setValues({ assignedBrokerId }),
     setOperatorId: (operatorId) => setValues({ operatorId }),
     setAircraftId: (aircraftId) => setValues({ aircraftId }),
+    showDueDates: values.due !== "off",
+    setShowDueDates: (show) => setValues({ due: show ? "" : "off" }),
     goToDate,
     /** Switch view and day in one URL write — from the year overview's cells. */
     showDate: (view, date) => setValues({ view, date: dateValue(date) }),

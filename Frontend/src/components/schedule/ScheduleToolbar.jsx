@@ -3,10 +3,10 @@
 import FilterDropdown from "@/components/table/common/FilterDropdown";
 import SearchInput from "@/components/table/common/SearchInput";
 import { Button } from "@/components/ui/button";
-import { RotateCcw } from "lucide-react";
+import { CalendarClock, RotateCcw } from "lucide-react";
 import { useDebouncedParam } from "@/hooks/common/useTableQueryParams";
 import { useEnumFilter } from "@/hooks/common/useEnumFilter";
-import { useScheduleParams } from "@/hooks/schedule";
+import { useScheduleDueDates, useScheduleParams } from "@/hooks/schedule";
 import BrokerPicker from "@/components/users/BrokerPicker";
 import OperatorPicker from "@/components/operators/OperatorPicker";
 import AircraftPicker from "@/components/aircraft/AircraftPicker";
@@ -22,6 +22,7 @@ import { TRIP_STATUSES, TRIP_TYPES, formatTripStatus, formatTripType } from "@/l
 export default function ScheduleToolbar() {
   const params = useScheduleParams();
   const [draft, setDraft] = useDebouncedParam(params.search, params.setSearch);
+  const { mayView: mayViewDueDates } = useScheduleDueDates();
 
   const status = useEnumFilter(TRIP_STATUSES, formatTripStatus, "All Status");
   const type = useEnumFilter(TRIP_TYPES, formatTripType, "All Trip Types");
@@ -73,12 +74,27 @@ export default function ScheduleToolbar() {
           onChange={(label) => params.setType(type.valueByLabel[label] ?? "")}
         />
       </div>
-      {params.hasFilters && (
-        <Button variant="outline" size="sm" onClick={params.clearFilters} className="px-3 sm:px-4 gap-2 ml-auto">
-          <RotateCcw className="size-3.5" />
-          Clear Filters
-        </Button>
-      )}
+      <div className="flex flex-wrap items-center gap-2 ml-auto">
+        {/* Invoice and operator bill due dates, for someone who may see either. */}
+        {mayViewDueDates && params.view !== "year" && (
+          <Button
+            variant="outline"
+            size="sm"
+            aria-pressed={params.showDueDates}
+            onClick={() => params.setShowDueDates(!params.showDueDates)}
+            className="px-3 sm:px-4 gap-2"
+          >
+            <CalendarClock className="size-3.5" />
+            {params.showDueDates ? "Hide Due Dates" : "Show Due Dates"}
+          </Button>
+        )}
+        {params.hasFilters && (
+          <Button variant="outline" size="sm" onClick={params.clearFilters} className="px-3 sm:px-4 gap-2">
+            <RotateCcw className="size-3.5" />
+            Clear Filters
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

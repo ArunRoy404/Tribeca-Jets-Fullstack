@@ -14,4 +14,7 @@ export const scheduleService = {
 
   /** GET /schedule/calendar — a year of legs counted per month and per day. */
   calendar: (params) => request({ url: "/schedule/calendar", method: "GET", params }),
+
+  /** GET /schedule/due-dates — invoice and operator bill due dates in [from, to] (at most 92 days). */
+  dueDates: (params) => requestWithMeta({ url: "/schedule/due-dates", method: "GET", params }),
 };
