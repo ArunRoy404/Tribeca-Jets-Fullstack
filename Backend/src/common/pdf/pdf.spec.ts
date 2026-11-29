@@ -52,7 +52,7 @@ describe('common/pdf', () => {
     );
   });
 
-  it('renders a valid Quote PDF with built-in vector logo and full branding', async () => {
+  it('renders a valid Quote PDF with the configured wordmark and full branding', async () => {
     const pdf = await renderQuotePdf(
       {
         reference: 1042,

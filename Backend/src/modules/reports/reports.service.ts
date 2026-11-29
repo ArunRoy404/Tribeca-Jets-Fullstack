@@ -1,3 +1,4 @@
+import { companySlug } from '../../common/files/filename.js';
 import { Injectable } from '@nestjs/common';
 import { paginate, type AuthenticatedUser } from '../../common/types/api.types.js';
 import { toPrismaPagination } from '../../common/dto/pagination.dto.js';
@@ -178,7 +179,7 @@ export class ReportsService {
       return {
         body,
         contentType: PDF_CONTENT_TYPE,
-        filename: `tribeca-operations-${span}.pdf`,
+        filename: `${companySlug(branding.companyName)}-operations-${span}.pdf`,
       };
     }
     const body = await toFile(query.format, OPERATION_COLUMNS, trips, 'Operations');
@@ -186,7 +187,7 @@ export class ReportsService {
     return {
       body,
       contentType: EXPORT_CONTENT_TYPES[query.format],
-      filename: `tribeca-operations-${span}.${EXPORT_EXTENSIONS[query.format]}`,
+      filename: `${companySlug((await this.settings.read()).companyName)}-operations-${span}.${EXPORT_EXTENSIONS[query.format]}`,
     };
   }
 }
