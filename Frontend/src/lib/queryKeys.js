@@ -211,6 +211,13 @@ export const queryKeys = {
     detail: (id) => ["tasks", "detail", id],
   },
 
+  /** Your own bell (Feedback B7): the list and the unread count. */
+  notifications: {
+    all: ["notifications"],
+    list: (params) => ["notifications", "list", params ?? {}],
+    unreadCount: ["notifications", "unread-count"],
+  },
+
   /**
    * Email Templates (#21) — the library, and the log of emails sent from it.
    * A send invalidates `emails.all` and the notes timelines, where the
