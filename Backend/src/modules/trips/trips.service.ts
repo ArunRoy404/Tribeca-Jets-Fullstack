@@ -1,3 +1,4 @@
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { uniquePastPassengers } from './trips.passengers.js';
 import type { QueryClientPassengersInput } from '../clients/dto/client-passengers.dto.js';
 import { assertBroker, BROKER_ROLES } from '../../common/authorization/roles.js';
@@ -9,6 +10,7 @@ import {
   Inject,
   forwardRef,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../../core/prisma/prisma.service.js';
 import { AuditService } from '../../core/audit/audit.service.js';
@@ -50,6 +52,7 @@ import {
   TripType,
   UserRole,
   UserStatus,
+  NotificationKind,
 } from '../../generated/prisma/enums.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { priceQuote } from '../quotes/quotes.pricing.js';
@@ -386,6 +389,8 @@ export class TripsService {
     private readonly airports: AirportsService,
     private readonly settings: SettingsService,
     private readonly mail: MailService,
+    // Optional only so unit specs that build the service by hand still compile.
+    @Optional() private readonly notifications?: NotificationsService,
   ) {}
 
   // ---- Scope ------------------------------------------------------------
@@ -671,7 +676,8 @@ export class TripsService {
     tripId: string,
     reference: number,
     clientId: string,
-  ): Promise<void> {
+  ): Promise<string[]> {
+    const emailed: string[] = [];
     try {
       const [client, submitter, staff] = await Promise.all([
         this.prisma.client.findUnique({
@@ -727,11 +733,64 @@ export class TripsService {
             reference,
             clientName,
             tripId,
-          ).catch(() => {});
+          ).then(() => emailed.push(approver.id)).catch(() => {});
         }
       }
     } catch {
       // Do not let notification dispatch fail the calling operation
+    }
+    return emailed;
+  }
+
+  /**
+   * Every booking tells every active Admin and Super Admin, in the bell and by
+   * email (Feedback B7, R2-T5) — except whoever booked it. Who is told is
+   * "who someone is" (the stored role), as Ari asked; the approval task above
+   * is separate, for those who may approve. Never fails the booking.
+   */
+  private async notifyBooked(
+    actor: AuthenticatedUser,
+    trip: { id: string; reference: number },
+    clientId: string,
+    status: TripStatus,
+    approval: TripApprovalStatus,
+    departureDate: Date | string | null | undefined,
+    alreadyEmailed: string[] = [],
+  ): Promise<void> {
+    if (!this.notifications) return;
+    try {
+      const [recipients, client, booker] = await Promise.all([
+        this.notifications.administrators(actor.id),
+        this.prisma.client.findUnique({ where: { id: clientId }, select: { firstName: true, lastName: true, companyName: true } }),
+        this.prisma.user.findUnique({ where: { id: actor.id }, select: { firstName: true, lastName: true } }),
+      ]);
+      if (!recipients.length) return;
+      const clientName = client ? client.companyName || `${client.firstName} ${client.lastName}`.trim() : null;
+      const bookerName = booker ? `${booker.firstName} ${booker.lastName}`.trim() : null;
+      const day = departureDate ? new Date(departureDate).toISOString().slice(0, 10) : null;
+      const pending = approval === TripApprovalStatus.PENDING;
+      const reference = `TJ-${trip.reference}`;
+      await this.notifications.notify(recipients, {
+        kind: NotificationKind.TRIP_BOOKED,
+        title: `${reference} booked${clientName ? ` for ${clientName}` : ''}`,
+        body: [
+          bookerName ? `Booked by ${bookerName}.` : null,
+          pending ? 'Waiting for approval.' : null,
+        ].filter(Boolean).join(' ') || null,
+        link: `/dashboard/trips/${trip.id}`,
+        details: [
+          { label: 'Trip', value: reference },
+          ...(clientName ? [{ label: 'Client', value: clientName }] : []),
+          ...(bookerName ? [{ label: 'Booked by', value: bookerName }] : []),
+          ...(day ? [{ label: 'Departure date', value: day }] : []),
+          { label: 'Status', value: status.replaceAll('_', ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase()) },
+          ...(pending ? [{ label: 'Approval', value: 'Waiting for approval' }] : []),
+        ],
+        actorId: actor.id,
+        noEmailFor: alreadyEmailed,
+      });
+    } catch {
+      // Telling people about a booking must never fail the booking.
     }
   }
 
@@ -1071,9 +1130,9 @@ export class TripsService {
 
     if (dto.tripRequestId) await this.requests.markConverted(user, dto.tripRequestId);
 
-    if (approval === TripApprovalStatus.PENDING) {
-      await this.notifyApprovers(user, trip.id, trip.reference, dto.clientId);
-    }
+    const approversEmailed = approval === TripApprovalStatus.PENDING
+      ? await this.notifyApprovers(user, trip.id, trip.reference, dto.clientId)
+      : [];
 
     if (assignedBrokerId && assignedBrokerId !== user.id) {
       await this.notifyBrokerAssigned(
@@ -1085,6 +1144,8 @@ export class TripsService {
         dto.legs[0]?.departureDate ? new Date(dto.legs[0].departureDate) : null,
       );
     }
+
+    await this.notifyBooked(user, trip, dto.clientId, dto.status, approval, dto.legs[0]?.departureDate, approversEmailed);
 
     await this.audit.record({
       actorId: user.id,
@@ -1179,9 +1240,9 @@ export class TripsService {
 
     if (quote.tripRequestId) await this.requests.markConverted(user, quote.tripRequestId);
 
-    if (approval === TripApprovalStatus.PENDING) {
-      await this.notifyApprovers(user, trip.id, trip.reference, quote.clientId);
-    }
+    const approversEmailed = approval === TripApprovalStatus.PENDING
+      ? await this.notifyApprovers(user, trip.id, trip.reference, quote.clientId)
+      : [];
 
     if (quote.assignedBrokerId && quote.assignedBrokerId !== user.id) {
       await this.notifyBrokerAssigned(
@@ -1193,6 +1254,8 @@ export class TripsService {
         quote.departureDate ? new Date(quote.departureDate) : null,
       );
     }
+
+    await this.notifyBooked(user, trip, quote.clientId, dto.status, approval, quote.departureDate, approversEmailed);
 
     await this.audit.record({
       actorId: user.id,

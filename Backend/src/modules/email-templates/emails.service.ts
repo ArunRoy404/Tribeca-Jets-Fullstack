@@ -3,7 +3,7 @@ import type { MarkedSent } from '../../common/email/marked-sent.js';
 import { MailOutcomes } from '../../core/mail/mail.outcomes.js';
 import { TripRequestsService } from '../trip-requests/trip-requests.service.js';
 import { OperatorQuotesService } from '../operator-quotes/operator-quotes.service.js';
-import { TasksService } from '../tasks/tasks.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import {
   BadGatewayException,
   BadRequestException,
@@ -19,7 +19,7 @@ import { toPrismaPagination } from '../../common/dto/pagination.dto.js';
 import { equalsAny, orderByField, searchAcross } from '../../common/database/filters.js';
 import { isAdministrator } from '../../common/authorization/roles.js';
 import { Action, Module, canDo } from '../../common/authorization/access.js';
-import { EmailMessageStatus } from '../../generated/prisma/enums.js';
+import { EmailMessageStatus, NotificationKind } from '../../generated/prisma/enums.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { ClientsService } from '../clients/clients.service.js';
 import { OperatorsService } from '../operators/operators.service.js';
@@ -131,7 +131,7 @@ export class EmailsService implements OnModuleInit, OnModuleDestroy {
     private readonly itineraries: ItinerariesService,
     private readonly requests: TripRequestsService,
     private readonly operatorQuotes: OperatorQuotesService,
-    private readonly tasks: TasksService,
+    private readonly notifications: NotificationsService,
     private readonly outcomes: MailOutcomes,
   ) {}
 
@@ -498,9 +498,22 @@ export class EmailsService implements OnModuleInit, OnModuleDestroy {
     } catch {
       outcome = 'Document recovery could not be completed. Check its current state before sending again.';
     } finally {
-      await this.tasks.emailFailed({ emailId: row.id, senderId: row.createdById, clientId: row.clientId, tripId: row.tripId,
-        title: `Email to ${row.toName} was not delivered`,
-        description: `Subject: ${row.subject}\nReason: ${failure.reason}\n${outcome}` });
+      // The sender is told in their bell and by email (Feedback B7). It was a
+      // task in B6; a notice is what it always was meant to be.
+      if (row.createdById) {
+        await this.notifications.notify([row.createdById], {
+          kind: NotificationKind.EMAIL_FAILED,
+          title: `Email to ${row.toName} was not delivered`,
+          body: outcome,
+          link: `/dashboard/email-templates?sent=true&email=${row.id}`,
+          details: [
+            { label: 'To', value: row.toName },
+            { label: 'Subject', value: row.subject },
+            { label: 'Reason', value: failure.reason },
+          ],
+          actorId: null,
+        });
+      }
     }
   }
 

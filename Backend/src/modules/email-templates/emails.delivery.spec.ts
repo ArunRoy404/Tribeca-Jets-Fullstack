@@ -82,14 +82,14 @@ function build({ driver = 'smtp', mark = QUOTE_MARK as unknown, row = {} as Reco
   const operatorQuotes = {
     findOne: vi.fn().mockResolvedValue({ id: 'ask', tripRequestId: 'request', operatorId: 'operator', suggestedAircraft: 'Citation XLS' }),
   };
-  const tasks = { emailFailed: vi.fn().mockResolvedValue({ id: 'email' }) };
+  const notifications = { notify: vi.fn().mockResolvedValue(1) };
   const outcomes = { register: vi.fn(), failed: vi.fn() };
   const service = new EmailsService(
     prisma as never, {} as never, mail as never, clients as never, operators as never, {} as never,
     quotes as never, receivables as never, itineraries as never, requests as never, operatorQuotes as never,
-    tasks as never, outcomes as never,
+    notifications as never, outcomes as never,
   );
-  return { service, prisma, mail, quotes, receivables, itineraries, tasks, outcomes, requests, operatorQuotes };
+  return { service, prisma, mail, quotes, receivables, itineraries, notifications, outcomes, requests, operatorQuotes };
 }
 
 const QUOTE_EMAIL = { clientId: 'client', quoteId: 'quote', subject: 'Your quote', body: 'Dear Alex, attached.', attachPdf: false };
@@ -143,56 +143,61 @@ describe('markSent: the server marks the document, only for an email that will b
   });
 });
 
-describe('a final delivery failure undoes the mark and tells the sender (R1-05)', () => {
-  it('puts the quote back and tasks the sender, saying what happened', async () => {
-    const { service, quotes, tasks } = build({ row: { markedSent: QUOTE_MARK } });
+describe('a final delivery failure undoes the mark and notifies the sender (R1-05, B7)', () => {
+  it('puts the quote back and notifies the sender, saying what happened', async () => {
+    const { service, quotes, notifications } = build({ row: { markedSent: QUOTE_MARK } });
     await service.onFailed('email');
     expect(quotes.undoEmailSent).toHaveBeenCalledWith(QUOTE_MARK, {
       emailId: 'email',
       senderId: 'admin',
       reason: '550 mailbox unavailable',
     });
-    const task = tasks.emailFailed.mock.calls[0][0];
-    expect(task).toMatchObject({ emailId: 'email', senderId: 'admin', clientId: 'client', tripId: null });
-    expect(task.title).toBe('Email to Alex Morgan was not delivered');
-    expect(task.description).toContain('Q-12 is back to Draft.');
-    expect(task.description).toContain('The enquiry and client stage were not rolled back.');
-    expect(task.description).toContain('550 mailbox unavailable');
+    const [recipients, notice] = notifications.notify.mock.calls[0];
+    expect(recipients).toEqual(['admin']);
+    expect(notice).toMatchObject({
+      kind: 'EMAIL_FAILED',
+      title: 'Email to Alex Morgan was not delivered',
+      link: '/dashboard/email-templates?sent=true&email=email',
+      actorId: null,
+    });
+    expect(notice.body).toContain('Q-12 is back to Draft.');
+    expect(notice.body).toContain('The enquiry and client stage were not rolled back.');
+    expect(notice.details).toContainEqual({ label: 'Reason', value: '550 mailbox unavailable' });
   });
 
-  it('leaves a document changed since as it is, and still tasks the sender', async () => {
-    const { service, quotes, tasks } = build({ row: { markedSent: QUOTE_MARK } });
+  it('leaves a document changed since as it is, and still notifies the sender', async () => {
+    const { service, quotes, notifications } = build({ row: { markedSent: QUOTE_MARK } });
     quotes.undoEmailSent.mockResolvedValueOnce(false);
     await service.onFailed('email');
-    expect(tasks.emailFailed.mock.calls[0][0].description).toContain('Q-12 was changed since, so it was left as it is.');
+    expect(notifications.notify.mock.calls[0][1].body).toContain('Q-12 was changed since, so it was left as it is.');
   });
 
-  it('tasks the sender for a failed email that marked nothing (an operator ask)', async () => {
-    const { service, tasks } = build();
+  it('notifies the sender for a failed email that marked nothing (an operator ask)', async () => {
+    const { service, notifications } = build();
     await service.onFailed('email');
-    expect(tasks.emailFailed).toHaveBeenCalledTimes(1);
-    expect(tasks.emailFailed.mock.calls[0][0].description).toContain('No document was marked sent by this email.');
+    expect(notifications.notify).toHaveBeenCalledTimes(1);
+    expect(notifications.notify.mock.calls[0][1].body).toContain('No document was marked sent by this email.');
   });
 
-  it('still tasks the sender when the undo itself throws', async () => {
-    const { service, quotes, tasks } = build({ row: { markedSent: QUOTE_MARK } });
+  it('still notifies the sender when the undo itself throws', async () => {
+    const { service, quotes, notifications } = build({ row: { markedSent: QUOTE_MARK } });
     quotes.undoEmailSent.mockRejectedValueOnce(new Error('database down'));
     await service.onFailed('email');
-    expect(tasks.emailFailed.mock.calls[0][0].description).toContain('Check its current state before sending again.');
+    expect(notifications.notify.mock.calls[0][1].body).toContain('Check its current state before sending again.');
   });
 
   it('routes each kind to its owner', async () => {
     const invoiceMark = { ...QUOTE_MARK, kind: 'INVOICE', label: 'INV-2026-0042', before: { status: 'DRAFT', issuedAt: null } };
-    const { service, receivables, tasks } = build({ row: { markedSent: invoiceMark } });
+    const { service, receivables, notifications } = build({ row: { markedSent: invoiceMark } });
     await service.onFailed('email');
     expect(receivables.undoEmailSent).toHaveBeenCalled();
-    expect(tasks.emailFailed.mock.calls[0][0].description).toContain('INV-2026-0042 is back to Draft.');
+    expect(notifications.notify.mock.calls[0][1].body).toContain('INV-2026-0042 is back to Draft.');
   });
 
   it('does nothing for an email that is not FAILED (a redelivered event after a later success)', async () => {
-    const { service, tasks } = build({ row: { status: EmailMessageStatus.SENT } });
+    const { service, notifications } = build({ row: { status: EmailMessageStatus.SENT } });
     await service.onFailed('email');
-    expect(tasks.emailFailed).not.toHaveBeenCalled();
+    expect(notifications.notify).not.toHaveBeenCalled();
   });
 
   it('a queue failure runs the same recovery, so a mark made just before it is undone', async () => {
