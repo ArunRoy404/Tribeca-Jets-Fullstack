@@ -46,7 +46,17 @@ export default function NewTripPage({ tripId = null, fromRequest = null }) {
     }
   }, [tripId, editingId]);
 
-  if ((!tripId && fromRequest && (!requestId || requestQuery.error || (requestQuery.data && (requestQuery.data.deletedAt || ["CONVERTED", "LOST"].includes(requestQuery.data.status))))) || (tripId && error)) {
+  if (!tripId && fromRequest && (!requestId || requestQuery.error || (requestQuery.data && (requestQuery.data.deletedAt || ["CONVERTED", "LOST"].includes(requestQuery.data.status))))) {
+    return (
+      <NotFoundState
+        title="This request cannot be converted"
+        message="The trip request does not exist, is archived, or has already been converted or lost."
+        backUrl="/dashboard/trip-requests"
+        backLabel="Back to Trip Requests"
+      />
+    );
+  }
+  if (tripId && error) {
     return <NotFoundState itemType="Trip" backUrl="/dashboard/trips" backLabel="Back to Trips" />;
   }
 

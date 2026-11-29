@@ -94,8 +94,17 @@ export const useCreateTripStore = create((set) => ({
       return { passengerCount: String(next), passengers: nextPassengers };
     }),
 
+  /**
+   * A preset (a saved passenger) fills the first unnamed row before adding
+   * one: the stepper already made a row for each seat, and appending past
+   * them would raise the party count for a person who was already counted.
+   */
   addPassenger: (preset = {}) =>
     set((state) => {
+      const open = preset.fullName ? state.passengers.findIndex((p) => !p.id && !p.fullName?.trim()) : -1;
+      if (open !== -1) {
+        return { passengers: state.passengers.map((p, i) => (i === open ? { ...p, ...preset } : p)) };
+      }
       const nextCount = state.passengers.length + 1;
       return {
         passengerCount: String(Math.max(Number(state.passengerCount) || 0, nextCount)),
@@ -180,8 +189,9 @@ export const useCreateTripStore = create((set) => ({
     clientId: request.clientId,
     assignedBrokerId: str(request.assignedBrokerId),
     legs: [{ ...blankLeg(), originAirportId: str(request.originAirportId), destinationAirportId: str(request.destinationAirportId), departureDate: toDateInput(request.departureDate) }],
+    // One row per seat, as the stepper and an edited trip have.
     passengerCount: str(request.passengers),
-    passengers: [],
+    passengers: Array.from({ length: Math.max(1, Math.min(200, Number(request.passengers) || 1)) }, blankPassenger),
     luggageCount: str(request.luggageCount),
     luggageWeightLb: str(request.luggageWeightLb),
     attachments: [],

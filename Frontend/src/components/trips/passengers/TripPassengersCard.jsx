@@ -42,7 +42,12 @@ function PassengerEditor({ trip, onDone }) {
           compact clientId={trip?.clientId} passengers={draft}
           updatePassenger={(index, field, value) => setDraft((prev) => prev.map((p, i) => i === index ? { ...p, [field]: value } : p))}
           removePassenger={(index) => setDraft((prev) => prev.filter((_, i) => i !== index))}
-          addPassenger={(preset = {}) => setDraft((prev) => [...prev, { fullName: "", dateOfBirth: "", passportNumber: "", weightLb: "", ...preset }])}
+          addPassenger={(preset = {}) => setDraft((prev) => {
+            // A saved passenger fills an unnamed new row before adding another.
+            const open = preset.fullName ? prev.findIndex((p) => !p?.id && !p?.fullName?.trim()) : -1;
+            if (open !== -1) return prev.map((p, i) => (i === open ? { ...p, ...preset } : p));
+            return [...prev, { fullName: "", dateOfBirth: "", passportNumber: "", weightLb: "", ...preset }];
+          })}
         />
       </fieldset>
       <div className="flex flex-wrap gap-2">
