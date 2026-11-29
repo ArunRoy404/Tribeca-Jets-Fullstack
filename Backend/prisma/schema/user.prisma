@@ -128,6 +128,9 @@ model User {
   sentItineraries     Itinerary[] @relation("ItinerarySentBy")
 
   assignedTasks Task[] @relation("TaskAssignee")
+  notifications        Notification[] @relation("NotificationRecipient")
+  notificationsCreated Notification[] @relation("NotificationCreatedBy")
+  notificationsUpdated Notification[] @relation("NotificationUpdatedBy")
   createdTasks  Task[] @relation("TaskCreatedBy")
   updatedTasks  Task[] @relation("TaskUpdatedBy")
   deletedTasks  Task[] @relation("TaskDeletedBy")

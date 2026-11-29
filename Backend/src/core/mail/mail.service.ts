@@ -408,6 +408,46 @@ export class MailService {
       }),
     });
   }
+
+  /**
+   * The email copy of an in-app notification (Feedback B7). One design for
+   * every kind: the notice's title, its sentence, the facts as a details
+   * table, and a button to the page it is about. `link` is the app path the
+   * bell opens; the email makes it absolute.
+   */
+  async sendNotification(
+    to: string,
+    name: string,
+    notice: {
+      eyebrow: string;
+      title: string;
+      body: string | null;
+      link: string | null;
+      details?: { label: string; value: string }[];
+    },
+  ): Promise<void> {
+    const brand = await this.brand();
+    const details = notice.details ?? [];
+    const href = notice.link ? `${this.config.webAppUrl}${notice.link}` : null;
+    await this.send(to, notice.title, {
+      text: lines(brand, [
+        `Hi ${name},`,
+        '',
+        ...(notice.body ? [notice.body] : []),
+        ...emailDetailsText(details),
+        ...(href ? ['', `Open in Command Center: ${href}`] : []),
+      ]),
+      html: renderEmail({
+        brand,
+        details,
+        preheader: notice.body ?? notice.title,
+        eyebrow: notice.eyebrow,
+        heading: notice.title,
+        paragraphs: [`Hi ${name},`, notice.body ?? ''],
+        ...(href ? { button: { label: 'Open in Command Center', href } } : {}),
+      }),
+    });
+  }
 }
 
 /** A plain-text body from lines, signed the same way every time. */

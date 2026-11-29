@@ -95,3 +95,30 @@ describe('all outbound mail uses the shared design', () => {
     expect(add.mock.calls[7][1].message.html).toContain('Dear &lt;Alex&gt;');
   });
 });
+
+describe('the notification email (Feedback B7)', () => {
+  it('uses the shared design, makes the link absolute and repeats the facts in the text part', async () => {
+    const add = vi.fn();
+    const mail = new MailService(
+      { name: 'log' } as never,
+      { add } as never,
+      { webAppUrl: 'https://app.example.com' } as never,
+      { read: async () => sampleSettings, logoSize: async () => null } as never,
+    );
+    await mail.sendNotification('ana@example.com', 'Ana', {
+      eyebrow: 'Trip booked',
+      title: 'TJ-42 booked for <Alex>',
+      body: 'Booked by Sam Avery.',
+      link: '/dashboard/trips/t',
+      details: [{ label: 'Trip', value: 'TJ-42' }],
+    });
+    const job = add.mock.calls[0][1] as MailJob;
+    expect(job.message.subject).toBe('TJ-42 booked for <Alex>');
+    expect(job.message.html).toContain('<!doctype html>');
+    expect(job.message.html).toContain('TJ-42 booked for &lt;Alex&gt;');
+    expect(job.message.html).toContain('https://app.example.com/dashboard/trips/t');
+    expect(job.message.text).toContain('Booked by Sam Avery.');
+    expect(job.message.text).toContain('Trip: TJ-42');
+    expect(job.message.text).toContain('Open in Command Center: https://app.example.com/dashboard/trips/t');
+  });
+});

@@ -1,0 +1,44 @@
+/// A notice for one person (Feedback B7, R2-N): the bell in the top bar and,
+/// for each one, an email through the mail queue. Written by the system when
+/// something happens — a booking, an email that could not be delivered — and
+/// read by its recipient, who is the only person who ever sees it.
+///
+/// It carries the four audit columns (`createdBy` is whoever caused it, null
+/// for the system; `updatedBy` is the recipient marking it read) and **no
+/// archive trail**: nothing removes a notification; reading it is the only act.
+model Notification {
+  id String @id @default(uuid()) @db.Uuid
+
+  recipientId String @db.Uuid
+  recipient   User   @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  kind  NotificationKind
+  title String           @db.VarChar(200)
+  body  String?
+  /// An app path the notice opens ("/dashboard/trips/…"), never an absolute URL.
+  link  String?          @db.VarChar(500)
+
+  /// When the recipient read it; null is unread.
+  readAt DateTime?
+
+  createdAt   DateTime @default(now())
+  createdById String?  @db.Uuid
+  createdBy   User?    @relation("NotificationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  updatedAt   DateTime @updatedAt
+  updatedById String?  @db.Uuid
+  updatedBy   User?    @relation("NotificationUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([recipientId, createdAt])
+  @@index([recipientId, readAt])
+  @@map("notifications")
+}
+
+/// What happened. A new kind is a value here and a call to `notify()` from
+/// the module where it happens.
+enum NotificationKind {
+  /// A trip was booked — every Admin and Super Admin (R2-T5).
+  TRIP_BOOKED
+  /// An email the person sent was finally refused by the mail server (R1-05).
+  EMAIL_FAILED
+}
