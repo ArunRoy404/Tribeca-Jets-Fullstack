@@ -178,7 +178,7 @@ this section is the record of what is actually true.
 | R2-F3 | **Email any invoice** (draft or sent, PDF attached, shared compose form); marks it Sent only when delivered | done (B6, 29 Nov) |
 | R2-F4 | **Invoice without a trip**: `Invoice.tripId` optional; tripless invoices scoped by client; ceiling only with a trip | open — Ari Q17 |
 | R2-F5 | **Due dates on the Schedule calendar**: client invoices and operator payables, two colours, "Client payment due" / "Pay operator", each under its own permission | done (B6, 29 Nov) |
-| R2-T5 | **Every booking notifies all Admins and Super Admins** — in-app + email (today: only a broker's booking, as a task + email, to approvers). Needs R2-N | open |
+| R2-T5 | **Every booking notifies all Admins and Super Admins** — in-app + email (today: only a broker's booking, as a task + email, to approvers). Needs R2-N | done (B7, 29 Nov) |
 | R2-C1 | Lead source **Other** takes free text (`leadSourceOther`) | done (B3, 27 Nov) |
 | R2-C2 | **"Referred by"** on clients and leads, shown in Referrals; desk **"Log referral"** form. *Absorbs R1-17* | open — Ari Q9, Q10 |
 | R2-C3 | Operator **"OA needed?"** Yes / No / not set, on operator details | done (B3, 27 Nov) |
@@ -190,7 +190,7 @@ this section is the record of what is actually true.
 | ID | Feature | Shape | Status |
 |---|---|---|---|
 | R2-FET | **FET Accounting** (13 sub-items, high priority) — admins only, refused on the server | New `FET` permission module, locked for Broker, Assistant and Referral Agent. `FetEntry` (one per client payment, due = payment date + 14 days, at most one per payment; collected / reported / paid-to-IRS kept apart), `FetAdjustment` (corrections after sending, never overwrites), `FetReport` (frozen snapshot + PDF, report number, delivery status — a deliberate snapshot exception like `QuoteVersion`). Accountant details in Settings. Report as PDF / XLSX / CSV (shared PDF engine, `tabular.ts`). Send to Accountant through the mail queue; entries marked sent only when the worker reports SENT. Dashboard with month / quarter totals and filters. Ready for a daily auto-report later; never auto-sends now | open — Ari Q1, Q2, Q3, Q5 |
-| R2-N | **Notifications** — in-app bell + email | Feeds FET reminders (−3 days / due / overdue until sent), booking alerts (R2-T5), transfer approvals (R2-T3). Supersedes Round 1 D9 | open — Ari Q15 |
+| R2-N | **Notifications** — in-app bell + email | Feeds FET reminders (−3 days / due / overdue until sent), booking alerts (R2-T5), transfer approvals (R2-T3). Supersedes Round 1 D9 | done (B7, 29 Nov) — the email opt-out waits on Ari Q15 |
 | R2-F6 | **Trip expenses** | `TripExpense`: Catering / Transportation / Other (text) + amount; internal; in Reports | open — Ari Q6 |
 | R2-F7 | **Receipt vault** (Finance) | `Receipt`: uploaded photo, classified Legitimate / Potential / Non-expense before saving | open — Ari Q7 |
 | R2-T1 | **Convert to Trip** on a trip request | New-trip form pre-filled from the request, linked by `tripRequestId` | done (B4, 29 Nov) |
@@ -292,7 +292,7 @@ against the code on 25 Nov 2026.
 | R3-05 | **Passenger weight (lb)**, optional, per passenger (`TripPassenger.weightLb`) | R2-T4 (offered again when a past passenger is picked) |
 | R3-06 | **Luggage** on the trip — bag count and total weight (lb) — in a section under Passengers; also captured on the trip request and carried over by Convert to Trip | R2-T1 |
 
-**Status:** R3-04, R3-05 and R3-06 done (B4, 29 Nov). R3-01, R3-02 and R3-03 done (B5, 29 Nov). B6 (R1-04, R1-05, R2-F2, R2-F3, R2-F5) done 29 Nov.
+**Status:** R3-04, R3-05 and R3-06 done (B4, 29 Nov). R3-01, R3-02 and R3-03 done (B5, 29 Nov). B6 (R1-04, R1-05, R2-F2, R2-F3, R2-F5) done 29 Nov. B7 (R2-N, R2-T5) done 29 Nov; the notification-email opt-out waits on Q15.
 
 **Major changes:** R3-01 and R3-03 together redesign every email and
 document — design-heavy, one batch of its own. R3-04–R3-06 are small schema

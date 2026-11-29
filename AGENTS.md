@@ -1658,10 +1658,11 @@ never builds its own dialog, its own preview or its own merge.
   email left it** (same stamps; for an invoice, no payment recorded) —
   a later edit, decision or payment is never overwritten — and writes
   `<kind>.send_undone`. The enquiry and client stage a quote send moved are
-  not rolled back. **Every final failure tasks the sender**
-  (`TaskSystemKind.EMAIL_FAILED`, HIGH, due today, the task's id is the
-  email's), saying what happened to the document; B7 turns it into a
-  notification.
+  not rolled back. **Every final failure notifies the sender** (an
+  `EMAIL_FAILED` notification, in the bell and by email, linking to the
+  email in the sent log), saying what happened to the document. It was a
+  task in B6; `TaskSystemKind.EMAIL_FAILED` stays in the enum for the tasks
+  already written and nothing writes it now.
 - **Core mail never imports a business module.** The worker reports a final
   failure through `MailOutcomes` (`core/mail/mail.outcomes.ts`), after the
   row is FAILED; a module registers a handler (`EmailsService`). A handler
@@ -1672,6 +1673,30 @@ never builds its own dialog, its own preview or its own merge.
   `luggage_weight_lb`) are operator data and stay missing for a client. A
   starter template a flow opens with ships in a migration, not only in the
   seed, which never runs outside development.
+- **A notification is how the system tells a person something happened**
+  (Feedback B7, 29 Nov 2026). One service, `NotificationsService.notify(
+  recipientIds, notice)`: a row in each active recipient's bell
+  (`notifications`) and the same notice by email (`MailService.
+  sendNotification`, the B5 shell, through the queue). A module that needs
+  to tell someone calls it — never its own task, email or popover. It never
+  throws: a notice must not fail what caused it. `noEmailFor` gives the bell
+  without a second email to someone just emailed about the same event (an
+  approver who got "approval required" is not also sent "trip booked").
+  A new kind is a `NotificationKind` value and a `notify()` call.
+  - **Who is told is decided where the event happens.** Every booking
+    (`create` and `bookFromQuote`) tells every active Admin and Super Admin
+    except the booker — the stored role, as Ari asked (R2-T5); approval
+    tasks stay for those who may approve. A failed email tells its sender.
+  - **The bell and `/notifications` are your own rows only**, with no
+    permission decorator, like `/auth/*`; someone else's notice is a 404.
+    The bell is not optional. Whether the *email* copy is optional — per
+    person or one company switch — waits on Ari (Q15); add it then, as a
+    setting read by `notify()`, never a second switch.
+  - **A notification is not soft-deletable**: nothing removes one; reading
+    it is the only act. It carries the four audit columns (`createdBy` is
+    who caused it, null for the system; `updatedBy` is the reader).
+  - **The bell keeps "Tasks due"** as its second tab; its badge counts
+    unread notices plus tasks due.
 - **Every email is built in one shell, `core/mail/mail.layout.ts`.** Account
   emails call `renderEmail` (eyebrow, heading, code or button, notice);
   a composed message is wrapped by `renderMessage` inside `MailService.deliver`.

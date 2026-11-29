@@ -225,6 +225,12 @@ First users: R2-T5 (every booking notifies Admins and Super Admins, in-app
 and email) and R1-05's failed-send notice. The opt-out (per person or
 company, Q15) is added when Ari answers; the bell itself is not optional.
 
+**Done 29 Nov 2026:** built by Claude (Codex out for the day; the
+developer's call). One migration (the `notifications` table), applied to
+the Postman copy; live-checked against a local mail server; Postman
+verified. The failed-email task from B6 is now a notification. The email
+opt-out waits on Q15.
+
 ## B8 — Invoices and credit (waits on Q17, Q3)
 
 - **R2-F4:** `Invoice.tripId` optional; tripless invoices scoped by client;

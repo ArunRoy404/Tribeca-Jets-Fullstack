@@ -200,8 +200,40 @@ for a review, and how the owner likes to work, is in
 - **B6 screen checks deferred to the developer, for later (29 Nov)**, with
   B4's and B5's — `docs/DEVELOPER_TEST_CHECKLIST.md`.
 - **B6 committed and pushed, 29 Nov** (batches on `origin/roy`).
-- **Next:** then B7 (Notifications), which turns the EMAIL_FAILED
-  task into a notification.
+- **B7 built, 29 Nov — by Claude (Codex out for the day; the developer's
+  call).** `notifications` table + `NotificationKind`; `NotificationsService.
+  notify()` (bell row + email through the queue in the B5 shell, never
+  throws, `noEmailFor`); own-rows routes `GET /notifications`, `/unread-count`,
+  `POST /:id/read`, `/read-all`; bookings (`create`, `bookFromQuote`) notify
+  every active Admin and Super Admin but the booker (R2-T5); B6's failed-email
+  task is now an `EMAIL_FAILED` notification to the sender (the task method
+  is gone; the enum value stays). Frontend: the bell has Notifications and
+  Tasks due tabs (the old list moved verbatim to `TasksDuePanel`; its "View
+  all" kept), a `/dashboard/notifications` page, keys under `notifications`,
+  the count on the `live` preset.
+- **Found in the live check, fixed:** on a broker's booking each approver
+  got two emails — "approval required" and "booked". `notifyApprovers` now
+  returns who it emailed and `notify()` skips their email (`noEmailFor`);
+  the bell still gets the notice.
+- **B7 verified, 29 Nov:** backend lint, tsc, **121 files / 1,312 tests**;
+  frontend lint and build (46/46). Migration applied to the **Postman copy
+  only**. Live check with SMTP to Mailpit: **21/21**. Postman: new `33 ·
+  Notifications` (9 requests) captured on the log-driver API, alone twice
+  green, full collection twice green (502 requests, 361 assertions, 0
+  failures), label audit 0 of 878. Note: the copy (and dev) have a Super
+  Admin at the developer's real address — Mailpit and the log driver kept
+  every test email from it.
+- **B7 migration applied to the dev database, 29 Nov** (developer's OK),
+  after a backup at
+  `~/Desktop/works/Tribeca-Jets-Handoff/db/tribeca_jets_2026-11-29_before_b7_migration.dump`.
+  Schema up to date; the dev API on 4000 answers the bell (200).
+- **B7 screen checks deferred to the developer, for later (29 Nov)**, with
+  B4's, B5's and B6's — `docs/DEVELOPER_TEST_CHECKLIST.md`.
+- **Docs:** AGENTS.md (notifications rule; the B6 failure rule now says
+  notification), MODULE_FEATURE_STATUS (Trips, Tasks Board, Email
+  Templates, new Notifications section), tracker (R2-N, R2-T5), plan,
+  checklist (B7 screen checks), Ari's update. **All B7 work is uncommitted.**
+- **Next:** commit when asked. After B7 every remaining batch (B8–B12) waits on Ari's answers.
 - **Superseded plan:** capture
   the four Postman folders on the isolated 4100 setup (the Clients capture
   now returns `passportNumber`); mark B4 done; then B5.

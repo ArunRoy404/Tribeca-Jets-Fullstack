@@ -72,9 +72,9 @@ the 19 questions we sent on 25 November.
 - ✅ Invoice and operator payment due dates appear on the Schedule.
 
 **7. Notifications**
-- ⏳ A notification bell in the top bar, with a list of what's new.
-- ⏳ Notifications also arrive by email.
-- ⏳ You and your admins are notified of every booking.
+- ✅ A notification bell in the top bar, with a list of what's new.
+- ✅ Notifications also arrive by email.
+- ✅ You and your admins are notified of every booking.
 - ❓ Who can turn notification emails off (question 18).
 
 ## Starting when you answer the questions

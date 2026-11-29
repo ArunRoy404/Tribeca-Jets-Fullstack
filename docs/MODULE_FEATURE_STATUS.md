@@ -878,6 +878,8 @@ rules the scope says nobody has agreed.
 
 ## 11. Trips ✅ *(27 Sep 2026)*
 
+**Feedback B7 — done 29 Nov 2026 (built and reviewed by Claude; migration on the Postman copy; Postman green):** Every booking — New Trip and booking a quote — notifies every active Admin and Super Admin except the booker, in the bell and by email (R2-T5): the trip, client, booker, departure day, status and whether it waits for approval, linking to the trip. Approvers who were just emailed "approval required" get the bell only, not a second email. Approval tasks are unchanged.
+
 **B4 · 28 Nov 2026 — reviewed by Claude, migration `20261128120000_feedback_b4` applied and Postman-verified 29 Nov 2026:** R3-05 / R3-06 / R2-T1 / R2-T4: optional per-passenger weight (1–1,000 lb) in both passenger editors; optional luggage count (0–100) and weight (1–10,000 lb), with a Luggage section below Passengers and honest blanks on detail. Add from past trips uses the client-scoped paginated RecordPicker and fills the first unnamed row (or adds one) with name/DOB/last weight/passport, all editable, with a check-it-is-current hint. Request conversion uses the existing POST /trips with tripRequestId and markConverted; converted requests resolve their trip through this service. No operator data appears in client documents, portal payloads or merge fields. Postman captured on the isolated 4100 API (29 Nov); folders pass standalone twice and the full collection twice.
 
 **B3 · 27 Nov 2026 — implemented, awaiting review and unapplied migration `20261127120000_feedback_b3`:** R1-06/07/08/10 / R2-T2: confirming also requires the operator-confirmed tick and the first leg’s departureTime; all missing requirements are named together and shown beside Confirm. Completion earns live PENDING commissions with one audit per commission in the same transaction. GET /trips/:id/open-items reads the owning money services, returns permission-filtered amounts and warning flags; Complete warns but never blocks on money. The pending approval banner links Edit financials to the existing form’s Financials section for permitted editors. Booking’s client lifecycle change is audited in its transaction. Postman definitions written; live capture/Newman deferred by the B3 brief.
@@ -1502,6 +1504,8 @@ anywhere in the system.
 
 ## 20. Tasks Board ✅ *(28 Sep 2026)*
 
+**Feedback B7 — done 29 Nov 2026 (built and reviewed by Claude; migration on the Postman copy; Postman green):** The bell's tasks list is now its "Tasks due" tab, unchanged. A failed email no longer creates an `EMAIL_FAILED` task; it notifies the sender (the enum value stays for tasks already written).
+
 **Feedback B6 — done 29 Nov 2026 (built and reviewed by Claude; migrations on the Postman copy; Postman green):** New system task kind `EMAIL_FAILED`: when the mail server finally refuses a composed email, the sender gets a HIGH task due today, linked to the client and trip, saying the reason and what happened to the document it marked sent. Created through `TasksService.emailFailed` (idempotent: the task's id is the email's). Becomes a notification in B7.
 
 - Trip approval, assignment, and decline tasks carry a system source.
@@ -1581,6 +1585,8 @@ anywhere in the system.
 ---
 
 ## 21. Email Templates ✅ *(28 Sep 2026; reviewed 11 Oct 2026)*
+
+**Feedback B7 — done 29 Nov 2026 (built and reviewed by Claude; migration on the Postman copy; Postman green):** A final delivery failure now notifies the sender (`EMAIL_FAILED`, bell and email, linking to the email in the sent log) instead of creating a task.
 
 **Feedback B5 — done 29 Nov 2026 (reviewed; Postman green):** Composed emails always use the shared B5 renderMessage shell, escaped paragraphs/links, plain-text part and all-or-nothing Settings contact footer. The public PNG logo prefers the on-dark variant.
 
@@ -2802,3 +2808,15 @@ has one pre-existing error (`set-state-in-effect` in `TripRequestDialog`);
 twelve components nothing imports (listed in
 [CLIENT_ADJUSTMENTS.md](CLIENT_ADJUSTMENTS.md) §4, 26 Sep) are kept until
 their modules are finished.
+
+## Notifications *(Feedback B7, 29 Nov 2026)*
+
+**Working:** `notifications` table and `NotificationKind` (TRIP_BOOKED, EMAIL_FAILED); `NotificationsService.notify()` writes each active recipient's row and queues the same notice as an email in the B5 design; `GET /notifications` (yours, newest first, `unread`), `GET /notifications/unread-count`, `POST /notifications/:id/read`, `POST /notifications/read-all` — own rows only, no permission, someone else's is a 404. The top-bar bell has two tabs: **Notifications** (latest ten, mark all read, "View all") and **Tasks due** (the previous bell, unchanged); the badge counts both and polls on the `live` preset. `/dashboard/notifications` is the full paged list with All / Unread tabs in the URL. First users: bookings (R2-T5) and failed emails (R1-05). Postman `33 · Notifications`.
+
+**Waiting:**
+
+| What | Waiting on |
+|---|---|
+| Turning notification emails off (per person or one company switch) | Ari's Q15 — then a setting read by `notify()` |
+| FET reminders (−3 days, due, overdue until sent) | FET Accounting (B9) — will call `notify()` |
+| Trip transfer requests and approvals | Trip transfer (B11, Ari's Q8) — will call `notify()` |

@@ -309,3 +309,33 @@ the ones about delivery need a mail server configured (Mailpit is enough).
   or Operator Payments sees neither the chips nor the button.
 - [ ] **Widths.** The Schedule views and the email dialogs at about 375px,
   768px and 1440px, with no horizontal scroll (not checked in a browser).
+
+## B7 — Notifications (29 Nov 2026) · one migration
+
+Migration `20261129140000_feedback_b7_notifications` (the `notifications`
+table) is applied to the Postman copy and, since 29 Nov, to this Mac's
+dev database (backup taken first).
+The API was live-checked on that copy with SMTP to a local Mailpit
+(21 checks), and Postman is green. The boxes below are the **screen**
+checks — **deferred to the developer, to walk later** (29 Nov), like
+B4–B6's.
+
+- [ ] **A broker books.** Sign in as a broker and book a trip (New Trip, or
+  Book Trip on a quote). As an Admin or Super Admin, the bell shows a red
+  number; the Notifications tab lists "TJ-… booked for …", "Booked by …
+  Waiting for approval." Clicking it opens the trip and it is no longer
+  unread. The broker's own bell shows nothing for it.
+- [ ] **One email, not two.** With a mail server configured, each approver
+  gets the "approval required" email only, not a second "booked" one; an
+  Admin's own booking emails the other administrators "TJ-… booked".
+- [ ] **Mark all read** in the bell and on `/dashboard/notifications`;
+  the number goes away. "View all notifications" opens the full list;
+  All / Unread tabs, page size and pages are in the URL.
+- [ ] **Tasks due** is the bell's second tab and works as before ("View
+  all", "Open My Tasks", "Tasks Board"); the badge counts both.
+- [ ] **A failed email** (Mailpit chaos or a refusing domain): the sender
+  gets an "Email to … was not delivered" notification linking to the email
+  in the sent log — no task.
+- [ ] **Widths.** The bell and the notifications page at about 375px, 768px
+  and 1440px (not checked in a browser).
+
