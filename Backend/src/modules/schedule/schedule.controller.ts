@@ -5,7 +5,7 @@ import { StaffOnly } from '../../common/decorators/access.decorator.js';
 import { AccessGuard } from '../../common/guards/access.guard.js';
 import type { AuthenticatedUser } from '../../common/types/api.types.js';
 import { ScheduleService } from './schedule.service.js';
-import { QueryScheduleDto, ScheduleCalendarDto, ScheduleStatsDto } from './dto/schedule.dto.js';
+import { DueDatesDto, QueryScheduleDto, ScheduleCalendarDto, ScheduleStatsDto } from './dto/schedule.dto.js';
 
 /**
  * Schedule (#13 in scope, #18 in review queue) — the calendar of trip legs, read-only.
@@ -30,6 +30,13 @@ export class ScheduleController {
   })
   findAll(@CurrentUser() user: AuthenticatedUser, @Query() query: QueryScheduleDto) {
     return this.schedule.findAll(user, query);
+  }
+
+  // The bounded window is the page (92 days / 500 rows), with full pagination meta.
+  @Get('due-dates')
+  @ApiOperation({ summary: 'Invoice and operator bill due dates', description: 'Inclusive from/to, at most 92 days and 500 rows. Each kind is read through its owner only with that module’s VIEW permission and reach. Narrow an oversized window (400).' })
+  dueDates(@CurrentUser() user: AuthenticatedUser, @Query() query: DueDatesDto) {
+    return this.schedule.dueDates(user, query);
   }
 
   @Get('stats')

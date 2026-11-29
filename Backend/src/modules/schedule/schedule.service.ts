@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { ReceivablesService } from '../receivables/receivables.service.js';
+import { OperatorPaymentsService } from '../operator-payments/operator-payments.service.js';
+import type { DueDatesInput } from './dto/schedule.dto.js';
+import { windowDays } from './schedule.calendar.js';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { paginate, type AuthenticatedUser, type Paginated } from '../../common/types/api.types.js';
 import { toPrismaPagination } from '../../common/dto/pagination.dto.js';
 import { Action, canDo, Module } from '../../common/authorization/access.js';
@@ -18,7 +22,22 @@ import type { QueryScheduleInput, ScheduleCalendarInput, ScheduleStatsInput } fr
  */
 @Injectable()
 export class ScheduleService {
-  constructor(private readonly trips: TripsService) {}
+  constructor(private readonly trips: TripsService,
+    private readonly receivables: ReceivablesService,
+    private readonly operatorPayments: OperatorPaymentsService) {}
+
+  async dueDates(user: AuthenticatedUser, query: DueDatesInput) {
+    if (query.from > query.to || windowDays(query.from, query.to) > 92) {
+      throw new BadRequestException('Ask for a window of at most 92 days, with from on or before to');
+    }
+    const [client, operator] = await Promise.all([
+      canDo(user.access, Module.RECEIVABLES, Action.VIEW) ? this.receivables.dueDates(user, query.from, query.to) : [],
+      canDo(user.access, Module.OPERATOR_PAYMENTS, Action.VIEW) ? this.operatorPayments.dueDates(user, query.from, query.to) : [],
+    ]);
+    const rows = [...client, ...operator].sort((a, b) => a.date.getTime() - b.date.getTime() || a.id.localeCompare(b.id));
+    if (rows.length > 500) throw new BadRequestException('This window has more than 500 due dates. Choose a smaller window.');
+    return paginate(rows, rows.length, 1, 500);
+  }
 
   private filter(query: ScheduleFilter): ScheduleFilter {
     const { status, type, assignedBrokerId, operatorId, aircraftId, search } = query;

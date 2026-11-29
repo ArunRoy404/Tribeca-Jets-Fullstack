@@ -66,3 +66,10 @@ export const scheduleCalendarSchema = z
 
 export type ScheduleCalendarInput = z.infer<typeof scheduleCalendarSchema>;
 export class ScheduleCalendarDto extends createZodDto(scheduleCalendarSchema) {}
+
+/** The bounded window is the page: at most 92 days and 500 returned rows. */
+export const dueDatesSchema = z.object({ from: calendarDate, to: calendarDate }).strict()
+  .refine((value) => value.from <= value.to, { message: '`from` must be on or before `to`', path: ['to'] })
+  .refine((value) => windowDays(value.from, value.to) <= 92, { message: 'Ask for at most 92 days', path: ['to'] });
+export type DueDatesInput = z.infer<typeof dueDatesSchema>;
+export class DueDatesDto extends createZodDto(dueDatesSchema) {}

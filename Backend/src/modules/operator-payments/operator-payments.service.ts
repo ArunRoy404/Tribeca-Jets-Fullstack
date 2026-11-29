@@ -166,6 +166,19 @@ export class OperatorPaymentsService {
     return { trip: this.trips.visibleWhere(user) };
   }
 
+  /** A bounded calendar slice, under this module's own reach. */
+  async dueDates(user: AuthenticatedUser, from: Date, to: Date) {
+    const rows = await this.prisma.operatorPayable.findMany({
+      where: { deletedAt: null,  dueDate: { gte: from, lte: to }, ...this.scope(user) },
+      orderBy: [{ dueDate: 'asc' }, { id: 'asc' }], select: PAYABLE_LIST_SELECT,
+    });
+    return rows.map((row) => this.serialise(row)).filter((row) => row.balance > 0).map((row) => ({
+      id: row.id, kind: 'PAY_OPERATOR' as const, date: row.dueDate!, number: row.number,
+      name: row.operator.name, tripReference: row.trip ? `TJ-${row.trip.reference}` : null,
+      balance: row.balance,
+    }));
+  }
+
   // ---- Shaping ----------------------------------------------------------
 
   private serialise(row: ListRow) {
