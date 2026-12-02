@@ -1,6 +1,6 @@
 # Handoff — where the project is, and how to pick it up
 
-**Last updated: 29 November 2026.** Update the "Where we are" section in the
+**Last updated: 2 December 2026.** Update the "Where we are" section in the
 same pass as any session that ships, reviews or commits something. A stale
 handoff is worse than none: the next session trusts it.
 
@@ -15,7 +15,55 @@ for a review, and how the owner likes to work, is in
 
 ## Part 1 — Where we are
 
-### Read this first — the state on 29 Nov 2026 (end of day)
+### Read this first — 2 Dec 2026: Ari answered; redo the analysis first
+
+**No code changed since 29 Nov.** On 2 Dec, Ari answered the 19 questions
+in writing (the planned meeting was cancelled) and sent three new
+requests. The developer starts on another machine on 3 Dec and **has not
+read the analysis below yet. The first job there is to redo it together**,
+then update the tracker and the plan.
+
+**New files, docs only:**
+- `reviews/Tribeca_Jets_CRM_Developer_Responses.pdf`: Ari's answers to
+  Q1–Q19 (summarised in the table in
+  `docs/feedback-replies/QUESTIONS_FOR_ARI.md`).
+- `reviews/Tribeca_Jets_CRM_Additional_Developer_Notes.pdf`: three new
+  requests. A1 is commission structures per broker (separate % for
+  broker-generated and Tribeca-generated leads, a management fee, per-booking
+  override, auto-calculated net profit). A2 is a commission change history
+  with a reason and an effective date. A3 is expense reimbursement for
+  referral agents in the portal.
+- `docs/feedback-replies/ANSWERS_ANALYSIS_2026-12-02.md`: Claude's first
+  analysis (unread by the developer, so a draft to redo, not a decision).
+- `docs/feedback-replies/MEETING_1_WHAT_IS_DONE.md` and
+  `MEETING_2_QUESTIONS_TO_ANSWER.md`: prepared for the cancelled meeting.
+  The B1–B7 summary is still useful to send Ari.
+
+**Headlines from the draft analysis, to check when redoing it:**
+- **Q3 changes B8's credit design:** credit comes off the price *before*
+  FET, not as a payment. Waits on Anthony (Ari's accountant).
+- **Q4 wants an FET-only login for Anthony with no client names**, which
+  probably means a new `ACCOUNTANT` role shut out of open reads
+  (`@StaffOnly()`). Needs the developer's decision.
+- **Q11 wants airports editable in the itinerary builder**, which conflicts
+  with the "itinerary reads the trip" rule. The draft recommends that the
+  edit writes to the trip's leg.
+- **Q15 reverses the 6 Oct invitation-password decision:** an invite link,
+  plus resets sent or required by an admin.
+- **Q19 OpenAI is not approved.** Ari wants an explanation of the data sent,
+  retention, training, permissions and redaction first. It holds both Ask AI
+  and the WhatsApp go-live.
+- **Answered and buildable:** Q5 (invoices without a trip, with an FET tick),
+  Q6–Q7 (B10), Q8–Q10, Q12–Q14 and Q18 (company-wide switch; Ari wants the
+  event list first).
+- **Waiting:** Anthony (most of B9 and the B8 credit half); Ari's licensed
+  Sofia Pro Light files (Q17); a jet image (Q16, none sent); follow-ups on
+  A1–A3.
+
+Everything else below (29 Nov) still holds: B1–B7 done, checks green, the
+developer's screen checks deferred, and production deploys from `roy`.
+
+### The state on 29 Nov 2026 (end of day)
 
 **Everything is committed and pushed to `origin/roy`.** The developer is
 moving to another machine; this section is the whole picture. The detailed
