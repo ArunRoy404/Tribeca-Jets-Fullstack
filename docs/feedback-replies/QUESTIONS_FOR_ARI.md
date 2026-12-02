@@ -52,24 +52,26 @@ Hi Ari, before we build the next set of changes, we need your answers on a few p
 
 ## Answers
 
+Received in writing on 2 Dec 2026 (`reviews/Tribeca_Jets_CRM_Developer_Responses.pdf`); analysis in `ANSWERS_ANALYSIS_2026-12-02.md`.
+
 | # | Answer | Date |
 |---|---|---|
-| 1 | — | — |
-| 2 | — | — |
-| 3 | — | — |
-| 4 | — | — |
-| 5 | — | — |
-| 6 | — | — |
-| 7 | — | — |
-| 8 | — | — |
-| 9 | — | — |
-| 10 | — | — |
-| 11 | — | — |
-| 12 | — | — |
-| 13 | — | — |
-| 14 | — | — |
-| 15 | — | — |
-| 16 | — | — |
-| 17 | — | — |
-| 18 | — | — |
-| 19 | — | — |
+| 1 | Proportional per payment; carve FET out of a gross payment | 2 Dec 2026 |
+| 2 | By itinerary, per trip: included / added / not applicable, admin override; Anthony confirms exceptions | 2 Dec 2026 |
+| 3 | Credit reduces the taxable base before FET; not a payment, no reminder; Anthony confirms | 2 Dec 2026 |
+| 4 | Anthony (FET-only login, no client names) and authorised admins; date and amount | 2 Dec 2026 |
+| 5 | Yes (catering, transport, Wi-Fi, extras); optional FET checkbox | 2 Dec 2026 |
+| 6 | Yes, adjustable per trip by admins (include / exclude, all or none) | 2 Dec 2026 |
+| 7 | Photo only for now; permissions per role settings | 2 Dec 2026 |
+| 8 | Client does not move; separate permanent reassignment; commission follows the trip, admins can split | 2 Dec 2026 |
+| 9 | All three: referral agent, broker, or typed name | 2 Dec 2026 |
+| 10 | No way to add one; add Add Referral; explain Portal Resources | 2 Dec 2026 |
+| 11 | From the trip by default, editable in the builder | 2 Dec 2026 |
+| 12 | Per leg: departure and arrival FBO, name, address, contact | 2 Dec 2026 |
+| 13 | Keep both | 2 Dec 2026 |
+| 14 | Optional: per leg / day / trip, editable, default none | 2 Dec 2026 |
+| 15 | Invitation link; super admin can send or require a reset; passwords never visible | 2 Dec 2026 |
+| 16 | Any top-down private jet, everywhere; logo on email templates (no image sent) | 2 Dec 2026 |
+| 17 | Sofia Pro Light | 2 Dec 2026 |
+| 18 | One company-wide switch; wants the event/recipient list first | 2 Dec 2026 |
+| 19 | Not yet: wants details on data sent, retention, training, permissions, redaction | 2 Dec 2026 |
