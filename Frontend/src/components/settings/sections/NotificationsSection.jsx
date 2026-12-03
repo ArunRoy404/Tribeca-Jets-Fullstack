@@ -60,32 +60,32 @@ export default function NotificationsSection() {
 
       <SettingsCard
         title="Operational automation"
-        description="Saved now. Each alert starts once it is built; until then none of these sends anything."
+        description="Operational reminders appear in the bell and, while enabled, by email."
       >
         <SettingRow
           label="Automatic flight alerts"
-          description="Notify assigned brokers when departure, delay or landing status changes."
+          description="Tell the assigned broker when someone else changes a flight status."
           checked={notifications?.flightAlertsToBrokers}
           onCheckedChange={set("flightAlertsToBrokers")}
           disabled={!canEdit}
         />
         <SettingRow
           label="Client follow-up reminders"
-          description="Create broker reminders from CRM next-follow-up dates."
+          description="Tell the client’s broker when a follow-up is near; administrators are told if no broker is assigned."
           checked={notifications?.followUpReminders}
           onCheckedChange={set("followUpReminders")}
           disabled={!canEdit}
         />
         <SettingRow
           label="Payment reminders"
-          description="Notify the responsible broker when client or operator payments are due."
+          description="Tell the broker and administrators when an invoice is coming due, due today or overdue, and whoever may pay operator bills when a bill is."
           checked={notifications?.paymentReminders}
           onCheckedChange={set("paymentReminders")}
           disabled={!canEdit}
         />
         <SettingRow
           label="Quote expiration reminders"
-          description="Warn before a client quote expires."
+          description="Warn the quote’s broker before a sent quote expires; administrators are told if no broker is assigned."
           checked={notifications?.quoteExpiryReminders}
           onCheckedChange={set("quoteExpiryReminders")}
           disabled={!canEdit}
@@ -94,7 +94,7 @@ export default function NotificationsSection() {
 
       <SettingsCard
         title="Timing"
-        description="Default timing can be overridden by individual workflows."
+        description="Reminders are checked every five minutes. Unpaid overdue invoices and bills repeat weekly."
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 w-full">
           <SettingsSelect

@@ -188,7 +188,7 @@ export const QUOTE_EXPIRY_WARNING_OPTIONS = [
 ];
 
 export const PAYMENT_REMINDER_OPTIONS = [
-  { value: "0", label: "On the due date" },
+  { value: "0", label: "Only on the due date" },
   { value: "1", label: "1 day before" },
   { value: "3", label: "3 days before" },
   { value: "7", label: "7 days before" },
@@ -326,8 +326,6 @@ export const SETTINGS_FIELDS = {
   },
   notifications: {
     notificationEmailsEnabled: "bool",
-    emailNotifications: "bool",
-    inAppNotifications: "bool",
     flightAlertsToBrokers: "bool",
     followUpReminders: "bool",
     paymentReminders: "bool",

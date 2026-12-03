@@ -3,6 +3,14 @@ import { formatTimestamp } from "@/lib/archive";
 
 /** How each kind reads in the bell. The wire value is the backend's enum. */
 const KINDS = {
+  FOLLOW_UP_DUE: { label: "Follow-up due", tone: "info" },
+  INVOICE_DUE: { label: "Invoice due", tone: "info" },
+  INVOICE_OVERDUE: { label: "Invoice overdue", tone: "destructive" },
+  OPERATOR_BILL_DUE: { label: "Operator bill due", tone: "info" },
+  OPERATOR_BILL_OVERDUE: { label: "Operator bill overdue", tone: "destructive" },
+  QUOTE_EXPIRING: { label: "Quote expiring", tone: "info" },
+  FLIGHT_STATUS: { label: "Flight status", tone: "info" },
+
   TRIP_APPROVAL_REQUESTED: { label: "Approval requested", tone: "info" },
   TRIP_APPROVAL_DECIDED: { label: "Approval decision", tone: "info" },
   TRIP_ASSIGNED: { label: "Trip assigned", tone: "info" },
