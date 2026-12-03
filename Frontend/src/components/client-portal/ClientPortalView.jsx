@@ -731,7 +731,7 @@ export default function ClientPortalView({ token }) {
                         <span className="text-[11px] uppercase tracking-[0.16em] font-semibold text-zinc-500">
                           {inv.trip?.reference
                             ? `Trip TJ-${inv.trip.reference}`
-                            : "Charter Statement"}
+                            : inv.description ?? "—"}
                         </span>
                         <StatusPill value={inv.state} />
                       </div>

@@ -19,6 +19,10 @@ export function useUpdateCredit() {
     mutationFn: clientCreditsService.update,
     onSuccess: () => {
       invalidate(queryKeys.clientCredits.all);
+      invalidate(queryKeys.trips.all);
+      invalidate(queryKeys.receivables.all);
+      invalidate(queryKeys.reports.all);
+      invalidate(queryKeys.dashboard.all);
       toastSuccess("Movement updated");
     },
     onError: (error) => toastApiError(error, "Could not update that movement"),

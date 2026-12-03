@@ -29,6 +29,8 @@ export default function ReceivablesToolbar({
   setSearch,
   state,
   setState,
+  withoutTrip,
+  setWithoutTrip,
   limit,
   setLimit,
   tab,
@@ -65,6 +67,7 @@ export default function ReceivablesToolbar({
             options={stateFilter.options}
             onChange={(label) => setState?.(stateFilter.valueByLabel[label] ?? "")}
           />
+          <FilterDropdown label="All trips" value={withoutTrip ? "No trip" : "All trips"} options={["All trips", "No trip"]} onChange={(label) => setWithoutTrip?.(label === "No trip" ? "true" : "")} />
           <PageSizeSelect value={limit} onChange={setLimit} />
         </div>
 

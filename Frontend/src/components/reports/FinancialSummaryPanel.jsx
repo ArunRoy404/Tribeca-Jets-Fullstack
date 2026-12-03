@@ -43,7 +43,7 @@ export default function FinancialSummaryPanel() {
             </div>
           ))}
           <div className="flex flex-col gap-0.5 pt-1 font-montserrat text-[11px] text-muted-foreground">
-            <p>Revenue, profit and trips count by departure date; FET and cash by payment date; AR and AP as of today.</p>
+            <p>Revenue, profit and trips count by departure date; FET and cash by payment date; AR and AP as of today. Other invoiced counts sent invoices by issue date.</p>
             {caveats.map((note) => (
               <p key={note}>{note}</p>
             ))}

@@ -18,6 +18,10 @@ export function useCreateCredit() {
     mutationFn: clientCreditsService.create,
     onSuccess: () => {
       invalidate(queryKeys.clientCredits.all);
+      invalidate(queryKeys.trips.all);
+      invalidate(queryKeys.receivables.all);
+      invalidate(queryKeys.reports.all);
+      invalidate(queryKeys.dashboard.all);
       toastSuccess("Movement recorded");
     },
     onError: (error) => toastApiError(error, "Could not record that movement"),

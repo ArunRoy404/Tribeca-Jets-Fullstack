@@ -1,5 +1,7 @@
 "use client";
 
+import { Checkbox } from "@/components/ui/checkbox";
+import { useDeskDefaults } from "@/hooks/settings/useDeskDefaults";
 import { useState } from "react";
 import { Edit, Plus, X } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -28,6 +30,9 @@ const statusOptions = (editing) =>
 
 function initialForm(invoice, draft) {
   return {
+    kind: invoice ? (invoice.tripId ? "TRIP" : "OTHER") : "TRIP",
+    description: invoice?.description ?? "",
+    chargeFet: invoice?.chargeFet ?? false,
     tripId: invoice?.tripId ?? draft?.tripId ?? "",
     clientId: invoice ? invoice.clientId : TRIP_CLIENT,
     amount: invoice?.amount ?? "",
@@ -66,6 +71,7 @@ export default function AddReceivableDialog() {
 
 function InvoiceForm({ invoice, draft, onDone }) {
   const editing = Boolean(invoice);
+  const { data: defaults } = useDeskDefaults();
   const [form, setForm] = useState(() => initialForm(invoice, draft));
   const [errors, setErrors] = useState({});
   const set = (field) => (value) => setForm((prev) => ({ ...prev, [field]: value }));
@@ -88,18 +94,21 @@ function InvoiceForm({ invoice, draft, onDone }) {
   const handleSubmit = (event) => {
     event.preventDefault();
     const next = {};
-    if (!editing && !form.tripId) next.tripId = "Choose the trip";
+    if (!editing && form.kind === "TRIP" && !form.tripId) next.tripId = "Choose the trip";
+    if (form.kind === "OTHER" && !form.description.trim()) next.description = "Describe what this invoice is for";
+    if (form.kind === "OTHER" && (!form.clientId || form.clientId === TRIP_CLIENT)) next.clientId = "Choose the client";
     if (!String(form.amount).trim()) next.amount = "Enter the amount billed";
     setErrors(next);
     if (Object.keys(next).length) return;
 
     const clear = { editing };
     const payload = {
-      ...(editing ? {} : { tripId: form.tripId }),
+      ...(editing || form.kind === "OTHER" ? {} : { tripId: form.tripId }),
+      ...(form.kind === "OTHER" ? { description: form.description.trim(), chargeFet: form.chargeFet } : {}),
       ...(form.clientId && form.clientId !== TRIP_CLIENT ? { clientId: form.clientId } : {}),
       amount: optionalNumber(form.amount),
       // A blank FET box is no FET — zero, not "leave what was there".
-      fetAmount: optionalNumber(form.fetAmount) ?? 0,
+      ...(form.kind === "TRIP" ? { fetAmount: optionalNumber(form.fetAmount) ?? 0 } : {}),
       status: form.status,
       issuedAt: form.status === "SENT" && form.issuedAt ? form.issuedAt : undefined,
       dueDate: form.dueDate || (editing ? null : undefined),
@@ -124,8 +133,9 @@ function InvoiceForm({ invoice, draft, onDone }) {
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4 w-full">
+        {!editing && <CommonSelect value={form.kind} onChange={(kind) => setForm((prev) => ({ ...prev, kind, tripId: "", clientId: kind === "OTHER" ? "" : TRIP_CLIENT }))} options={[{ value: "TRIP", label: "Trip" }, { value: "OTHER", label: "No trip (other charges)" }]} />}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
-          <FormField label="Trip" error={errors.tripId}>
+          {form.kind === "TRIP" && <FormField label="Trip" error={errors.tripId}>
             {editing ? (
               <p className="font-montserrat font-semibold text-[14px] text-purple py-2">
                 {invoice?.trip?.reference ? formatTripReference(invoice.trip.reference) : "—"}
@@ -138,25 +148,26 @@ function InvoiceForm({ invoice, draft, onDone }) {
                 invalid={Boolean(errors.tripId)}
               />
             )}
-          </FormField>
-          <FormField label="Billed to" error={errors.clientId}>
+          </FormField>}
+          <FormField label={form.kind === "OTHER" ? "Client (required)" : "Billed to"} error={errors.clientId}>
             <ClientPicker
               value={form.clientId === TRIP_CLIENT ? "" : form.clientId}
               onChange={(id) => set("clientId")(id || TRIP_CLIENT)}
-              placeholder={tripClientLabel}
-              allowClear
+              placeholder={form.kind === "OTHER" ? "Choose the client" : tripClientLabel}
+              allowClear={form.kind === "TRIP"}
               clearLabel={tripClientLabel}
             />
           </FormField>
         </div>
 
+        {form.kind === "OTHER" && <CommonInput label="Description (required)" required maxLength={300} value={form.description} error={errors.description} onChange={(e) => set("description")(e.target.value)} />}
         {!editing && trip && (
           <div className="rounded-sm border border-border bg-secondary/30 p-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-col gap-0.5 font-montserrat text-[12px]">
               <span className="text-muted-foreground">
-                Trip total{" "}
+                Amount due / remaining to invoice{" "}
                 <span className="font-semibold text-foreground">
-                  {trip.totalPrice === null || trip.totalPrice === undefined ? "not priced yet" : formatMoneyExact(trip.totalPrice)}
+                  {trip.amountDue === null || trip.amountDue === undefined ? "not priced yet" : formatMoneyExact(trip.amountDue)}
                 </span>
               </span>
               {billing?.invoiceCount > 0 && (
@@ -166,7 +177,7 @@ function InvoiceForm({ invoice, draft, onDone }) {
                 </span>
               )}
             </div>
-            {billing?.invoiceCount > 0 && trip.totalPrice && billing.invoiced >= trip.totalPrice && (
+            {billing?.invoiceCount > 0 && trip.amountDue && billing.invoiced >= trip.amountDue && (
               <span className="font-montserrat text-[12px] font-medium text-emerald-500">Trip fully invoiced</span>
             )}
             {fullCharge && (
@@ -181,6 +192,7 @@ function InvoiceForm({ invoice, draft, onDone }) {
           <FormField label="Amount, USD (before FET)" error={errors.amount}>
             <CommonInput
               type="number"
+              required
               min="0.01"
               step="0.01"
               value={form.amount}
@@ -188,7 +200,7 @@ function InvoiceForm({ invoice, draft, onDone }) {
               placeholder="e.g. 60000"
             />
           </FormField>
-          <FormField label="FET, USD (Optional)" error={errors.fetAmount}>
+          {form.kind === "TRIP" ? <FormField label="FET, USD (Optional)" error={errors.fetAmount}>
             <CommonInput
               type="number"
               min="0"
@@ -197,7 +209,10 @@ function InvoiceForm({ invoice, draft, onDone }) {
               onChange={(e) => set("fetAmount")(e.target.value)}
               placeholder="0 if none is charged"
             />
-          </FormField>
+          </FormField> : <div className="flex flex-col gap-2">
+            <label className="flex items-center gap-2 text-sm"><Checkbox checked={form.chargeFet} onCheckedChange={(value) => set("chargeFet")(Boolean(value))} />Charge FET{defaults?.defaultFetPercent == null ? "" : ` (${defaults.defaultFetPercent}%)`}</label>
+            <p className="text-sm text-muted-foreground">FET is calculated by the server after save.{editing ? ` Last saved FET: ${formatMoneyExact(invoice.fetAmount)}` : ""}</p>
+          </div>}
         </div>
 
         <div

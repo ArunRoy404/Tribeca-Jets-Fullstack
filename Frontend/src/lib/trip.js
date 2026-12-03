@@ -236,6 +236,11 @@ export function toTripDetail(trip) {
       ? { id: trip.tripRequest.id, reference: `TR-${trip.tripRequest.reference}` }
       : null,
     financial: {
+      creditApplied: trip?.creditApplied,
+      creditBeforeFet: money(trip?.creditBeforeFet),
+      creditAfterFet: money(trip?.creditAfterFet),
+      taxableBase: money(trip?.taxableBase),
+      amountDue: money(trip?.amountDue),
       basePrice: money(trip?.basePrice),
       fet: money(trip?.fetAmount),
       extras: money(trip?.extrasTotal),

@@ -242,7 +242,7 @@ export function toPriorityItem(item) {
       return {
         ...base,
         title: `${displayName(item?.client)} owes ${formatMoneyExact(item?.invoice?.balance)} on ${item?.invoice?.number ?? "an invoice"}`,
-        meta: formatTripReference(item?.trip?.reference),
+        meta: item?.trip ? formatTripReference(item.trip.reference) : item?.description ?? "—",
         href: `/dashboard/invoices?invoice=${item?.invoice?.id}`,
       };
     case "OPERATOR_PAYMENT":
@@ -334,6 +334,10 @@ const ACTIVITY_PHRASES = {
   "trip.created": "created trip",
   "trip.booked_from_quote": "booked trip",
   "trip.updated": "updated trip",
+  "trip.credit_applied": "applied credit to trip",
+  "trip.credit_changed": "changed credit on trip",
+  "trip.credit_withdrawn": "withdrew credit from trip",
+  "trip.credit_restored": "restored credit on trip",
   "trip.status_changed": "moved trip",
   "trip.archived": "archived trip",
   "trip.bulk_archived": "archived trip",

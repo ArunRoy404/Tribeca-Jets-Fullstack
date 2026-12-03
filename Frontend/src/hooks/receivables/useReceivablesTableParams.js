@@ -23,6 +23,7 @@ const SCHEMA = {
   ...paginationFields(SORTABLE),
   search: searchField(),
   state: filterField(INVOICE_STATES),
+  withoutTrip: filterField(["true"]),
   /** The invoice whose sheet is open — view state, never sent to the API. */
   invoice: { default: "", parse: stringParam(36), local: true },
 };
@@ -39,7 +40,7 @@ export function useReceivablesTableParams() {
     setValues,
     tab: values.archived ? ARCHIVE_TABS.ARCHIVED : ARCHIVE_TABS.LIVE,
     setTab: (tab) => setters.setArchived(tab === ARCHIVE_TABS.ARCHIVED),
-    hasFilters: Boolean(values.search || values.state),
+    hasFilters: Boolean(values.search || values.state || values.withoutTrip),
     clearFilters: reset,
   };
 }

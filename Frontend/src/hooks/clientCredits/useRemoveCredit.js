@@ -19,6 +19,10 @@ export function useRemoveCredit() {
     mutationFn: clientCreditsService.remove,
     onSuccess: () => {
       invalidate(queryKeys.clientCredits.all);
+      invalidate(queryKeys.trips.all);
+      invalidate(queryKeys.receivables.all);
+      invalidate(queryKeys.reports.all);
+      invalidate(queryKeys.dashboard.all);
       toastSuccess("Movement withdrawn", "It no longer counts towards the balance.");
     },
     onError: (error) => toastApiError(error, "Could not withdraw that movement"),

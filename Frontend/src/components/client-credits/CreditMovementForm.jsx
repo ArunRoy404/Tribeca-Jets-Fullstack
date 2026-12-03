@@ -1,5 +1,6 @@
 "use client";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { useMemo, useState } from "react";
 import TripPicker from "@/components/trips/TripPicker";
 import { Button } from "@/components/ui/button";
@@ -50,6 +51,7 @@ export default function CreditMovementForm({
   const [reference, setReference] = useState(initial?.reference ?? "");
   // "Used towards another trip" as a real link (Trips, #11) — this client's
   // own trips only, the same rule the API enforces.
+  const [beforeFet, setBeforeFet] = useState(initial?.beforeFet ?? true);
   const [tripId, setTripId] = useState(initial?.appliedToTripId ?? "");
   const owner = clientId ?? initial?.clientId;
   // Paged and searched by the server, narrowed to this client.
@@ -78,6 +80,7 @@ export default function CreditMovementForm({
     if (!canSave) return;
     onSubmit?.({
       type,
+      beforeFet: type === "APPLICATION" && tripId ? beforeFet : true,
       amount: numeric,
       occurredAt,
       // Trimmed to nothing means "not given", never an empty string — the API
@@ -155,6 +158,10 @@ export default function CreditMovementForm({
         </div>
       )}
 
+      {type === "APPLICATION" && tripId && <div className="flex flex-col gap-2">
+        <label className="flex items-center gap-2 text-sm"><Checkbox checked={beforeFet} onCheckedChange={(value) => setBeforeFet(Boolean(value))} />Reduce the taxable amount (before FET)</label>
+        <p className="text-sm text-muted-foreground">Credit comes off the charter price before FET is worked out. Untick only if your accountant says this credit must not reduce the taxable amount.</p>
+      </div>}
       <CommonInput
         label="Reason (Optional)"
         name="reason"

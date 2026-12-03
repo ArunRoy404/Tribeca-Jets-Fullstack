@@ -26,7 +26,7 @@ export default function ReceivableCard({ item, onClick, actions, archived = fals
         <div className="flex flex-col gap-1 min-w-0">
           <span className="font-montserrat font-bold text-[13px] text-foreground truncate">{item?.client}</span>
           <span className="font-montserrat font-semibold text-[11px] text-purple">
-            {item?.number} · {item?.tripReference}
+            {item?.number} · {item?.subject}
           </span>
         </div>
         <div className="flex flex-col items-end gap-2" onClick={(e) => e.stopPropagation()}>

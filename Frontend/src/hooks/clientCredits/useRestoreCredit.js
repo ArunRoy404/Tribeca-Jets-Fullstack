@@ -19,6 +19,10 @@ export function useRestoreCredit() {
     mutationFn: clientCreditsService.restore,
     onSuccess: () => {
       invalidate(queryKeys.clientCredits.all);
+      invalidate(queryKeys.trips.all);
+      invalidate(queryKeys.receivables.all);
+      invalidate(queryKeys.reports.all);
+      invalidate(queryKeys.dashboard.all);
       toastSuccess("Movement restored");
     },
     onError: (error) => toastApiError(error, "Could not restore that movement"),

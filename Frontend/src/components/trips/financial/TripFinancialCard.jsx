@@ -103,6 +103,12 @@ export default function TripFinancialCard({ trip }) {
         <StatBox label="Commissions" value={mayViewCommissions && data ? String(data.meta?.total ?? 0) : "—"} />
       </div>
 
+      {f.creditApplied > 0 && <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+        <StatBox label="Credit applied (before FET)" value={`−${f.creditBeforeFet}`} />
+        <StatBox label="Credit applied (after FET)" value={`−${f.creditAfterFet}`} />
+        <StatBox label={`FET on ${f.taxableBase}`} value={f.fet} />
+        <StatBox label="Amount due" value={f.amountDue} />
+      </div>}
       {mayViewReceivables && (
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">

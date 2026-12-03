@@ -53,6 +53,8 @@ export function toReceivableRow(invoice) {
   return {
     id: invoice?.id,
     number: invoice?.number || DASH,
+    description: invoice?.description ?? null,
+    subject: trip?.reference ? `TJ-${trip.reference}` : invoice?.description ?? DASH,
     tripId: invoice?.tripId ?? null,
     tripReference: trip?.reference ? `TJ-${trip.reference}` : DASH,
     tripDate: formatCalendarDate(trip?.departureDate),
@@ -71,7 +73,7 @@ export function toReceivableRow(invoice) {
     state: formatInvoiceState(invoice?.state),
     rawState: invoice?.state ?? null,
     rawStatus: invoice?.status ?? null,
-    broker: trip?.assignedBroker ? personName(trip.assignedBroker) : "Unassigned",
+    broker: trip ? (trip.assignedBroker ? personName(trip.assignedBroker) : "Unassigned") : DASH,
     method: last ? formatPaymentMethod(last.method) : DASH,
     lastPaid: last ? formatCalendarDate(last.paidAt) : DASH,
     paymentCount: invoice?.paymentCount ?? 0,

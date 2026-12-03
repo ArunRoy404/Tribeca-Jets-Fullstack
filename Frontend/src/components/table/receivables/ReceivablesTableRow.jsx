@@ -49,7 +49,7 @@ export default function ReceivablesTableRow({
           ) : (
             <span>{item?.tripReference}</span>
           )}
-          <span className="text-[11px] text-muted-foreground">{item?.tripDate}</span>
+          <span className="text-[11px] text-muted-foreground">{item?.description ?? item?.tripDate}</span>
         </div>
       </TableCell>
       <TableCell className={`${CELL} font-bold text-foreground`}>{item?.total}</TableCell>

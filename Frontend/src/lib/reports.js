@@ -150,6 +150,7 @@ export function toReportTiles(summary) {
 export function toFinancialSummary(summary) {
   if (!summary) return [];
   return [
+    { label: "Other invoiced (no trip)", value: formatMoney(summary?.otherInvoiced), tone: "info" },
     { label: "Total Revenue", value: formatMoney(summary?.revenue), tone: "success" },
     { label: "Total FET Collected", value: formatMoney(summary?.collected?.fet), tone: "info" },
     { label: "Cash Collected", value: formatMoney(summary?.collected?.cash), tone: "success" },

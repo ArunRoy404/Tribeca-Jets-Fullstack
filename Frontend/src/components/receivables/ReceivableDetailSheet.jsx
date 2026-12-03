@@ -74,7 +74,7 @@ export default function ReceivableDetailSheet() {
                 {item.isArchived && <StatusBadge status="Archived" />}
               </div>
               <p className="font-montserrat text-[12px] text-muted-foreground">
-                {item.number} · {item.tripReference}
+                {item.number} · {item.subject}
               </p>
             </div>
             <Button asChild variant="outline" size="sm" className="gap-1.5 h-9 px-3 text-[12px] shrink-0">

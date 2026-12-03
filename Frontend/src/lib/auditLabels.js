@@ -19,6 +19,7 @@ const FIELD_LABELS = {
   quoteDeadline: "quote deadline", estimatedArrival: "arrival estimate", trackingUrl: "tracking link",
   operatorConfirmed: "operator confirmed", contractSent: "contract sent",
   contractReceived: "contract received", operatorPaymentReceived: "operator payment received",
+  beforeFet: "credit before FET", chargeFet: "charge FET",
   amount: "amount", occurredAt: "date", appliedToTripId: "applied to trip", reason: "reason",
   fileUrl: "file", uploadId: "file", description: "description",
   tripRequestId: "trip request", source: "source", title: "title", category: "category",

@@ -135,6 +135,8 @@ export default function ReceivablesContainer({ revealDelay = 0 }) {
         <ReceivablesToolbar
           search={params.search}
           setSearch={params.setSearch}
+          withoutTrip={params.withoutTrip}
+          setWithoutTrip={params.setWithoutTrip}
           state={params.state}
           setState={params.setState}
           limit={params.limit}
@@ -159,7 +161,7 @@ export default function ReceivablesContainer({ revealDelay = 0 }) {
                 ? "Archived invoices appear here and can be restored."
                 : params.hasFilters
                   ? "Try clearing a filter."
-                  : "Invoices are raised on a trip — here, or from the trip's own page."
+                  : "Raise an invoice for a trip or other charges."
             }
             onRetry={refetch}
           />

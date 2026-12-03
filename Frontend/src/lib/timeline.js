@@ -45,6 +45,10 @@ const EVENT_PHRASES = {
   "trip.created": "booked this trip",
   "trip.booked_from_quote": "booked this trip from its quote",
   "trip.updated": "updated this trip",
+  "trip.credit_applied": "applied credit to this trip",
+  "trip.credit_changed": "changed credit on this trip",
+  "trip.credit_withdrawn": "withdrew credit from this trip",
+  "trip.credit_restored": "restored credit on this trip",
   "trip.status_changed": "moved this trip",
   "trip.archived": "archived this trip",
   "trip.bulk_archived": "archived this trip",
@@ -152,6 +156,9 @@ export function describeEvent(entry) {
     return `Payment of ${formatMoneyExact(entry?.metadata?.amount)} ${verb} on ${entry?.metadata?.number ?? "—"}${method ? ` (${method})` : ""}`;
   }
 
+  if (entry?.action?.startsWith("trip.credit_") && entry?.metadata?.amount != null) {
+    return `${phrase} — ${formatMoneyExact(entry.metadata.amount)} (${entry.metadata.beforeFet ? "before FET" : "after FET"})`;
+  }
   const status = entry?.metadata?.changes?.status;
   if (status?.to) {
     return `${phrase} — status ${status.from ?? "unset"} → ${status.to}`;
