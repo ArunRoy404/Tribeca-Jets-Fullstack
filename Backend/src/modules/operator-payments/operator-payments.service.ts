@@ -1,3 +1,4 @@
+import { addDays } from '../../common/dates/reminders.js';
 import {
   BadRequestException,
   Injectable,
@@ -164,6 +165,22 @@ export class OperatorPaymentsService {
   private scope(user: AuthenticatedUser): Prisma.OperatorPayableWhereInput {
     if (reachOf(user.access, Module.OPERATOR_PAYMENTS) === Reach.ALL) return {};
     return { trip: this.trips.visibleWhere(user) };
+  }
+
+  /** System read: owed, live bills only, including overdue candidates. */
+  async remindable(today: Date, daysAhead: number) {
+    const rows = await this.prisma.operatorPayable.findMany({
+      where: { deletedAt: null, status: OperatorPayableStatus.OPEN, trip: { deletedAt: null },
+        dueDate: { lte: addDays(today, daysAhead) } },
+      select: { id: true, reference: true, createdAt: true, dueDate: true, status: true,
+        amount: true, payments: { where: { deletedAt: null }, select: { amount: true } },
+        operator: { select: { name: true } }, trip: { select: { assignedBrokerId: true } } },
+    });
+    return rows.map((row) => ({ row, figures: payableFigures(row, today) }))
+      .filter(({ figures }) => figures.balance > 0)
+      .map(({ row, figures }) => ({ id: row.id, number: payableNumber(row.reference, row.createdAt),
+        dueDate: row.dueDate!, state: figures.state, name: row.operator.name,
+        assignedBrokerId: row.trip?.assignedBrokerId ?? null }));
   }
 
   /** A bounded calendar slice, under this module's own reach. */

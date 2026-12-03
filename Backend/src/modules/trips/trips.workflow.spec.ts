@@ -125,3 +125,30 @@ describe('trip completion earns commissions in both paths', () => {
     expect(Object.keys(legSelect).filter((key) => !['originAirport', 'destinationAirport'].includes(key) && !(key in TripLegScalarFieldEnum))).toEqual([]);
   });
 });
+
+
+describe('flight events follow the write transaction', () => {
+  it('calls the observer after commit with the actual change flag', async () => {
+    const { service, prisma } = setup();
+    let committed = false;
+    const transact = prisma.$transaction.getMockImplementation()!;
+    prisma.$transaction.mockImplementation(async (run) => {
+      const result = await transact(run);
+      committed = true;
+      return result;
+    });
+    const observer = vi.fn(async (_row, changed) => {
+      expect(committed).toBe(true);
+      expect(changed).toBe(true);
+    });
+    await service.updateFlight(user, 'leg', { flightStatus: FlightStatus.LANDED }, observer);
+    expect(observer).toHaveBeenCalledTimes(1);
+  });
+  it('does not call an observer when the transaction fails', async () => {
+    const { service, prisma } = setup();
+    prisma.$transaction.mockRejectedValue(new Error('write failed'));
+    const observer = vi.fn();
+    await expect(service.updateFlight(user, 'leg', { flightStatus: FlightStatus.LANDED }, observer)).rejects.toThrow('write failed');
+    expect(observer).not.toHaveBeenCalled();
+  });
+});

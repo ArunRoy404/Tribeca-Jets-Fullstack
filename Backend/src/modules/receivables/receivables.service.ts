@@ -1,3 +1,4 @@
+import { addDays } from '../../common/dates/reminders.js';
 import type { MarkedSent, SendFailure } from '../../common/email/marked-sent.js';
 import {
   BadRequestException,
@@ -197,6 +198,22 @@ export class ReceivablesService {
     if (!canDo(user.access, Module.RECEIVABLES, Action.ARCHIVE)) {
       throw new ForbiddenException(`Only an administrator can ${what}.`);
     }
+  }
+
+  /** System read: owed, live bills only, including overdue candidates. */
+  async remindable(today: Date, daysAhead: number) {
+    const rows = await this.prisma.invoice.findMany({
+      where: { deletedAt: null, status: InvoiceStatus.SENT, trip: { deletedAt: null },
+        dueDate: { lte: addDays(today, daysAhead) } },
+      select: { id: true, reference: true, createdAt: true, dueDate: true, status: true,
+        amount: true, fetAmount: true, payments: { where: { deletedAt: null }, select: { amount: true } },
+        client: { select: { firstName: true, lastName: true, companyName: true } }, trip: { select: { assignedBrokerId: true } } },
+    });
+    return rows.map((row) => ({ row, figures: invoiceFigures(row, today) }))
+      .filter(({ figures }) => figures.balance > 0)
+      .map(({ row, figures }) => ({ id: row.id, number: invoiceNumber(row.reference, row.createdAt),
+        dueDate: row.dueDate!, state: figures.state, name: row.client.companyName ?? `${row.client.firstName} ${row.client.lastName}`,
+        assignedBrokerId: row.trip?.assignedBrokerId ?? null }));
   }
 
   /** A bounded calendar slice, under this module's own reach. */

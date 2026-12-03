@@ -2858,6 +2858,7 @@ export class TripsService {
     user: AuthenticatedUser,
     legId: string,
     dto: FlightUpdateInput,
+    afterCommit?: (row: LegViewRow, statusChanged: boolean) => Promise<void>,
   ): Promise<LegViewRow> {
     const leg = await this.prisma.tripLeg.findFirst({
       where: { id: legId, trip: this.visibilityScope(user) },
@@ -3009,7 +3010,9 @@ export class TripsService {
       }
     });
 
-    return this.flight(user, legId);
+    const result = await this.flight(user, legId);
+    await afterCommit?.(result, statusChanged);
+    return result;
   }
 
   /**

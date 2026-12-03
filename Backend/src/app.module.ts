@@ -1,3 +1,4 @@
+import { RemindersModule } from './modules/reminders/reminders.module.js';
 import { DiscoveryModule } from '@nestjs/core';
 import { Module } from '@nestjs/common';
 import { PasswordChangeGuard } from './common/guards/password-change.guard.js';
@@ -86,6 +87,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
     QuotesModule,
     NotesModule,
     NotificationsModule,
+    RemindersModule,
     ClientCreditsModule,
     CharterRatesModule,
     TripsModule,

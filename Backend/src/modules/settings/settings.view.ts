@@ -48,8 +48,6 @@ export interface SettingsRow {
   codeSendWindowMinutes: number;
   codeAttemptLimit: number | null;
   notificationEmailsEnabled: boolean;
-  emailNotifications: boolean;
-  inAppNotifications: boolean;
   flightAlertsToBrokers: boolean;
   followUpReminders: boolean;
   paymentReminders: boolean;
@@ -77,7 +75,7 @@ export const SECTIONS = {
     'codeSendLimit', 'codeSendWindowMinutes', 'codeAttemptLimit',
   ],
   notifications: [
-    'notificationEmailsEnabled', 'emailNotifications', 'inAppNotifications', 'flightAlertsToBrokers', 'followUpReminders',
+    'notificationEmailsEnabled', 'flightAlertsToBrokers', 'followUpReminders',
     'paymentReminders', 'quoteExpiryReminders', 'quoteExpiryWarningHours', 'paymentReminderDays',
     'followUpReminderMinutes',
   ],

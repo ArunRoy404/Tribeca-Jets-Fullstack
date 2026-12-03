@@ -46,8 +46,6 @@ const row: SettingsRow = {
   codeSendLimit: 3,
   codeSendWindowMinutes: 15,
   codeAttemptLimit: 5,
-  emailNotifications: true,
-  inAppNotifications: true,
   flightAlertsToBrokers: true,
   followUpReminders: true,
   paymentReminders: true,
@@ -209,5 +207,18 @@ describe('PATCH /settings validation', () => {
     expect(settingsDiff(row, { rateLimits: { failedSignInLimit: null } })).toEqual({
       failedSignInLimit: { from: 5, to: null },
     });
+  });
+});
+
+
+describe('B10 notification settings contract', () => {
+  it('returns only the effective channel switch and implemented reminder controls', () => {
+    expect(Object.keys(settingsView(row).notifications)).toEqual([
+      'notificationEmailsEnabled', 'flightAlertsToBrokers', 'followUpReminders',
+      'paymentReminders', 'quoteExpiryReminders', 'quoteExpiryWarningHours',
+      'paymentReminderDays', 'followUpReminderMinutes',
+    ]);
+    expect(settingsView({ ...row, notificationEmailsEnabled: false }).notifications.notificationEmailsEnabled).toBe(false);
+    expect(updateSettingsSchema.parse({ notifications: { notificationEmailsEnabled: false } }).notifications).toEqual({ notificationEmailsEnabled: false });
   });
 });

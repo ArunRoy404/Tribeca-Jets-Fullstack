@@ -107,6 +107,60 @@ describe('notify()', () => {
     );
   });
 
+  it('keys arbitrate each recipient: duplicates get neither a row nor an email; a new recipient still gets both', async () => {
+    const { service, prisma, mail } = build();
+    const keys = new Set<string>();
+    const create = vi.fn().mockImplementation(async ({ data }) => {
+      const key = `${data.recipientId}:${data.dedupeKey}`;
+      if (keys.has(key)) throw { code: 'P2002' };
+      keys.add(key);
+      return { id: key };
+    });
+    // Existing holders are read first, so a repeat never reaches the insert.
+    const findMany = vi.fn().mockImplementation(async ({ where }) =>
+      (where.recipientId.in as string[])
+        .filter((id) => keys.has(`${id}:${where.dedupeKey}`))
+        .map((recipientId) => ({ recipientId })));
+    Object.assign(prisma.notification, { create, findMany });
+    const notice = { ...NOTICE, dedupeKey: 'trip:t' };
+    prisma.user.findMany.mockResolvedValueOnce([{ id: 'a', email: 'a@example.com', firstName: 'Ana' }]);
+    expect(await service.notify(['a'], notice)).toEqual({ notified: 1, emailed: ['a'] });
+    expect(await service.notify(['a', 'b'], notice)).toEqual({ notified: 1, emailed: ['b'] });
+    expect(await service.notify(['a', 'b'], notice)).toEqual({ notified: 0, emailed: [] });
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(mail.sendNotification).toHaveBeenCalledTimes(2);
+    expect(prisma.notification.createMany).not.toHaveBeenCalled();
+  });
+
+  it('a concurrent insert of the same key (unique violation) is skipped, not emailed', async () => {
+    const { service, prisma, mail } = build();
+    const create = vi.fn().mockRejectedValue({ code: 'P2002' });
+    Object.assign(prisma.notification, { create, findMany: vi.fn().mockResolvedValue([]) });
+    prisma.user.findMany.mockResolvedValueOnce([{ id: 'a', email: 'a@example.com', firstName: 'Ana' }]);
+    expect(await service.notify(['a'], { ...NOTICE, dedupeKey: 'trip:t' })).toEqual({ notified: 0, emailed: [] });
+    expect(mail.sendNotification).not.toHaveBeenCalled();
+  });
+
+  it('a keyed notice writes row by row, never with createMany', async () => {
+    const { service, prisma, mail } = build();
+    const create = vi.fn().mockResolvedValue({});
+    Object.assign(prisma.notification, { create, findMany: vi.fn().mockResolvedValue([]) });
+    await service.notify(['a', 'b'], { ...NOTICE, dedupeKey: 'k' });
+    expect(prisma.notification.createMany).not.toHaveBeenCalled();
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(mail.sendNotification).toHaveBeenCalledTimes(2);
+    expect(mail.sendNotification).toHaveBeenCalledTimes(2);
+    expect(prisma.notification.createMany).not.toHaveBeenCalled();
+  });
+
+  it('without a key repeated events still write and email every time', async () => {
+    const { service, prisma, mail } = build();
+    await service.notify(['a', 'b'], NOTICE);
+    await service.notify(['a', 'b'], NOTICE);
+    expect(prisma.notification.createMany).toHaveBeenCalledTimes(2);
+    expect(mail.sendNotification).toHaveBeenCalledTimes(4);
+  });
+
   it('writes and emails nothing when nobody is left to tell', async () => {
     const { service, prisma, mail } = build([]);
     expect((await service.notify(['gone'], NOTICE)).notified).toBe(0);

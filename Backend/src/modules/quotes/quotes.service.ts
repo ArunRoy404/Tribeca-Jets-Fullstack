@@ -254,6 +254,18 @@ export type QuoteStats = {
 
 @Injectable()
 export class QuotesService {
+  /** System reminder candidates; the scheduler checks the zoned expiry instant. */
+  async expiringBetween(from: Date, to: Date) {
+    const rows = await this.prisma.quote.findMany({
+      where: { deletedAt: null, status: { in: [QuoteStatus.SENT, QuoteStatus.VIEWED] },
+        validUntil: { gte: from, lte: to } },
+      select: { id: true, reference: true, validUntil: true, assignedBrokerId: true,
+        client: { select: { firstName: true, lastName: true, companyName: true } } },
+    });
+    return rows.map(({ client, ...row }) => ({ ...row,
+      name: client.companyName ?? `${client.firstName} ${client.lastName}` }));
+  }
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,

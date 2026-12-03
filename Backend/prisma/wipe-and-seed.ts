@@ -95,8 +95,6 @@ async function main(): Promise<void> {
       idleWarningMinutes: 1,
       showIdleWarning: true,
       requireAdminTwoFactor: false,
-      emailNotifications: true,
-      inAppNotifications: true,
       flightAlertsToBrokers: true,
       followUpReminders: true,
       paymentReminders: true,

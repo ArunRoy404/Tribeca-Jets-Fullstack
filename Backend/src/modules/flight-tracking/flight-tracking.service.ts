@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { SettingsService } from '../settings/settings.service.js';
+import { NotificationKind } from '../../generated/prisma/enums.js';
+import { formatTime } from '../email-templates/email.merge.js';
+import { Injectable, Logger } from '@nestjs/common';
 import { paginate, type AuthenticatedUser, type Paginated } from '../../common/types/api.types.js';
 import { toPrismaPagination } from '../../common/dto/pagination.dto.js';
 import { Action, canDo, Module } from '../../common/authorization/access.js';
@@ -20,7 +24,10 @@ import type { FlightStatsInput, QueryFlightsInput, UpdateFlightInput } from './d
  */
 @Injectable()
 export class FlightTrackingService {
-  constructor(private readonly trips: TripsService) {}
+  private readonly logger = new Logger(FlightTrackingService.name);
+  constructor(private readonly trips: TripsService,
+    private readonly notifications: NotificationsService,
+    private readonly settings: SettingsService) {}
 
   private filter(query: FlightStatsInput): ScheduleFilter {
     const { status, type, assignedBrokerId, operatorId, aircraftId, search } = query;
@@ -60,6 +67,20 @@ export class FlightTrackingService {
   }
 
   async update(user: AuthenticatedUser, legId: string, dto: UpdateFlightInput) {
-    return serialiseLeg(await this.trips.updateFlight(user, legId, dto), this.receivables(user));
+    const row = await this.trips.updateFlight(user, legId, dto, async (flight, changed) => {
+      const brokerId = flight.trip.assignedBroker?.id;
+      if (!changed || !brokerId || brokerId === user.id) return;
+      try {
+        if (!(await this.settings.read()).flightAlertsToBrokers) return;
+        const status = flight.flightStatus?.toLowerCase().replaceAll('_', ' ') ?? '';
+        await this.notifications.notify([brokerId], {
+          kind: NotificationKind.FLIGHT_STATUS,
+          title: `TJ-${flight.trip.reference} leg ${flight.sequence} ${flight.originAirport?.icao ?? '—'}–${flight.destinationAirport?.icao ?? '—'}: ${status}`,
+          body: flight.estimatedArrival ? `Estimated arrival: ${formatTime(flight.estimatedArrival)}` : null,
+          link: `/dashboard/trips/${flight.trip.id}`, actorId: user.id,
+        });
+      } catch { this.logger.warn('Flight status notification failed count=1'); }
+    });
+    return serialiseLeg(row, this.receivables(user));
   }
 }

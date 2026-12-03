@@ -130,8 +130,6 @@ const rateLimitsSchema = z
 const notificationsSchema = z
   .object({
     notificationEmailsEnabled: z.boolean().optional(),
-    emailNotifications: z.boolean().optional(),
-    inAppNotifications: z.boolean().optional(),
     flightAlertsToBrokers: z.boolean().optional(),
     followUpReminders: z.boolean().optional(),
     paymentReminders: z.boolean().optional(),

@@ -175,6 +175,18 @@ function followUpFilter(
 
 @Injectable()
 export class ClientsService {
+  /** System reminder read: only live clients in the bounded follow-up window. */
+  async followUpsDue(from: Date, to: Date) {
+    const rows = await this.prisma.client.findMany({
+      where: { deletedAt: null, nextFollowUpAt: { gte: from, lte: to } },
+      select: { id: true, firstName: true, lastName: true, companyName: true,
+        assignedBrokerId: true, nextFollowUpAt: true, followUpNote: true },
+    });
+    return rows.map(({ firstName, lastName, companyName, ...row }) => ({
+      ...row, name: companyName ?? `${firstName} ${lastName}`,
+    }));
+  }
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,

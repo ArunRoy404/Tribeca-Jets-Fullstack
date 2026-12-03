@@ -12,6 +12,8 @@ model Notification {
   recipientId String @db.Uuid
   recipient   User   @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
 
+  dedupeKey String? @db.VarChar(200)
+
   kind  NotificationKind
   title String           @db.VarChar(200)
   body  String?
@@ -29,6 +31,7 @@ model Notification {
   updatedById String?  @db.Uuid
   updatedBy   User?    @relation("NotificationUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
+  @@unique([recipientId, dedupeKey])
   @@index([recipientId, createdAt])
   @@index([recipientId, readAt])
   @@map("notifications")
@@ -37,6 +40,13 @@ model Notification {
 /// What happened. A new kind is a value here and a call to `notify()` from
 /// the module where it happens.
 enum NotificationKind {
+  FOLLOW_UP_DUE
+  INVOICE_DUE
+  INVOICE_OVERDUE
+  OPERATOR_BILL_DUE
+  OPERATOR_BILL_OVERDUE
+  QUOTE_EXPIRING
+  FLIGHT_STATUS
   TRIP_APPROVAL_REQUESTED
   TRIP_APPROVAL_DECIDED
   TRIP_ASSIGNED

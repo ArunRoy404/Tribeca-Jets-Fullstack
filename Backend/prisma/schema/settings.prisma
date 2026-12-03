@@ -87,8 +87,6 @@ model CompanySettings {
   codeAttemptLimit          Int?              @default(5)
 
   // ---- Notifications & automation (stored; read when their senders exist) ---
-  emailNotifications      Boolean @default(true)
-  inAppNotifications      Boolean @default(true)
   flightAlertsToBrokers   Boolean @default(true)
   followUpReminders       Boolean @default(true)
   paymentReminders        Boolean @default(true)
