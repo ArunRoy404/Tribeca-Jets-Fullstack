@@ -52,6 +52,7 @@ export const Action = {
   VIEW_MONEY: "VIEW_MONEY",
   VIEW_SENSITIVE: "VIEW_SENSITIVE",
   MANAGE_ACCESS: "MANAGE_ACCESS",
+  RESET_PASSWORD: "RESET_PASSWORD",
 };
 
 export const Reach = {

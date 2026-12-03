@@ -9,11 +9,10 @@ import { toastApiError, toastInfo, toastSuccess } from "@/lib/toast";
 /**
  * Invites a team member.
  *
- * Call with `{ email, password, firstName, lastName, phone?, role,
+ * Call with `{ email, firstName, lastName, phone?, role,
  * permissions? }`.
  *
- * The API creates the account in `INVITED` status with the password the
- * inviter set, emailed with the invitation; the first sign-in activates it.
+ * The API emails a single-use activation link; the invitee chooses their password.
  */
 export function useInviteUser() {
   return useMutation({
@@ -27,8 +26,8 @@ export function useInviteUser() {
         .filter(Boolean)
         .join(" ");
       toastSuccess(
-        `${name || data?.user?.email} was invited`,
-        "They show as Invited until their first sign-in.",
+        data?.invitation?.emailSent === false ? `${name || data?.user?.email} was invited` : "Invitation link sent",
+        "They activate the account by setting their password through the invitation link.",
       );
 
       // Without SMTP no mail was sent, and the invitee would wait forever for

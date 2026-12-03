@@ -13,3 +13,6 @@ export { useInviteUser } from "./useInviteUser";
 export { useUpdateUser } from "./useUpdateUser";
 export { useWithdrawInvitation } from "./useWithdrawInvitation";
 export { useUsersTableParams, USERS_TABS } from "./useUsersTableParams";
+export { useResendInvitation } from "./useResendInvitation";
+export { useSendPasswordReset } from "./useSendPasswordReset";
+export { useRequirePasswordChange } from "./useRequirePasswordChange";

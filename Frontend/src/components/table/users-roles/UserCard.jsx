@@ -22,6 +22,7 @@ export default function UserCard({ item, onClick, actions }) {
         <div className="flex flex-col items-end gap-2" onClick={(e) => e.stopPropagation()}>
           {actions && <RowActionsMenu items={actions} />}
           {item?.status && <StatusBadge status={item?.status} bordered />}
+          {item?.passwordChangeRequired && <StatusBadge status="Must change password" bordered />}
         </div>
       </div>
 

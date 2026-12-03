@@ -7,6 +7,8 @@ import { request, requestWithMeta } from "@/lib/axios";
  * side effect lives in the hooks, so these stay trivially reusable and testable.
  */
 export const authService = {
+  checkPasswordLink: (token) => request({ url: "/auth/set-password/check", method: "POST", data: { token } }),
+  setPasswordLink: (payload) => request({ url: "/auth/set-password", method: "POST", data: payload }),
   /**
    * POST /auth/login
    * → { requiresTwoFactor: false, user }            session is live

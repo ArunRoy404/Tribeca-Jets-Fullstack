@@ -29,7 +29,7 @@ export function useVerifyTwoFactor() {
       clearFlow?.();
 
       toastSuccess("Signed in successfully");
-      router.push("/sign-in/complete");
+      router.push(data?.user?.passwordChangeRequired ? "/change-password" : "/sign-in/complete");
     },
     onError: (error) => toastApiError(error, "Could not verify that code"),
   });

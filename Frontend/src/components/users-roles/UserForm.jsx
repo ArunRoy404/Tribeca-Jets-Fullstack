@@ -2,9 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { X, Pencil, UserPlus, Info, Eye, EyeOff, RefreshCw, ShieldCheck, UserRound } from "lucide-react";
+import { X, Pencil, UserPlus, Info, ShieldCheck, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import CommonInput from "@/components/common/CommonInput";
 import DetailHeader from "@/components/common/DetailHeader";
 import FormPageTitle from "@/components/common/FormPageTitle";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
@@ -47,31 +47,12 @@ const EMPTY_FORM = {
   firstName: "",
   lastName: "",
   phone: "",
-  password: "",
   role: "BROKER",
   status: "ACTIVE",
   // Null means "the role's defaults", resolved once they load.
   permissions: null,
   ...commissionTermsForm(null),
 };
-
-const PASSWORD_ALPHABETS = ["ABCDEFGHJKLMNPQRSTUVWXYZ", "abcdefghijkmnpqrstuvwxyz", "23456789", "!@#$%&*?"];
-
-/**
- * A strong password that already meets the API's policy (10+ characters, an
- * uppercase and a lowercase letter, a number). Look-alike characters (O/0,
- * l/1) are left out, because the invitee may have to type it from an email.
- */
-function generatePassword(length = 14) {
-  const pick = (alphabet) => alphabet[crypto.getRandomValues(new Uint32Array(1))[0] % alphabet.length];
-  const all = PASSWORD_ALPHABETS.join("");
-  const chars = [...PASSWORD_ALPHABETS.map(pick), ...Array.from({ length: length - PASSWORD_ALPHABETS.length }, () => pick(all))];
-  for (let i = chars.length - 1; i > 0; i -= 1) {
-    const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
-    [chars[i], chars[j]] = [chars[j], chars[i]];
-  }
-  return chars.join("");
-}
 
 /** Splits a display name back into the two fields the API takes. */
 function splitName(name) {
@@ -127,8 +108,8 @@ function Note({ tone = "info", children }) {
  * Details on the left, permissions on the right (stacked on a phone), Save in
  * the header that stays in view. Leaving with unsaved changes asks first.
  *
- * **Inviting sets the first password** (6 Oct 2026): the invitation email
- * carries it, and the first sign-in activates the account. **Permissions are
+ * **Invitees set their own password through a single-use link** (Ari Q15,
+ * 3 Dec 2026). **Permissions are
  * per person** (7 Oct 2026): picking a role loads its defaults, and someone
  * holding Users & Roles · Change roles & permissions adjusts them for this one
  * account. Changing an existing person's role resets them to the new role's
@@ -150,14 +131,13 @@ export default function UserForm({ editingUser = null }) {
   const mayManageAccess = canAccess(Module.USERS, Action.MANAGE_ACCESS) && !isSelf && !isOwner;
   const showRole = isEditing ? mayManageAccess : true;
   // An outstanding invitation has no status to set: the account activates
-  // itself on the first sign-in, and the API refuses the change.
+  // itself when the invitation link is redeemed, and the API refuses the change.
   const isInvited = isPendingInvite(editingUser?.rawStatus);
 
   const mutation = isEditing ? update : invite;
   const [initial] = useState(() => initialForm(editingUser));
   const [form, setForm] = useState(initial);
   const [localErrors, setLocalErrors] = useState({});
-  const [showPassword, setShowPassword] = useState(false);
   const fieldErrors = { ...(mutation?.error?.fieldErrors ?? {}), ...localErrors };
 
   const { data: roleView } = useRoleDefaults(form.role);
@@ -245,7 +225,6 @@ export default function UserForm({ editingUser = null }) {
         firstName: form.firstName,
         lastName: form.lastName,
         ...(form.phone ? { phone: form.phone } : {}),
-        password: form.password,
         role: form.role,
         // Omitted until the defaults load — the server then applies them.
         ...(mayManageAccess && roleView ? { permissions } : {}),
@@ -258,7 +237,7 @@ export default function UserForm({ editingUser = null }) {
   const title = isEditing ? `Edit ${editingUser?.name ?? "team member"}` : "Invite New User";
   const description = isEditing
     ? "Their details, role, status and what they may do in each module."
-    : "Their details, a first password for the invitation email, and what they may do.";
+    : "Their details and what they may do. They receive a link to activate their account.";
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col w-full bg-page-bg min-h-screen">
@@ -302,7 +281,7 @@ export default function UserForm({ editingUser = null }) {
         <Panel icon={UserRound} title="Details">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField label="First Name" labelClassName={LABEL_CLASS} error={fieldErrors?.firstName}>
-              <Input
+              <CommonInput
                 className={FIELD_CLASS}
                 placeholder="Avery"
                 value={form.firstName}
@@ -311,7 +290,7 @@ export default function UserForm({ editingUser = null }) {
               />
             </FormField>
             <FormField label="Last Name" labelClassName={LABEL_CLASS} error={fieldErrors?.lastName}>
-              <Input
+              <CommonInput
                 className={FIELD_CLASS}
                 placeholder="Newman"
                 value={form.lastName}
@@ -322,7 +301,7 @@ export default function UserForm({ editingUser = null }) {
           </div>
 
           <FormField label="Email Address" labelClassName={LABEL_CLASS} error={fieldErrors?.email}>
-            <Input
+            <CommonInput
               className={FIELD_CLASS}
               placeholder="broker@tribecajets.com"
               type="email"
@@ -336,51 +315,13 @@ export default function UserForm({ editingUser = null }) {
           </FormField>
 
           <FormField label="Phone (Optional)" labelClassName={LABEL_CLASS} error={fieldErrors?.phone}>
-            <Input
+            <CommonInput
               className={FIELD_CLASS}
               placeholder="+1 555 0163"
               value={form.phone}
               onChange={(e) => setField("phone")(e.target.value)}
             />
           </FormField>
-
-          {!isEditing && (
-            <FormField label="Password" labelClassName={LABEL_CLASS} error={fieldErrors?.password}>
-              <div className="flex gap-2">
-                <div className="relative flex-1 min-w-0">
-                  <Input
-                    className={`${FIELD_CLASS} pr-11`}
-                    type={showPassword ? "text" : "password"}
-                    placeholder="At least 10 characters"
-                    autoComplete="new-password"
-                    value={form.password}
-                    onChange={(e) => setField("password")(e.target.value)}
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground"
-                  >
-                    {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
-                  </button>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-13 gap-2 px-4 shrink-0"
-                  onClick={() => {
-                    setField("password")(generatePassword());
-                    setShowPassword(true);
-                  }}
-                >
-                  <RefreshCw className="size-4" />
-                  Generate
-                </Button>
-              </div>
-            </FormField>
-          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {showRole ? (
@@ -437,16 +378,14 @@ export default function UserForm({ editingUser = null }) {
             <Note>
               This invitation is still <span className="font-semibold text-foreground">pending</span>, so its status
               cannot be changed here. The account becomes <span className="font-semibold text-foreground">Active</span>{" "}
-              the first time they sign in.
+              when they set their password through the invitation link.
             </Note>
           )}
 
           {!isEditing && (
             <Note>
-              The invitation email gives them this password, and they can sign in right away. The account shows as{" "}
-              <span className="font-semibold text-foreground">Invited</span> until their first sign-in, then turns{" "}
-              <span className="font-semibold text-foreground">Active</span>. They can change the password from My
-              Account.
+              The invitation email carries a single-use link, valid for 7 days. They choose their own password
+              to activate the account.
             </Note>
           )}
         </Panel>

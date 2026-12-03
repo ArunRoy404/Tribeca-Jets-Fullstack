@@ -7,6 +7,9 @@ import { request, requestWithMeta } from "@/lib/axios";
  * side effect lives in the hooks.
  */
 export const usersService = {
+  resendInvitation: (id) => request({ url: `/users/${id}/invitation/resend`, method: "POST" }),
+  sendPasswordReset: (id) => request({ url: `/users/${id}/password-reset`, method: "POST" }),
+  requirePasswordChange: (id) => request({ url: `/users/${id}/require-password-change`, method: "POST" }),
   /**
    * GET /users
    *

@@ -2,7 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, Edit, UserMinus } from "lucide-react";
+import { Eye, Edit, UserMinus, KeyRound, Mail } from "lucide-react";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
+import { useResendInvitation } from "@/hooks/users/useResendInvitation";
+import { useSendPasswordReset } from "@/hooks/users/useSendPasswordReset";
+import { useRequirePasswordChange } from "@/hooks/users/useRequirePasswordChange";
 import CommonCard from "@/components/common/CommonCard";
 import Reveal from "@/components/common/Reveal";
 import TablePagination from "@/components/table/common/TablePagination";
@@ -38,6 +42,15 @@ export default function UsersRolesContainer({ revealDelay = 0 }) {
   // the owner.
   const { canAccess } = usePermissions();
   const { data: me } = useCurrentUser();
+  const [securityAction, setSecurityAction] = useState(null);
+  const closeSecurity = () => setSecurityAction(null);
+  const resend = useResendInvitation();
+  const sendReset = useSendPasswordReset({ onDone: closeSecurity });
+  const requireChange = useRequirePasswordChange({ onDone: closeSecurity });
+  const securityMutation = securityAction?.kind === "require" ? requireChange : sendReset;
+  const mayAdminister = (item) => item?.role !== "SUPER_ADMIN" || me?.role === "SUPER_ADMIN";
+  const mayReset = (item) => canAccess(Module.USERS, Action.RESET_PASSWORD) &&
+    item?.id !== me?.id && mayAdminister(item) && item?.rawStatus === "ACTIVE";
   const mayInvite = canAccess(Module.USERS, Action.CREATE);
   // Which pending invitation the confirm dialog is about — local and
   // disposable, like any open/closed flag.
@@ -71,8 +84,9 @@ export default function UsersRolesContainer({ revealDelay = 0 }) {
       : []),
     // A pending invitation can be withdrawn — the one permanent delete; any
     // account that has signed in is suspended instead.
-    ...(item?.rawStatus === "INVITED" && mayInvite
+    ...(item?.rawStatus === "INVITED" && mayInvite && mayAdminister(item)
       ? [
+          { label: "Resend invitation", icon: <Mail />, onSelect: () => resend.mutate(item?.id) },
           {
             label: "Withdraw Invitation",
             icon: <UserMinus />,
@@ -80,6 +94,10 @@ export default function UsersRolesContainer({ revealDelay = 0 }) {
           },
         ]
       : []),
+    ...(mayReset(item) ? [
+      { label: "Send password reset", icon: <Mail />, onSelect: () => setSecurityAction({ kind: "send", item }) },
+      { label: "Require password change", icon: <KeyRound />, onSelect: () => setSecurityAction({ kind: "require", item }) },
+    ] : []),
   ];
 
   return (
@@ -141,6 +159,11 @@ export default function UsersRolesContainer({ revealDelay = 0 }) {
           </>
         )}
 
+        <ConfirmDialog open={Boolean(securityAction)} onOpenChange={(open) => !open && closeSecurity()}
+          title={`${securityAction?.kind === "require" ? "Require password change" : "Send password reset"} for ${securityAction?.item?.name}?`}
+          description={securityAction?.kind === "require" ? "Every session will end. They must change their password at the next sign-in."
+            : "They will receive a single-use link valid for 24 hours. Their current sessions stay open until the link is used."}
+          pending={securityMutation?.isPending} onConfirm={() => securityMutation.mutate(securityAction?.item?.id)} />
         <WithdrawInvitationDialog user={withdrawing} onClose={() => setWithdrawing(null)} />
       </CommonCard>
     </Reveal>

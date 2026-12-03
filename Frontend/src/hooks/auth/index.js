@@ -22,3 +22,5 @@ export { useSetTwoFactor } from "./useSetTwoFactor";
 export { useSessions } from "./useSessions";
 export { useRevokeSession } from "./useRevokeSession";
 export { useRevokeOtherSessions } from "./useRevokeOtherSessions";
+export { useCheckPasswordLink } from "./useCheckPasswordLink";
+export { useSetPasswordLink } from "./useSetPasswordLink";

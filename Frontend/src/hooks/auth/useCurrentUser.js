@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { authService } from "@/services/auth.service";
 import { queryKeys } from "@/lib/queryKeys";
@@ -16,7 +18,9 @@ import { queryPresets } from "@/config/query.config";
  * Returns the query object as-is; components destructure what they need.
  */
 export function useCurrentUser(options = {}) {
-  return useQuery({
+  const router = useRouter();
+  const pathname = usePathname();
+  const query = useQuery({
     queryKey: queryKeys.auth.currentUser,
     queryFn: authService.currentUser,
     // `session` carries the retry and staleTime rules for auth state, so no
@@ -24,4 +28,10 @@ export function useCurrentUser(options = {}) {
     ...queryPresets.session,
     ...options,
   });
+  useEffect(() => {
+    if (query?.data?.passwordChangeRequired && !["/change-password", "/set-password"].includes(pathname)) {
+      router.replace("/change-password");
+    }
+  }, [query?.data?.passwordChangeRequired, pathname, router]);
+  return query;
 }

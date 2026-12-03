@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import AuthCard from "@/components/auth/AuthCard";
 import AuthCardHeader from "@/components/auth/AuthCardHeader";
-import CommonInput from "@/components/common/CommonInput";
+import NewPasswordFields, { PASSWORD_GUIDANCE } from "@/components/auth/NewPasswordFields";
 import StaggerContainer from "@/components/common/StaggerContainer";
 import StaggerItem from "@/components/common/StaggerItem";
 import { Button } from "@/components/ui/button";
@@ -28,30 +28,11 @@ export default function ResetPasswordPage() {
       <StaggerContainer className="contents">
         <AuthCardHeader
           title="Reset Password?"
-          description="Please enter a new password for your account. Use at least 10 characters with an uppercase letter, a lowercase letter and a number."
+          description={`Please enter a new password for your account. ${PASSWORD_GUIDANCE}`}
         />
 
         <StaggerItem as={motion.form} onSubmit={handleSubmit} className="flex w-full flex-col gap-2">
-          <CommonInput
-            label="New Password"
-            name="newPassword"
-            type="password"
-            placeholder="Enter your password"
-            autoComplete="new-password"
-            required
-            disabled={isPending}
-            error={error?.fieldErrors?.newPassword}
-          />
-          <CommonInput
-            label="Confirm Password"
-            name="confirmPassword"
-            type="password"
-            placeholder="Enter your password"
-            autoComplete="new-password"
-            required
-            disabled={isPending}
-            error={error?.fieldErrors?.confirmPassword}
-          />
+          <NewPasswordFields error={error} disabled={isPending} />
 
           <Button type="submit" size="cta" className="mt-4 w-full" disabled={isPending}>
             {isPending ? "Resetting…" : "Reset Password"}

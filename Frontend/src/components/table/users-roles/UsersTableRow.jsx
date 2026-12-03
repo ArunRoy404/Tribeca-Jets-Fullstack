@@ -41,6 +41,7 @@ export default function UsersTableRow({ item, getRowActions, onSelectUser }) {
       </TableCell>
       <TableCell className="p-[12px]">
         {item?.status && <StatusBadge status={item?.status} bordered />}
+          {item?.passwordChangeRequired && <StatusBadge status="Must change password" bordered />}
       </TableCell>
       <TableCell className="p-[12px]" onClick={(e) => e.stopPropagation()}>
         <RowActionsMenu items={getRowActions?.(item)} />

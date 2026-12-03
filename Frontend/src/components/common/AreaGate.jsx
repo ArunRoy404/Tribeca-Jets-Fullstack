@@ -31,9 +31,11 @@ export default function AreaGate({ area, children }) {
   const misplaced = Boolean(user) && (area === "partner" ? !partner : partner);
 
   useEffect(() => {
-    if (misplaced) router.replace(homeFor(user?.role));
-  }, [misplaced, router, user?.role]);
+    if (user?.passwordChangeRequired) router.replace("/change-password");
+    else if (misplaced) router.replace(homeFor(user?.role));
+  }, [misplaced, router, user?.role, user?.passwordChangeRequired]);
 
+  if (user?.passwordChangeRequired) return <FullPageLoader label="Opening password change…" />;
   if (misplaced) return <FullPageLoader label="Taking you to your workspace…" />;
   if (area === "partner" && isPending) return <FullPageLoader label="Opening your referral portal…" />;
   return children;

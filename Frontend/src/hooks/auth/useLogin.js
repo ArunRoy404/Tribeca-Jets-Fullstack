@@ -55,7 +55,7 @@ export function useLogin() {
 
       toastSuccess(`Welcome back, ${data?.user?.firstName ?? "there"}`);
       // A referral agent's home is the partner portal, never the CRM.
-      router.push(landingFor(data?.user?.role, redirectTarget));
+      router.push(data?.user?.passwordChangeRequired ? "/change-password" : landingFor(data?.user?.role, redirectTarget));
     },
     onError: (error) => toastApiError(error, "Could not sign you in"),
   });

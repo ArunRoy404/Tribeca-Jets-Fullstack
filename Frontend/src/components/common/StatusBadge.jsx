@@ -47,6 +47,7 @@ const STATUS_TONES = {
   Declined: "destructive",
   // Team members (users & roles)
   Invited: "pending",
+  "Must change password": "warning",
   Suspended: "destructive",
   // Permission levels shown on the roles cards and the table's Permission column
   Owner: "purple",

@@ -95,6 +95,7 @@ export function toTeamMember(user) {
     permissionLevel: user?.permissionLevel ?? "—",
     status: formatUserStatus(user?.status),
     rawStatus: user?.status,
+    passwordChangeRequired: Boolean(user?.passwordChangeRequired),
     lastLogin: formatLastLogin(user?.lastLoginAt),
     twoFactorEnabled: Boolean(user?.twoFactorEnabled),
 

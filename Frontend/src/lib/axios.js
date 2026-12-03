@@ -76,6 +76,7 @@ function normaliseError(error) {
         : "Something went wrong. Please try again."),
   );
 
+  normalised.code = data?.code;
   normalised.statusCode = error?.response?.status ?? 0;
   normalised.fieldErrors = data?.errors ?? null;
   normalised.isNetworkError = error?.code === "ERR_NETWORK";
@@ -120,6 +121,10 @@ function refreshSession() {
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
+    if (error?.response?.data?.code === "PASSWORD_CHANGE_REQUIRED" && typeof window !== "undefined" &&
+        !["/change-password", "/set-password"].includes(window.location.pathname)) {
+      window.location.replace("/change-password");
+    }
     const original = error?.config;
     const status = error?.response?.status;
 

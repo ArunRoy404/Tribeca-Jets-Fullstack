@@ -46,6 +46,7 @@ const PORTAL = "/portal";
  * live session and would otherwise be unreachable, and the OTP screens are
  * mid-flow states that must not be interrupted.
  */
+// /set-password and /change-password remain accessible with or without a session.
 const AUTH_ENTRY_ROUTES = new Set([SIGN_IN, "/forgot-password"]);
 
 /**
