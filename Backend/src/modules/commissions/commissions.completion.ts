@@ -9,7 +9,7 @@ export async function earnOnTripCompletion(tx: Prisma.TransactionClient, tripId:
     where: { tripId, deletedAt: null, status: CommissionStatus.PENDING },
     select: {
       id: true, basis: true, percentage: true, amount: true, finalAmount: true,
-      trip: { select: { reference: true, basePrice: true, fetEnabled: true, fetRate: true, operatorCost: true, lineItems: true } },
+      trip: { select: { reference: true, basePrice: true, fetEnabled: true, fetIncluded: true, fetRate: true, operatorCost: true, lineItems: true } },
     },
   });
   for (const row of pending) {

@@ -1,5 +1,5 @@
 import { SetMetadata } from '@nestjs/common';
-import { ACCESS_KEY, STAFF_ONLY_KEY, SUPER_ADMIN_ONLY_KEY } from '../constants/auth.constants.js';
+import { ACCESS_KEY, STAFF_ONLY_KEY, SUPER_ADMIN_ONLY_KEY, OPEN_TO_ACCOUNTANT_KEY } from '../constants/auth.constants.js';
 import { Action, type Module } from '../authorization/access.js';
 
 export interface AccessRequirement {
@@ -40,3 +40,6 @@ export const StaffOnly = () => SetMetadata(STAFF_ONLY_KEY, true);
 
 /** The assistant's secrets and linked phone belong to the Super Admin. */
 export const SuperAdminOnly = () => SetMetadata(SUPER_ADMIN_ONLY_KEY, true);
+
+/** Explicit allowlist for the FET-only Accountant login; permissions still apply. */
+export const OpenToAccountant = () => SetMetadata(OPEN_TO_ACCOUNTANT_KEY, true);

@@ -22,6 +22,7 @@ const MODULE_KEYS = new Set<string>(Object.values(Module));
 const ACTION_KEYS = new Set<string>(Object.values(Action));
 
 const ROLE_NAMES: Record<UserRole, string> = {
+  ACCOUNTANT: 'Accountant',
   SUPER_ADMIN: 'Super Admin',
   ADMIN: 'Admin',
   BROKER: 'Broker',

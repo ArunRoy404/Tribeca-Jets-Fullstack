@@ -237,7 +237,6 @@ async function main(): Promise<void> {
     update: {
       companyName: 'Tribeca Jets',
       defaultFetPercent: 7.5,
-      applyFetByDefault: true,
       defaultMarkupPercent: 15,
       quoteValidityHours: 24,
       requireAdminTwoFactor: false,
@@ -246,7 +245,6 @@ async function main(): Promise<void> {
       id: 1,
       companyName: 'Tribeca Jets',
       defaultFetPercent: 7.5,
-      applyFetByDefault: true,
       defaultMarkupPercent: 15,
       quoteValidityHours: 24,
       requireAdminTwoFactor: false,

@@ -6,7 +6,11 @@ import { AuditService } from '../audit/audit.service.js';
 import { EmailMessageStatus } from '../../generated/prisma/enums.js';
 import { MAIL_DRIVER, type MailDriver } from './mail.interface.js';
 import { MailOutcomes } from './mail.outcomes.js';
-import { MAIL_QUEUE, type MailJob, isPermanentMailFailure } from './mail.queue.js';
+import {
+  MAIL_QUEUE,
+  type MailJob,
+  isPermanentMailFailure,
+} from './mail.queue.js';
 
 /**
  * The background sender. Pulls a job, hands it to the mail driver, and — for
@@ -41,7 +45,10 @@ export class MailProcessor extends WorkerHost {
     }
 
     if (emailMessageId) {
-      const status = this.driver.name === 'smtp' ? EmailMessageStatus.SENT : EmailMessageStatus.LOGGED;
+      const status =
+        this.driver.name === 'smtp'
+          ? EmailMessageStatus.SENT
+          : EmailMessageStatus.LOGGED;
       await this.settle(emailMessageId, status, null);
     }
   }
@@ -50,7 +57,9 @@ export class MailProcessor extends WorkerHost {
   @OnWorkerEvent('failed')
   async onFailed(job: Job<MailJob> | undefined, error: Error): Promise<void> {
     if (!job) return;
-    const final = error instanceof UnrecoverableError || job.attemptsMade >= (job.opts.attempts ?? 1);
+    const final =
+      error instanceof UnrecoverableError ||
+      job.attemptsMade >= (job.opts.attempts ?? 1);
     if (!final) {
       this.logger.warn(
         `Email "${job.data.message.subject}" to ${job.data.message.to} failed (attempt ${job.attemptsMade}); retrying: ${error.message}`,
@@ -61,7 +70,11 @@ export class MailProcessor extends WorkerHost {
       `Email "${job.data.message.subject}" to ${job.data.message.to} was not delivered: ${error.message}`,
     );
     if (job.data.emailMessageId) {
-      await this.settle(job.data.emailMessageId, EmailMessageStatus.FAILED, error.message);
+      await this.settle(
+        job.data.emailMessageId,
+        EmailMessageStatus.FAILED,
+        error.message,
+      );
       await this.outcomes?.failed(job.data.emailMessageId);
     }
   }
@@ -71,7 +84,11 @@ export class MailProcessor extends WorkerHost {
    * it was about — the client's or operator's, and the trip's — with the
    * broker who sent it as the actor.
    */
-  private async settle(id: string, status: EmailMessageStatus, error: string | null): Promise<void> {
+  private async settle(
+    id: string,
+    status: EmailMessageStatus,
+    error: string | null,
+  ): Promise<void> {
     const row = await this.prisma.emailMessage.update({
       where: { id },
       data: { status, error },
@@ -88,6 +105,7 @@ export class MailProcessor extends WorkerHost {
         template: { select: { name: true } },
       },
     });
+    if (status === EmailMessageStatus.SENT) await this.outcomes?.sent(id);
 
     const metadata = {
       emailId: row.id,
@@ -97,15 +115,27 @@ export class MailProcessor extends WorkerHost {
       status,
       template: row.template?.name ?? null,
     };
-    const action = status === EmailMessageStatus.FAILED ? 'email.failed' : 'email.sent';
+    const action =
+      status === EmailMessageStatus.FAILED ? 'email.failed' : 'email.sent';
     const subjects = [
-      ...(row.clientId ? [{ entityType: 'Client', entityId: row.clientId }] : []),
-      ...(row.operatorId ? [{ entityType: 'Operator', entityId: row.operatorId }] : []),
-      ...(row.tripRequestId ? [{ entityType: 'TripRequest', entityId: row.tripRequestId }] : []),
+      ...(row.clientId
+        ? [{ entityType: 'Client', entityId: row.clientId }]
+        : []),
+      ...(row.operatorId
+        ? [{ entityType: 'Operator', entityId: row.operatorId }]
+        : []),
+      ...(row.tripRequestId
+        ? [{ entityType: 'TripRequest', entityId: row.tripRequestId }]
+        : []),
       ...(row.tripId ? [{ entityType: 'Trip', entityId: row.tripId }] : []),
     ];
     for (const subject of subjects) {
-      await this.audit.record({ actorId: row.createdById, action, ...subject, metadata });
+      await this.audit.record({
+        actorId: row.createdById,
+        action,
+        ...subject,
+        metadata,
+      });
     }
   }
 }

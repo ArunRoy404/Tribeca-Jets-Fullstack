@@ -30,6 +30,7 @@ export const USER_SORTABLE_FIELDS = [
  * account immune to their own administration.
  */
 export const assignableRoleSchema = z.enum([
+  UserRole.ACCOUNTANT,
   UserRole.ADMIN,
   UserRole.BROKER,
   UserRole.ASSISTANT,

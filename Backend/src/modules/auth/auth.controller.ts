@@ -1,3 +1,4 @@
+import { OpenToAccountant } from '../../common/decorators/access.decorator.js';
 import { PasswordLinkService } from './password-link.service.js';
 import { CheckPasswordLinkDto, SetPasswordLinkDto } from './dto/verification.dto.js';
 import { AllowedWhilePasswordChangeRequired } from '../../common/decorators/password-change.decorator.js';
@@ -63,6 +64,7 @@ import {
  * submits only a 6-digit code and has no hidden challenge field.
  */
 @ApiTags('Auth')
+@OpenToAccountant()
 @Controller('auth')
 export class AuthController {
   constructor(

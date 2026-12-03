@@ -27,7 +27,7 @@ function setup(role: UserRole, status: UserStatus = UserStatus.ACTIVE, deletedAt
   const prisma = {
     user: { findFirst: findBroker },
     client: { ...table(stored), findUnique: vi.fn().mockResolvedValue(stored) },
-    trip: table({ ...stored, status: TripStatus.DRAFT, approvalStatus: TripApprovalStatus.APPROVED }),
+    trip: table({ ...stored, fetEnabled: true, fetIncluded: false, legs: [], status: TripStatus.DRAFT, approvalStatus: TripApprovalStatus.APPROVED }),
     tripRequest: table(stored),
     quote: table({ ...stored, status: QuoteStatus.DRAFT, version: 1, basePrice: 100, fetEnabled: false,
       fetRate: 0.075, operatorCost: null, lineItems: [], depositAmount: null }),
@@ -35,9 +35,9 @@ function setup(role: UserRole, status: UserStatus = UserStatus.ACTIVE, deletedAt
     $transaction: vi.fn(),
   };
   prisma.$transaction.mockImplementation(async (run) => run(prisma));
-  const settings = { read: vi.fn().mockResolvedValue({ defaultFetPercent: 7.5, applyFetByDefault: true,
+  const settings = { read: vi.fn().mockResolvedValue({ defaultFetPercent: 7.5,
     defaultMarkupPercent: 15, quoteValidityHours: 24, defaultQuoteTerms: null }) };
-  const airports = { usable: vi.fn().mockResolvedValue({}) };
+  const airports = { findOne: vi.fn().mockResolvedValue({ country: 'USA' }), usable: vi.fn().mockResolvedValue({}) };
   const clients = new ClientsService(prisma as never, {} as never, {} as never, airports as never, settings as never);
   const trips = new TripsService(prisma as never, {} as never, {} as never, {} as never, airports as never, settings as never, {} as never);
   const requests = new TripRequestsService(prisma as never, {} as never, {} as never, airports as never, {} as never);

@@ -14,7 +14,7 @@ function setup() {
   const trips = { visibleWhere: vi.fn().mockReturnValue({ assignedBrokerId: 'broker' }), billingTarget: vi.fn().mockResolvedValue({ id: tripId, reference: 4, clientId, amountDue: 16125, totalPrice: 21125, creditApplied: 5000 }) };
   const settings = { read: vi.fn().mockResolvedValue({ defaultFetPercent: 7.5 }) };
   const clients = { visibleWhere: vi.fn().mockReturnValue({ assignedBrokerId: 'broker' }) };
-  const service = new ReceivablesService(prisma as never, { record: vi.fn() } as never, trips as never, settings as never, clients as never);
+  const service = new ReceivablesService(prisma as never, { record: vi.fn() } as never, trips as never, settings as never, clients as never, { forPayment: vi.fn() } as never);
   vi.spyOn(service, 'findOne').mockResolvedValue({} as never);
   return { service, prisma, trips, settings, current };
 }

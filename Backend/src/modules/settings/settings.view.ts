@@ -1,4 +1,7 @@
-import type { FailedSignInScope, LeadStage } from '../../generated/prisma/enums.js';
+import type {
+  FailedSignInScope,
+  LeadStage,
+} from '../../generated/prisma/enums.js';
 import { uploadIdFrom } from '../../common/dto/uploads.js';
 
 /**
@@ -9,6 +12,12 @@ import { uploadIdFrom } from '../../common/dto/uploads.js';
 
 /** The row as the service reads it (Decimals already turned into numbers). */
 export interface SettingsRow {
+  accountantName: string | null;
+  accountantEmail: string | null;
+  accountantCc: string[];
+  fetReportSubject: string | null;
+  fetReportBody: string | null;
+  fetReportPeriod: 'MONTH' | 'QUARTER';
   companyName: string;
   companyTimeZone: string;
   companyEmail: string | null;
@@ -30,7 +39,6 @@ export interface SettingsRow {
   defaultMarkupPercent: number;
   quoteValidityHours: number;
   defaultFetPercent: number;
-  applyFetByDefault: boolean;
   followUpIntervalDays: number;
   defaultLeadStage: LeadStage;
   defaultQuoteTerms: string | null;
@@ -49,6 +57,9 @@ export interface SettingsRow {
   codeAttemptLimit: number | null;
   notificationEmailsEnabled: boolean;
   flightAlertsToBrokers: boolean;
+  fetDueDays: number;
+  fetWarningDays: number;
+  fetReminders: boolean;
   followUpReminders: boolean;
   paymentReminders: boolean;
   quoteExpiryReminders: boolean;
@@ -60,35 +71,88 @@ export interface SettingsRow {
 
 /** Which keys belong to which Settings screen — the API's sections. */
 export const SECTIONS = {
+  accountant: [
+    'accountantName',
+    'accountantEmail',
+    'accountantCc',
+    'fetReportSubject',
+    'fetReportBody',
+    'fetReportPeriod',
+  ],
   company: [
-    'companyName', 'companyTimeZone', 'companyEmail', 'website', 'phone', 'address', 'clientServicesLabel',
-    'logoUrl', 'logoOnDarkUrl', 'showContactBlock', 'logoOnDocuments', 'showBrokerContact',
-    'wireBankName', 'wireBeneficiaryName', 'wireRoutingNumber', 'wireAccountNumber', 'wireSwiftBic', 'wireInstructions',
+    'companyName',
+    'companyTimeZone',
+    'companyEmail',
+    'website',
+    'phone',
+    'address',
+    'clientServicesLabel',
+    'logoUrl',
+    'logoOnDarkUrl',
+    'showContactBlock',
+    'logoOnDocuments',
+    'showBrokerContact',
+    'wireBankName',
+    'wireBeneficiaryName',
+    'wireRoutingNumber',
+    'wireAccountNumber',
+    'wireSwiftBic',
+    'wireInstructions',
   ],
   defaults: [
-    'defaultMarkupPercent', 'quoteValidityHours', 'defaultFetPercent', 'applyFetByDefault',
-    'followUpIntervalDays', 'defaultLeadStage', 'defaultQuoteTerms',
+    'defaultMarkupPercent',
+    'quoteValidityHours',
+    'defaultFetPercent',
+    'followUpIntervalDays',
+    'defaultLeadStage',
+    'defaultQuoteTerms',
   ],
-  security: ['idleLogoutEnabled', 'idleTimeoutMinutes', 'idleWarningMinutes', 'showIdleWarning', 'requireAdminTwoFactor'],
+  security: [
+    'idleLogoutEnabled',
+    'idleTimeoutMinutes',
+    'idleWarningMinutes',
+    'showIdleWarning',
+    'requireAdminTwoFactor',
+  ],
   rateLimits: [
-    'failedSignInLimit', 'failedSignInWindowMinutes', 'signInLockoutMinutes', 'failedSignInScope',
-    'codeSendLimit', 'codeSendWindowMinutes', 'codeAttemptLimit',
+    'failedSignInLimit',
+    'failedSignInWindowMinutes',
+    'signInLockoutMinutes',
+    'failedSignInScope',
+    'codeSendLimit',
+    'codeSendWindowMinutes',
+    'codeAttemptLimit',
   ],
   notifications: [
-    'notificationEmailsEnabled', 'flightAlertsToBrokers', 'followUpReminders',
-    'paymentReminders', 'quoteExpiryReminders', 'quoteExpiryWarningHours', 'paymentReminderDays',
+    'fetDueDays',
+    'fetWarningDays',
+    'fetReminders',
+    'notificationEmailsEnabled',
+    'flightAlertsToBrokers',
+    'followUpReminders',
+    'paymentReminders',
+    'quoteExpiryReminders',
+    'quoteExpiryWarningHours',
+    'paymentReminderDays',
     'followUpReminderMinutes',
   ],
 } as const satisfies Record<string, readonly (keyof SettingsRow)[]>;
 
 type Section = keyof typeof SECTIONS;
 
-const pick = <K extends keyof SettingsRow>(row: SettingsRow, keys: readonly K[]) =>
-  Object.fromEntries(keys.map((key) => [key, row[key]])) as Pick<SettingsRow, K>;
+const pick = <K extends keyof SettingsRow>(
+  row: SettingsRow,
+  keys: readonly K[],
+) =>
+  Object.fromEntries(keys.map((key) => [key, row[key]])) as Pick<
+    SettingsRow,
+    K
+  >;
 
 /** `GET /settings`: one object per screen, the shape `PATCH` accepts. */
 export function settingsView(row: SettingsRow) {
   return {
+    accountant: pick(row, SECTIONS.accountant),
     company: pick(row, SECTIONS.company),
     defaults: pick(row, SECTIONS.defaults),
     security: pick(row, SECTIONS.security),
@@ -103,7 +167,6 @@ export function deskDefaultsView(row: SettingsRow) {
   return {
     quoteValidityHours: row.quoteValidityHours,
     defaultFetPercent: row.defaultFetPercent,
-    applyFetByDefault: row.applyFetByDefault,
     defaultQuoteTerms: row.defaultQuoteTerms,
     defaultLeadStage: row.defaultLeadStage,
     followUpIntervalDays: row.followUpIntervalDays,

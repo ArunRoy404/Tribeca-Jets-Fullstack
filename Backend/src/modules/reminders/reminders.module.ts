@@ -1,3 +1,4 @@
+import { FetModule } from '../fet/fet.module.js';
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { ClientsModule } from '../clients/clients.module.js';
@@ -9,7 +10,7 @@ import { RemindersService } from './reminders.service.js';
 import { REMINDERS_QUEUE, RemindersProcessor } from './reminders.processor.js';
 
 @Module({
-  imports: [
+  imports: [FetModule,
     BullModule.registerQueue({ name: REMINDERS_QUEUE }),
     ClientsModule,
     ReceivablesModule,

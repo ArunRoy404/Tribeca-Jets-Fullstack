@@ -12,6 +12,16 @@
 /// value does nothing until the module it governs reads it — the map is in
 /// docs/MODULES.md §26.
 model CompanySettings {
+  accountantName String? @db.VarChar(120)
+  accountantEmail String? @db.VarChar(254)
+  accountantCc String[] @default([])
+  fetReportSubject String? @db.VarChar(200)
+  fetReportBody String?
+  fetReportPeriod FetReportPeriod @default(MONTH)
+
+  fetDueDays Int @default(14)
+  fetWarningDays Int @default(3)
+  fetReminders Boolean @default(true)
   notificationEmailsEnabled Boolean @default(true)
   id Int @id @default(1)
 
@@ -51,7 +61,6 @@ model CompanySettings {
   defaultMarkupPercent Decimal   @default(15) @db.Decimal(5, 2)
   quoteValidityHours   Int       @default(24)
   defaultFetPercent    Decimal   @default(7.5) @db.Decimal(6, 3)
-  applyFetByDefault    Boolean   @default(true)
   followUpIntervalDays Int       @default(3)
   defaultLeadStage     LeadStage @default(NEW)
   defaultQuoteTerms    String?   @db.Text

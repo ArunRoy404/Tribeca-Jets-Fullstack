@@ -103,6 +103,7 @@ model Quote {
   /// it would silently restate every historical quote the day the rate moves,
   /// and international legs are exempt entirely — which is what `fetEnabled`
   /// is for.
+  fetIncluded Boolean @default(false)
   fetEnabled Boolean @default(true)
   fetRate    Decimal @default(0.075) @db.Decimal(6, 5)
 

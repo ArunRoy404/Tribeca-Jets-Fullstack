@@ -51,6 +51,7 @@ export interface Notice {
 
 /** The small label above an email's heading, per kind. */
 const EYEBROWS: Record<NotificationKind, string> = {
+  FET_DUE_SOON: 'FET due soon', FET_DUE: 'FET due today', FET_OVERDUE: 'FET overdue',
   [NotificationKind.FOLLOW_UP_DUE]: 'Follow-up due',
   [NotificationKind.INVOICE_DUE]: 'Invoice due',
   [NotificationKind.INVOICE_OVERDUE]: 'Invoice overdue',
@@ -203,6 +204,11 @@ export class NotificationsService {
     });
     return people.filter((person) => canDo(resolveAccess(person.role, person.permissions),
       Module.OPERATOR_PAYMENTS, Action.PAY)).map((person) => person.id);
+  }
+
+  async fetViewers(): Promise<string[]> {
+    const people = await this.prisma.user.findMany({ where: { status: UserStatus.ACTIVE, deletedAt: null }, select: { id: true, role: true, permissions: true } });
+    return people.filter(person => canDo(resolveAccess(person.role, person.permissions), Module.FET, Action.VIEW)).map(person => person.id);
   }
 
   // ---- Reading your own -------------------------------------------------

@@ -4,7 +4,7 @@ import { createQuoteSchema, updateQuoteSchema } from './dto/quote.dto.js';
 import { quoteDefaults } from './quotes.defaults.js';
 
 const settings = {
-  applyFetByDefault: false, defaultFetPercent: 8.25, defaultMarkupPercent: 18,
+  defaultFetPercent: 8.25, defaultMarkupPercent: 18,
   quoteValidityHours: 12, defaultQuoteTerms: 'Desk terms',
 };
 const now = new Date('2026-11-27T18:30:00Z');
@@ -15,7 +15,7 @@ describe('quote create defaults', () => {
     const input = createQuoteSchema.parse({ clientId, operatorCost: 1000 });
     expect(input.fetEnabled).toBeUndefined();
     expect(quoteDefaults(input, settings, now)).toEqual({
-      basePrice: 1180, fetEnabled: false, fetRate: 0.0825,
+      basePrice: 1180, fetIncluded: false, fetEnabled: true, fetRate: 0.0825,
       validUntil: new Date('2026-11-28T00:00:00Z'), terms: 'Desk terms',
     });
   });
@@ -23,8 +23,8 @@ describe('quote create defaults', () => {
   it('keeps all sent values, including zero base, zero rate and empty terms', () => {
     const input = createQuoteSchema.parse({ clientId, basePrice: 0, operatorCost: 1000,
       fetEnabled: false, fetRate: 0, validUntil: '2026-12-10', terms: '' });
-    expect(quoteDefaults(input, { ...settings, applyFetByDefault: true }, now)).toEqual({
-      basePrice: 0, fetEnabled: false, fetRate: 0, validUntil: new Date('2026-12-10T00:00:00Z'), terms: '',
+    expect(quoteDefaults(input, settings, now)).toEqual({
+      basePrice: 0, fetIncluded: false, fetEnabled: false, fetRate: 0, validUntil: new Date('2026-12-10T00:00:00Z'), terms: '',
     });
   });
 

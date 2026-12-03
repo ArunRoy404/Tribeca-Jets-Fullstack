@@ -1183,7 +1183,7 @@ describe('WhatsappTools dispatcher', () => {
       .mockResolvedValueOnce(paginate([broker], 101, 2, 100));
     expect(await dispatch(user, 'create_task', JSON.stringify(taskCreateArgs))).toMatchObject({ proposed: true });
     expect(users.findAll).toHaveBeenNthCalledWith(2, user, expect.objectContaining({
-      search: 'barry', page: 2, status: 'ACTIVE', role: ['SUPER_ADMIN', 'ADMIN', 'BROKER', 'ASSISTANT'],
+      search: 'barry', page: 2, status: 'ACTIVE', role: ['ACCOUNTANT', 'SUPER_ADMIN', 'ADMIN', 'BROKER', 'ASSISTANT'],
     }));
     expectNoWrites();
   });

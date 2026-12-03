@@ -18,6 +18,7 @@ import { UserRole, UserStatus } from '../../generated/prisma/enums.js';
 
 /** Roles an administrator may actually assign — SUPER_ADMIN is never offered. */
 export const ASSIGNABLE_ROLES: UserRole[] = [
+  UserRole.ACCOUNTANT,
   UserRole.ADMIN,
   UserRole.BROKER,
   UserRole.ASSISTANT,
@@ -72,6 +73,7 @@ export function isAdministrator(role: UserRole): boolean {
  * new role cannot be added without someone deciding how to describe it.
  */
 export const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
+  [UserRole.ACCOUNTANT]: 'FET records and trip dates only; no client names or other modules.',
   [UserRole.SUPER_ADMIN]:
     'Owner account. Full administration, and cannot be demoted, suspended or removed.',
   [UserRole.ADMIN]:
@@ -86,9 +88,13 @@ export const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
 
 /** The coarse label the Users table shows in its "Permission Level" column. */
 export const ROLE_PERMISSION_LEVEL: Record<UserRole, string> = {
+  [UserRole.ACCOUNTANT]: 'FET only',
   [UserRole.SUPER_ADMIN]: 'Owner',
   [UserRole.ADMIN]: 'Admin',
   [UserRole.BROKER]: 'Medium',
   [UserRole.ASSISTANT]: 'Low',
   [UserRole.REFERRAL_AGENT]: 'Partner',
 };
+
+/** Accountant identity confines the routes reachable by this login. */
+export const isAccountant = (role: UserRole): boolean => role === UserRole.ACCOUNTANT;

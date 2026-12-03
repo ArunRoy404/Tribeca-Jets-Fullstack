@@ -113,6 +113,7 @@ const REFERRAL_AGENT_GRANTS: RoleGrants = {
 };
 
 export const ROLE_GRANTS: Record<Exclude<UserRole, 'SUPER_ADMIN'>, RoleGrants> = {
+  [UserRole.ACCOUNTANT]: { [Module.FET]: grant(ALL, [VIEW, PAY, EXPORT], [EDIT, SEND]) },
   [UserRole.ADMIN]: ADMIN_GRANTS,
   [UserRole.BROKER]: BROKER_GRANTS,
   [UserRole.ASSISTANT]: ASSISTANT_GRANTS,

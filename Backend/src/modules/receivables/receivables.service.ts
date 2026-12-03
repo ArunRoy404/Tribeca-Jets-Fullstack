@@ -1,3 +1,4 @@
+import { FetService } from '../fet/fet.service.js';
 import { addDays } from '../../common/dates/reminders.js';
 import type { MarkedSent, SendFailure } from '../../common/email/marked-sent.js';
 import {
@@ -84,6 +85,7 @@ const TRIP_SELECT = {
   select: {
     id: true,
     reference: true,
+    fetRate: true,
     status: true,
     departureDate: true,
     clientId: true,
@@ -186,6 +188,7 @@ export class ReceivablesService {
     private readonly trips: TripsService,
     private readonly settings: SettingsService,
     private readonly clients: ClientsService,
+    private readonly fet: FetService,
   ) {}
 
   // ---- Scope ------------------------------------------------------------
@@ -891,21 +894,24 @@ export class ReceivablesService {
     this.assertTakesPayments(invoice.status);
     this.assertFits(totalCents(invoice), paidCents(invoice.payments), toCents(dto.amount));
 
-    const payment = await this.prisma.invoicePayment.create({
-      data: {
-        invoiceId,
-        amount: dto.amount,
-        paidAt: dto.paidAt ?? todayUtc(),
-        method: dto.method,
-        reference: dto.reference ?? null,
-        notes: dto.notes ?? null,
-        createdById: user.id,
-        updatedById: user.id,
-      },
-      select: { id: true },
+    const payment = await this.prisma.$transaction(async (tx) => {
+      // Touching the invoice records who last moved its money.
+      await tx.invoice.update({ where: { id: invoiceId }, data: { updatedById: user.id } });
+      const payment = await tx.invoicePayment.create({
+        data: {
+          invoiceId,
+          amount: dto.amount,
+          paidAt: dto.paidAt ?? todayUtc(),
+          method: dto.method,
+          reference: dto.reference ?? null,
+          notes: dto.notes ?? null,
+          createdById: user.id,
+          updatedById: user.id,
+        },
+      });
+      await this.fet.forPayment(tx, payment, invoice);
+      return payment;
     });
-    // Touching the invoice records who last moved its money.
-    await this.prisma.invoice.update({ where: { id: invoiceId }, data: { updatedById: user.id } });
 
     await this.audit.record({
       actorId: user.id,
@@ -945,18 +951,21 @@ export class ReceivablesService {
       this.assertFits(totalCents(invoice), others, toCents(dto.amount));
     }
 
-    await this.prisma.invoicePayment.update({
-      where: { id: paymentId },
-      data: {
-        ...(dto.amount !== undefined ? { amount: dto.amount } : {}),
-        ...(dto.paidAt !== undefined ? { paidAt: dto.paidAt } : {}),
-        ...(dto.method !== undefined ? { method: dto.method } : {}),
-        ...(dto.reference !== undefined ? { reference: dto.reference } : {}),
-        ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
-        updatedById: user.id,
-      },
+    await this.prisma.$transaction(async (tx) => {
+      await tx.invoice.update({ where: { id: invoiceId }, data: { updatedById: user.id } });
+      const changed = await tx.invoicePayment.update({
+        where: { id: paymentId },
+        data: {
+          ...(dto.amount !== undefined ? { amount: dto.amount } : {}),
+          ...(dto.paidAt !== undefined ? { paidAt: dto.paidAt } : {}),
+          ...(dto.method !== undefined ? { method: dto.method } : {}),
+          ...(dto.reference !== undefined ? { reference: dto.reference } : {}),
+          ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
+          updatedById: user.id,
+        },
+      });
+      await this.fet.forPayment(tx, changed, invoice);
     });
-    await this.prisma.invoice.update({ where: { id: invoiceId }, data: { updatedById: user.id } });
 
     await this.audit.record({
       actorId: user.id,
@@ -979,11 +988,14 @@ export class ReceivablesService {
     const invoice = await this.findLive(user, invoiceId);
     const payment = await this.findPayment(invoiceId, paymentId, false);
 
-    await this.prisma.invoicePayment.update({
-      where: { id: paymentId },
-      data: { ...archiveData(user.id), updatedById: user.id },
+    await this.prisma.$transaction(async (tx) => {
+      await tx.invoice.update({ where: { id: invoiceId }, data: { updatedById: user.id } });
+      const changed = await tx.invoicePayment.update({
+        where: { id: paymentId },
+        data: { ...archiveData(user.id), updatedById: user.id },
+      });
+      await this.fet.forPayment(tx, changed, invoice);
     });
-    await this.prisma.invoice.update({ where: { id: invoiceId }, data: { updatedById: user.id } });
 
     await this.audit.record({
       actorId: user.id,
@@ -1025,11 +1037,14 @@ export class ReceivablesService {
     this.assertTakesPayments(invoice.status);
     this.assertFits(totalCents(invoice), paidCents(invoice.payments), toCents(payment.amount));
 
-    await this.prisma.invoicePayment.update({
-      where: { id: paymentId },
-      data: { ...restoreData(user.id), updatedById: user.id },
+    await this.prisma.$transaction(async (tx) => {
+      await tx.invoice.update({ where: { id: invoiceId }, data: { updatedById: user.id } });
+      const changed = await tx.invoicePayment.update({
+        where: { id: paymentId },
+        data: { ...restoreData(user.id), updatedById: user.id },
+      });
+      await this.fet.forPayment(tx, changed, invoice);
     });
-    await this.prisma.invoice.update({ where: { id: invoiceId }, data: { updatedById: user.id } });
 
     await this.audit.record({
       actorId: user.id,

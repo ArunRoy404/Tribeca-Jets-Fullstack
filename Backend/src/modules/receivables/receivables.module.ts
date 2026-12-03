@@ -1,3 +1,4 @@
+import { FetModule } from '../fet/fet.module.js';
 import { ClientsModule } from '../clients/clients.module.js';
 import { Module } from '@nestjs/common';
 import { TripsModule } from '../trips/trips.module.js';
@@ -11,7 +12,7 @@ import { ReceivablesService } from './receivables.service.js';
  * graph and there is no cycle.
  */
 @Module({
-  imports: [TripsModule, ClientsModule],
+  imports: [FetModule,TripsModule, ClientsModule],
   controllers: [ReceivablesController],
   providers: [ReceivablesService],
   exports: [ReceivablesService],

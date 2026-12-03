@@ -142,6 +142,7 @@ export const createQuoteSchema = z.object({
   }),
 
   basePrice: optionalNumber('The base price is required', MONEY).describe('Required unless operatorCost is supplied; otherwise defaults to cost plus the company markup.'),
+  fetIncluded: z.boolean().optional(),
   fetEnabled: z.boolean().optional().describe('Defaults to the company apply-FET setting.'),
   fetRate: optionalNumber('The FET rate must be a number like 0.075', FET_RATE),
 
@@ -170,6 +171,10 @@ export class CreateQuoteDto extends createZodDto(createQuoteSchema) {}
  */
 export const previewQuoteSchema = z.object({
   basePrice: requiredNumber('The base price is required', MONEY),
+  legs: z.array(z.object({ originAirportId: z.uuid().optional(), destinationAirportId: z.uuid().optional() })).max(40).optional(),
+  originAirportId: z.uuid().optional(),
+  destinationAirportId: z.uuid().optional(),
+  fetIncluded: z.boolean().optional(),
   fetEnabled: z.boolean().optional().describe('Defaults to the company apply-FET setting.'),
   fetRate: optionalNumber('The FET rate must be a number like 0.075', FET_RATE),
   operatorCost: optionalNumber('The operator cost must be a number', MONEY),
@@ -202,6 +207,7 @@ export const suggestPriceSchema = z.object({
     .max(8, 'At most eight markups at a time')
     .optional()
     .describe('Omit for one suggestion using the company default markup.'),
+  fetIncluded: z.boolean().optional(),
   fetEnabled: z.boolean().optional().describe('Defaults to the company apply-FET setting.'),
   fetRate: optionalNumber('The FET rate must be a number like 0.075', FET_RATE),
   lineItems: lineItemList.optional(),
@@ -243,6 +249,7 @@ export const updateQuoteSchema = z.object({
   }),
 
   basePrice: optionalNumber('The base price must be a number', MONEY),
+  fetIncluded: z.boolean().optional(),
   fetEnabled: z.boolean().optional(),
   fetRate: optionalNumber('The FET rate must be a number like 0.075', FET_RATE),
 

@@ -16,7 +16,8 @@ function setup() {
       update: vi.fn().mockResolvedValue({}),
     },
   };
-  const service = new ReceivablesService(prisma as never, audit as never, { visibleWhere: () => ({}) } as never, {} as never, { visibleWhere: () => ({}) } as never);
+  Object.assign(prisma, { $transaction: async (work: (tx: unknown) => unknown) => work(prisma) });
+  const service = new ReceivablesService(prisma as never, audit as never, { visibleWhere: () => ({}) } as never, {} as never, { visibleWhere: () => ({}) } as never, { forPayment: vi.fn() } as never);
   vi.spyOn(service, 'findOne').mockResolvedValue({} as never);
   return { service, audit, prisma };
 }

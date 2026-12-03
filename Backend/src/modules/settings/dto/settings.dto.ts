@@ -1,8 +1,12 @@
+import { requiredNumber } from '../../../common/dto/numbers.js';
 import { z } from 'zod';
 import { timeZoneSchema } from '../../../common/dates/time-zone.js';
 import { createZodDto } from '../../../common/dto/zod-dto.js';
 import { uploadUrl } from '../../../common/dto/uploads.js';
-import { FailedSignInScope, LeadStage } from '../../../generated/prisma/enums.js';
+import {
+  FailedSignInScope,
+  LeadStage,
+} from '../../../generated/prisma/enums.js';
 import {
   CODE_ATTEMPT_LIMITS,
   CODE_SEND_LIMITS,
@@ -59,11 +63,22 @@ const percent = (what: string, places: number) =>
 
 /** Optional text that an empty box clears. */
 const clearableText = (max: number) =>
-  z.string().trim().max(max).transform((value) => value || null).nullable().optional();
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((value) => value || null)
+    .nullable()
+    .optional();
 
 const companySchema = z
   .object({
-    companyName: z.string().trim().min(1, 'The company needs a name').max(120).optional(),
+    companyName: z
+      .string()
+      .trim()
+      .min(1, 'The company needs a name')
+      .max(120)
+      .optional(),
     companyTimeZone: timeZoneSchema.optional(),
     companyEmail: z
       .union([z.email('Enter a valid email address'), z.literal('')])
@@ -91,10 +106,15 @@ const companySchema = z
 const defaultsSchema = z
   .object({
     defaultMarkupPercent: percent('Default markup', 2).optional(),
-    quoteValidityHours: oneOf(QUOTE_VALIDITY_HOURS, 'Quote validity').optional(),
+    quoteValidityHours: oneOf(
+      QUOTE_VALIDITY_HOURS,
+      'Quote validity',
+    ).optional(),
     defaultFetPercent: percent('Default FET', 3).optional(),
-    applyFetByDefault: z.boolean().optional(),
-    followUpIntervalDays: oneOf(FOLLOW_UP_INTERVAL_DAYS, 'Follow-up interval').optional(),
+    followUpIntervalDays: oneOf(
+      FOLLOW_UP_INTERVAL_DAYS,
+      'Follow-up interval',
+    ).optional(),
     defaultLeadStage: z.enum(LeadStage).optional(),
     defaultQuoteTerms: clearableText(5000),
   })
@@ -103,8 +123,14 @@ const defaultsSchema = z
 const securitySchema = z
   .object({
     idleLogoutEnabled: z.boolean().optional(),
-    idleTimeoutMinutes: oneOf(IDLE_TIMEOUT_MINUTES, 'Inactivity timeout').optional(),
-    idleWarningMinutes: oneOf(IDLE_WARNING_MINUTES, 'Warning before logout').optional(),
+    idleTimeoutMinutes: oneOf(
+      IDLE_TIMEOUT_MINUTES,
+      'Inactivity timeout',
+    ).optional(),
+    idleWarningMinutes: oneOf(
+      IDLE_WARNING_MINUTES,
+      'Warning before logout',
+    ).optional(),
     showIdleWarning: z.boolean().optional(),
     requireAdminTwoFactor: z.boolean().optional(),
   })
@@ -117,13 +143,28 @@ const securitySchema = z
  */
 const rateLimitsSchema = z
   .object({
-    failedSignInLimit: limitOf(FAILED_SIGN_IN_LIMITS, 'Failed sign-ins allowed').optional(),
-    failedSignInWindowMinutes: oneOf(FAILED_SIGN_IN_WINDOW_MINUTES, 'Counting window').optional(),
-    signInLockoutMinutes: oneOf(SIGN_IN_LOCKOUT_MINUTES, 'Pause length').optional(),
+    failedSignInLimit: limitOf(
+      FAILED_SIGN_IN_LIMITS,
+      'Failed sign-ins allowed',
+    ).optional(),
+    failedSignInWindowMinutes: oneOf(
+      FAILED_SIGN_IN_WINDOW_MINUTES,
+      'Counting window',
+    ).optional(),
+    signInLockoutMinutes: oneOf(
+      SIGN_IN_LOCKOUT_MINUTES,
+      'Pause length',
+    ).optional(),
     failedSignInScope: z.enum(FailedSignInScope).optional(),
     codeSendLimit: limitOf(CODE_SEND_LIMITS, 'Codes per account').optional(),
-    codeSendWindowMinutes: oneOf(CODE_SEND_WINDOW_MINUTES, 'Code window').optional(),
-    codeAttemptLimit: limitOf(CODE_ATTEMPT_LIMITS, 'Wrong guesses per code').optional(),
+    codeSendWindowMinutes: oneOf(
+      CODE_SEND_WINDOW_MINUTES,
+      'Code window',
+    ).optional(),
+    codeAttemptLimit: limitOf(
+      CODE_ATTEMPT_LIMITS,
+      'Wrong guesses per code',
+    ).optional(),
   })
   .strict();
 
@@ -131,17 +172,48 @@ const notificationsSchema = z
   .object({
     notificationEmailsEnabled: z.boolean().optional(),
     flightAlertsToBrokers: z.boolean().optional(),
+    fetDueDays: requiredNumber('Enter FET due days', {
+      min: 0,
+      max: 365,
+      int: true,
+    }).optional(),
+    fetWarningDays: requiredNumber('Enter FET warning days', {
+      min: 0,
+      max: 365,
+      int: true,
+    }).optional(),
+    fetReminders: z.boolean().optional(),
     followUpReminders: z.boolean().optional(),
     paymentReminders: z.boolean().optional(),
     quoteExpiryReminders: z.boolean().optional(),
-    quoteExpiryWarningHours: oneOf(QUOTE_EXPIRY_WARNING_HOURS, 'Quote expiration warning').optional(),
-    paymentReminderDays: oneOf(PAYMENT_REMINDER_DAYS, 'Payment reminder').optional(),
-    followUpReminderMinutes: oneOf(FOLLOW_UP_REMINDER_MINUTES, 'Follow-up reminder').optional(),
+    quoteExpiryWarningHours: oneOf(
+      QUOTE_EXPIRY_WARNING_HOURS,
+      'Quote expiration warning',
+    ).optional(),
+    paymentReminderDays: oneOf(
+      PAYMENT_REMINDER_DAYS,
+      'Payment reminder',
+    ).optional(),
+    followUpReminderMinutes: oneOf(
+      FOLLOW_UP_REMINDER_MINUTES,
+      'Follow-up reminder',
+    ).optional(),
   })
   .strict();
 
 export const updateSettingsSchema = z
   .object({
+    accountant: z
+      .object({
+        accountantName: z.string().trim().max(120).nullable().optional(),
+        accountantEmail: z.email().max(254).nullable().optional(),
+        accountantCc: z.array(z.email().max(254)).max(30).optional(),
+        fetReportSubject: z.string().trim().max(200).nullable().optional(),
+        fetReportBody: z.string().trim().max(20000).nullable().optional(),
+        fetReportPeriod: z.enum(['MONTH', 'QUARTER']).optional(),
+      })
+      .strict()
+      .optional(),
     company: companySchema.optional(),
     defaults: defaultsSchema.optional(),
     security: securitySchema.optional(),
@@ -151,8 +223,12 @@ export const updateSettingsSchema = z
   .strict()
   .refine(
     (body) =>
-      (body.security?.idleWarningMinutes ?? 0) < (body.security?.idleTimeoutMinutes ?? Infinity),
-    { message: 'The warning must come before the timeout', path: ['security', 'idleWarningMinutes'] },
+      (body.security?.idleWarningMinutes ?? 0) <
+      (body.security?.idleTimeoutMinutes ?? Infinity),
+    {
+      message: 'The warning must come before the timeout',
+      path: ['security', 'idleWarningMinutes'],
+    },
   );
 
 export class UpdateSettingsDto extends createZodDto(updateSettingsSchema) {}

@@ -170,7 +170,7 @@ function tripSetup() {
     trip: {
       findFirst: vi
         .fn()
-        .mockResolvedValue({ type: TripType.ONE_WAY, legs: [leg] }),
+        .mockResolvedValue({ type: TripType.ONE_WAY, fetEnabled: true, fetIncluded: false, legs: [leg] }),
       update: vi.fn(),
     },
     tripLeg: {
@@ -182,7 +182,7 @@ function tripSetup() {
     airport: { findFirst: vi.fn().mockResolvedValue({ icao: 'KTEB' }) },
     auditLog: { create: vi.fn() },
   };
-  const airports = { usable: vi.fn(), assertFbo: vi.fn() };
+  const airports = { findOne: vi.fn().mockResolvedValue({ country: 'USA' }), usable: vi.fn(), assertFbo: vi.fn() };
   const service = new TripsService(
     {} as never,
     {} as never,

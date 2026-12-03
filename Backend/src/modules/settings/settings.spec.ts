@@ -2,12 +2,27 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_TIME_ZONE } from '../../common/dates/time-zone.js';
 import { FailedSignInScope, LeadStage } from '../../generated/prisma/enums.js';
 import { updateSettingsSchema } from './dto/settings.dto.js';
-import { brandingView, deskDefaultsView, settingsDiff, settingsView, type SettingsRow } from './settings.view.js';
+import {
+  brandingView,
+  deskDefaultsView,
+  settingsDiff,
+  settingsView,
+  type SettingsRow,
+} from './settings.view.js';
 
 const LOGO_ID = '3f2b8c1e-9a4d-4e6f-8b2a-1c3d5e7f9a0b';
 const ON_DARK_ID = '7a1c9e3b-2d4f-4a6b-9c8e-0f1a2b3c4d5e';
 
 const row: SettingsRow = {
+  accountantName: null,
+  accountantEmail: null,
+  accountantCc: [],
+  fetReportSubject: null,
+  fetReportBody: null,
+  fetReportPeriod: 'MONTH',
+  fetDueDays: 14,
+  fetWarningDays: 3,
+  fetReminders: true,
   notificationEmailsEnabled: true,
   companyName: 'Tribeca Jets',
   companyTimeZone: DEFAULT_TIME_ZONE,
@@ -30,7 +45,6 @@ const row: SettingsRow = {
   defaultMarkupPercent: 15,
   quoteValidityHours: 24,
   defaultFetPercent: 7.5,
-  applyFetByDefault: true,
   followUpIntervalDays: 3,
   defaultLeadStage: LeadStage.NEW,
   defaultQuoteTerms: 'Subject to availability.',
@@ -57,12 +71,17 @@ const row: SettingsRow = {
 };
 
 describe('desk defaults', () => {
-  it('returns exactly the six staff form defaults, without markup or any company/security fields', () => {
+  it('returns exactly the five staff form defaults, without markup or any company/security fields', () => {
     expect(deskDefaultsView(row)).toEqual({
-      quoteValidityHours: 24, defaultFetPercent: 7.5, applyFetByDefault: true,
-      defaultQuoteTerms: 'Subject to availability.', defaultLeadStage: LeadStage.NEW, followUpIntervalDays: 3,
+      quoteValidityHours: 24,
+      defaultFetPercent: 7.5,
+      defaultQuoteTerms: 'Subject to availability.',
+      defaultLeadStage: LeadStage.NEW,
+      followUpIntervalDays: 3,
     });
-    expect(deskDefaultsView({ ...row, defaultQuoteTerms: null }).defaultQuoteTerms).toBeNull();
+    expect(
+      deskDefaultsView({ ...row, defaultQuoteTerms: null }).defaultQuoteTerms,
+    ).toBeNull();
     expect(deskDefaultsView(row)).not.toHaveProperty('defaultMarkupPercent');
   });
 });
@@ -80,19 +99,36 @@ describe('public branding', () => {
   });
 
   it('carries the logo for dark backgrounds by its own public address, or null (10 Nov 2026)', () => {
-    expect(brandingView(row).logoOnDarkUrl).toBe(`/api/settings/branding/logo-on-dark?v=${ON_DARK_ID}`);
-    expect(brandingView({ ...row, logoOnDarkUrl: null }).logoOnDarkUrl).toBeNull();
+    expect(brandingView(row).logoOnDarkUrl).toBe(
+      `/api/settings/branding/logo-on-dark?v=${ON_DARK_ID}`,
+    );
+    expect(
+      brandingView({ ...row, logoOnDarkUrl: null }).logoOnDarkUrl,
+    ).toBeNull();
   });
 
   it('shows contact details only while the contact block is on', () => {
     expect(brandingView(row).contact?.email).toBe('fly@example.com');
-    expect(brandingView({ ...row, showContactBlock: false }).contact).toBeNull();
+    expect(
+      brandingView({ ...row, showContactBlock: false }).contact,
+    ).toBeNull();
   });
 
   /** The public route is read with no session: nothing internal may leak. */
   it('carries nothing but branding', () => {
     const text = JSON.stringify(brandingView(row));
-    for (const internal of ['companyTimeZone', 'idleTimeout', 'requireAdminTwoFactor', 'whatsapp', 'Markup', 'Fet', 'Reminder', 'Terms', 'SignIn', 'code']) {
+    for (const internal of [
+      'companyTimeZone',
+      'idleTimeout',
+      'requireAdminTwoFactor',
+      'whatsapp',
+      'Markup',
+      'Fet',
+      'Reminder',
+      'Terms',
+      'SignIn',
+      'code',
+    ]) {
       expect(text).not.toContain(internal);
     }
   });
@@ -101,7 +137,15 @@ describe('public branding', () => {
 describe('settings view', () => {
   it('groups the row by screen', () => {
     const view = settingsView(row);
-    expect(Object.keys(view)).toEqual(['company', 'defaults', 'security', 'rateLimits', 'notifications', 'updatedAt']);
+    expect(Object.keys(view)).toEqual([
+      'accountant',
+      'company',
+      'defaults',
+      'security',
+      'rateLimits',
+      'notifications',
+      'updatedAt',
+    ]);
     expect(view.defaults.defaultFetPercent).toBe(7.5);
     expect(view.company.companyTimeZone).toBe(DEFAULT_TIME_ZONE);
     expect(view.security).not.toHaveProperty('companyName');
@@ -112,12 +156,16 @@ describe('settings view', () => {
 describe('the audit diff', () => {
   it('records only what moved', () => {
     expect(
-      settingsDiff(row, { defaults: { defaultFetPercent: 7.5, quoteValidityHours: 48 } }),
+      settingsDiff(row, {
+        defaults: { defaultFetPercent: 7.5, quoteValidityHours: 48 },
+      }),
     ).toEqual({ quoteValidityHours: { from: 24, to: 48 } });
   });
 
   it('is empty when a save changed nothing', () => {
-    expect(settingsDiff(row, { company: { companyName: 'Tribeca Jets' } })).toEqual({});
+    expect(
+      settingsDiff(row, { company: { companyName: 'Tribeca Jets' } }),
+    ).toEqual({});
   });
 });
 
@@ -129,9 +177,14 @@ describe('PATCH /settings validation', () => {
   });
 
   it('accepts and canonicalises a company time zone', () => {
-    const companyTimeZone = new Intl.DateTimeFormat('en-US', { timeZone: 'US/Eastern' }).resolvedOptions().timeZone;
-    expect(updateSettingsSchema.parse({ company: { companyTimeZone: ' US/Eastern ' } }))
-      .toEqual({ company: { companyTimeZone } });
+    const companyTimeZone = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'US/Eastern',
+    }).resolvedOptions().timeZone;
+    expect(
+      updateSettingsSchema.parse({
+        company: { companyTimeZone: ' US/Eastern ' },
+      }),
+    ).toEqual({ company: { companyTimeZone } });
   });
 
   it('refuses an invalid or null replacement for the company time zone', () => {
@@ -160,22 +213,30 @@ describe('PATCH /settings validation', () => {
   });
 
   it('turns an emptied text box into a clear, not an empty string', () => {
-    const parsed = updateSettingsSchema.parse({ company: { phone: '', companyEmail: '' } });
+    const parsed = updateSettingsSchema.parse({
+      company: { phone: '', companyEmail: '' },
+    });
     expect(parsed.company).toEqual({ phone: null, companyEmail: null });
   });
 
   it('keeps an absent field absent — saving one screen never resets another', () => {
-    const parsed = updateSettingsSchema.parse({ company: { companyName: 'Tribeca Jets' } });
+    const parsed = updateSettingsSchema.parse({
+      company: { companyName: 'Tribeca Jets' },
+    });
     expect(parsed).toEqual({ company: { companyName: 'Tribeca Jets' } });
   });
 
   it('only stores a logo as an upload URL', () => {
     expect(ok({ company: { logoUrl: `/api/uploads/${LOGO_ID}` } })).toBe(true);
-    expect(ok({ company: { logoUrl: 'https://elsewhere.example.com/logo.png' } })).toBe(false);
+    expect(
+      ok({ company: { logoUrl: 'https://elsewhere.example.com/logo.png' } }),
+    ).toBe(false);
   });
 
   it('wants the idle warning before the timeout', () => {
-    expect(ok({ security: { idleTimeoutMinutes: 5, idleWarningMinutes: 5 } })).toBe(false);
+    expect(
+      ok({ security: { idleTimeoutMinutes: 5, idleWarningMinutes: 5 } }),
+    ).toBe(false);
   });
 
   it('switches automatic logout off and on, and only with a true/false', () => {
@@ -185,17 +246,35 @@ describe('PATCH /settings validation', () => {
   });
 
   it('shows the switch on the security screen, never in the public branding', () => {
-    expect(settingsView(row).security).toHaveProperty('idleLogoutEnabled', true);
+    expect(settingsView(row).security).toHaveProperty(
+      'idleLogoutEnabled',
+      true,
+    );
     expect(brandingView(row)).not.toHaveProperty('idleLogoutEnabled');
   });
 
   it('takes a rate limit as an offered number or null — the screen\'s "Never"', () => {
-    expect(ok({ rateLimits: { failedSignInLimit: 10, codeSendLimit: null, codeAttemptLimit: null } })).toBe(true);
+    expect(
+      ok({
+        rateLimits: {
+          failedSignInLimit: 10,
+          codeSendLimit: null,
+          codeAttemptLimit: null,
+        },
+      }),
+    ).toBe(true);
     expect(ok({ rateLimits: { failedSignInLimit: 7 } })).toBe(false);
     expect(ok({ rateLimits: { failedSignInLimit: 0 } })).toBe(false);
     // A window or a pause has no "Never" — only a limit does.
     expect(ok({ rateLimits: { signInLockoutMinutes: null } })).toBe(false);
-    expect(ok({ rateLimits: { signInLockoutMinutes: 1440, failedSignInWindowMinutes: 60 } })).toBe(true);
+    expect(
+      ok({
+        rateLimits: {
+          signInLockoutMinutes: 1440,
+          failedSignInWindowMinutes: 60,
+        },
+      }),
+    ).toBe(true);
   });
 
   it('counts failures only by the three offered scopes', () => {
@@ -204,21 +283,64 @@ describe('PATCH /settings validation', () => {
   });
 
   it('records "Never" in the audit diff as null', () => {
-    expect(settingsDiff(row, { rateLimits: { failedSignInLimit: null } })).toEqual({
+    expect(
+      settingsDiff(row, { rateLimits: { failedSignInLimit: null } }),
+    ).toEqual({
       failedSignInLimit: { from: 5, to: null },
     });
   });
 });
 
-
 describe('B10 notification settings contract', () => {
   it('returns only the effective channel switch and implemented reminder controls', () => {
     expect(Object.keys(settingsView(row).notifications)).toEqual([
-      'notificationEmailsEnabled', 'flightAlertsToBrokers', 'followUpReminders',
-      'paymentReminders', 'quoteExpiryReminders', 'quoteExpiryWarningHours',
-      'paymentReminderDays', 'followUpReminderMinutes',
+      'fetDueDays',
+      'fetWarningDays',
+      'fetReminders',
+      'notificationEmailsEnabled',
+      'flightAlertsToBrokers',
+      'followUpReminders',
+      'paymentReminders',
+      'quoteExpiryReminders',
+      'quoteExpiryWarningHours',
+      'paymentReminderDays',
+      'followUpReminderMinutes',
     ]);
-    expect(settingsView({ ...row, notificationEmailsEnabled: false }).notifications.notificationEmailsEnabled).toBe(false);
-    expect(updateSettingsSchema.parse({ notifications: { notificationEmailsEnabled: false } }).notifications).toEqual({ notificationEmailsEnabled: false });
+    expect(
+      settingsView({ ...row, notificationEmailsEnabled: false }).notifications
+        .notificationEmailsEnabled,
+    ).toBe(false);
+    expect(
+      updateSettingsSchema.parse({
+        notifications: { notificationEmailsEnabled: false },
+      }).notifications,
+    ).toEqual({ notificationEmailsEnabled: false });
   });
+});
+
+it('round-trips B12b Accountant settings and validates addresses', () => {
+  const accountant = {
+    accountantName: 'Alex',
+    accountantEmail: 'accountant@example.com',
+    accountantCc: ['copy@example.com'],
+    fetReportSubject: 'FET {report_number}',
+    fetReportBody: 'Attached',
+    fetReportPeriod: 'QUARTER' as const,
+  };
+  expect(updateSettingsSchema.parse({ accountant }).accountant).toEqual(
+    accountant,
+  );
+  expect(settingsView({ ...row, ...accountant }).accountant).toEqual(
+    accountant,
+  );
+  expect(
+    updateSettingsSchema.safeParse({
+      accountant: { accountantEmail: 'invalid' },
+    }).success,
+  ).toBe(false);
+  expect(
+    updateSettingsSchema.safeParse({
+      accountant: { accountantCc: ['invalid'] },
+    }).success,
+  ).toBe(false);
 });

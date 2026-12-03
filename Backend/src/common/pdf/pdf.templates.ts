@@ -39,6 +39,7 @@ export interface QuotePdfData {
   quotedAircraft?: string | null;
   basePrice: number;
   fetEnabled: boolean;
+  fetIncluded?: boolean;
   fetRate: number;
   fetAmount: number;
   extrasTotal: number;
@@ -172,7 +173,7 @@ export async function renderQuotePdf(
     });
   if (quote.fetEnabled)
     prices.push({
-      label: `Federal Excise Tax (${(Number(quote.fetRate) * 100).toFixed(1)}%)`,
+      label: `${quote.fetIncluded ? "Includes " : ""}Federal Excise Tax (${(Number(quote.fetRate) * 100).toFixed(1)}%)`,
       value: formatPdfMoney(quote.fetAmount),
     });
   drawTotalsBlock(

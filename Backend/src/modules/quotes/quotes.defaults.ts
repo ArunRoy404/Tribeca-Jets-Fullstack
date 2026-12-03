@@ -5,7 +5,7 @@ import type { CreateQuoteInput } from './dto/quote.dto.js';
 import { suggestBasePrice } from './quotes.pricing.js';
 
 type QuoteSettings = Pick<SettingsRow,
-  'applyFetByDefault' | 'defaultFetPercent' | 'defaultMarkupPercent' |
+  'defaultFetPercent' | 'defaultMarkupPercent' |
   'quoteValidityHours' | 'defaultQuoteTerms'>;
 
 /** Seeds a new quote only. Edits keep the record's own values. */

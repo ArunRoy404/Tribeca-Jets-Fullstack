@@ -140,7 +140,7 @@ export class AssistantService {
           reference: true,
           status: true,
           basePrice: true,
-          fetEnabled: true,
+          fetEnabled: true, fetIncluded: true,
           fetRate: true,
           lineItems: true,
           validUntil: true,
@@ -157,6 +157,7 @@ export class AssistantService {
         ? ` · ${formatPdfMoney(
             priceQuote({
               basePrice: row.basePrice,
+              fetIncluded: row.fetIncluded,
               fetEnabled: row.fetEnabled,
               fetRate: row.fetRate,
               operatorCost: null,

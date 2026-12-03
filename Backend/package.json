@@ -28,6 +28,7 @@
     "db:studio": "prisma studio",
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset",
+    "fet:backfill": "tsx prisma/fet-backfill.ts",
     "db:bootstrap-admin": "tsx prisma/bootstrap-admin.ts",
     "whatsapp:ask": "nest build && node dist/scripts/whatsapp-ask.js",
     "whatsapp:import-env": "nest build && node dist/scripts/whatsapp-import-env.js",

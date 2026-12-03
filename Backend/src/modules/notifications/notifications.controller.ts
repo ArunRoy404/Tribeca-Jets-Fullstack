@@ -1,3 +1,4 @@
+import { OpenToAccountant } from '../../common/decorators/access.decorator.js';
 import { Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
@@ -14,6 +15,7 @@ import { QueryNotificationsDto } from './dto/notification.dto.js';
  * only by the system, through `NotificationsService.notify`.
  */
 @ApiTags('Notifications')
+@OpenToAccountant()
 @Controller('notifications')
 export class NotificationsController {
   constructor(private readonly notifications: NotificationsService) {}

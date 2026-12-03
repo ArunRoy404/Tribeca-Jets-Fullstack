@@ -171,7 +171,7 @@ export class ClientPortalService {
             exteriorImageUrl: true,
             interiorImageUrl: true,
             basePrice: true,
-            fetEnabled: true,
+            fetEnabled: true, fetIncluded: true,
             fetRate: true,
             lineItems: true,
             terms: true,
@@ -309,6 +309,7 @@ export class ClientPortalService {
     const quotes = quotesRaw.map((q) => {
       const priced = priceQuote({
         basePrice: q.basePrice,
+        fetIncluded: q.fetIncluded,
         fetEnabled: q.fetEnabled,
         fetRate: q.fetRate,
         operatorCost: null,
@@ -331,6 +332,7 @@ export class ClientPortalService {
         interiorImageUrl:
           q.interiorImageUrl ?? q.aircraft?.interiorImageUrl ?? null,
         basePrice: priced.basePrice,
+        fetIncluded: q.fetIncluded,
         fetEnabled: q.fetEnabled,
         fetRate: priced.fetRate,
         fetAmount: priced.fetAmount,
@@ -569,7 +571,7 @@ export class ClientPortalService {
         exteriorImageUrl: true,
         interiorImageUrl: true,
         basePrice: true,
-        fetEnabled: true,
+        fetEnabled: true, fetIncluded: true,
         fetRate: true,
         lineItems: true,
         depositAmount: true,
@@ -593,6 +595,7 @@ export class ClientPortalService {
 
     const priced = priceQuote({
       basePrice: row.basePrice,
+      fetIncluded: row.fetIncluded,
       fetEnabled: row.fetEnabled,
       fetRate: row.fetRate,
       operatorCost: null,
@@ -619,6 +622,7 @@ export class ClientPortalService {
         validUntil: row.validUntil,
         quotedAircraft: row.quotedAircraft,
         basePrice: priced.basePrice,
+        fetIncluded: row.fetIncluded,
         fetEnabled: row.fetEnabled,
         fetRate: priced.fetRate,
         fetAmount: priced.fetAmount,

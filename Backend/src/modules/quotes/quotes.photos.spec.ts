@@ -33,7 +33,7 @@ describe('B4 quote photos', () => {
     const tx = { quote, quoteVersion: { create: vi.fn() } };
     const prisma = { ...tx, client: { findUnique: vi.fn().mockResolvedValue({ deletedAt: null }) },
       $transaction: vi.fn(async (run) => typeof run === 'function' ? run(tx) : Promise.all(run)) };
-    const settings = { read: vi.fn().mockResolvedValue({ applyFetByDefault: false, defaultFetPercent: 7.5, quoteValidityHours: 24 }) };
+    const settings = { read: vi.fn().mockResolvedValue({ defaultFetPercent: 7.5, quoteValidityHours: 24 }) };
     const service = new QuotesService(prisma as never, { record: vi.fn() } as never, {} as never, settings as never, {} as never);
     expect(await service.create(user, createQuoteSchema.parse({ clientId, basePrice: 1000, interiorImageUrl: photo }))).toMatchObject({ interiorImageUrl: photo });
     expect(quote.create.mock.calls[0]?.[0]?.select.interiorImageUrl).toBe(true);

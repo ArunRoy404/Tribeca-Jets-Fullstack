@@ -93,9 +93,9 @@ function collectRouteFacts(app: INestApplication): Map<string, RouteFacts> {
         | undefined;
       if (verb === undefined) continue;
 
-      const access = reflector.get<AccessRequirement | undefined>(
+      const access = reflector.getAllAndOverride<AccessRequirement | undefined>(
         ACCESS_KEY,
-        handler,
+        [handler, metatype],
       );
 
       facts.set(

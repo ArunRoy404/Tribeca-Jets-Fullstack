@@ -49,3 +49,5 @@ export const SUPER_ADMIN_ONLY_KEY = 'superAdminOnly';
  * API call is still refused.
  */
 export const MODULES_COOKIE = 'tj_modules';
+
+export const OPEN_TO_ACCOUNTANT_KEY = 'openToAccountant';

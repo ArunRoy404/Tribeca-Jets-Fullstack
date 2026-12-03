@@ -1,3 +1,4 @@
+import { defaultFetMode, resolveFetMode } from './trips.fet.js';
 import { FBO_SELECT } from '../airports/fbo.select.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { uniquePastPassengers } from './trips.passengers.js';
@@ -113,6 +114,7 @@ import type {
 const PRICING_SELECT = {
   basePrice: true,
   fetEnabled: true,
+  fetIncluded: true,
   fetRate: true,
   operatorCost: true,
   lineItems: true,
@@ -251,6 +253,7 @@ const TRIP_LIST_SELECT = {
   departureDate: true,
   basePrice: true,
   fetEnabled: true,
+  fetIncluded: true,
   fetRate: true,
   operatorCost: true,
   lineItems: true,
@@ -328,6 +331,7 @@ const LEG_VIEW_SELECT = {
       type: true,
       deletedAt: true,
       fetEnabled: true,
+  fetIncluded: true,
       fetRate: true,
       operatorConfirmedAt: true,
       client: CLIENT_SELECT,
@@ -589,6 +593,7 @@ export class TripsService {
         ? null
         : priceQuote({
             basePrice: row.basePrice,
+            fetIncluded: row.fetIncluded,
             fetEnabled: row.fetEnabled,
             fetRate: row.fetRate,
             operatorCost: row.operatorCost,
@@ -1093,6 +1098,7 @@ export class TripsService {
           id: true,
           basePrice: true,
           fetEnabled: true,
+  fetIncluded: true,
           fetRate: true,
           operatorCost: true,
           lineItems: true,
@@ -1289,6 +1295,7 @@ export class TripsService {
       ({
         basePrice,
         fetEnabled,
+        fetIncluded,
         fetRate,
         operatorCost,
         lineItems,
@@ -1306,6 +1313,7 @@ export class TripsService {
         figures: tripFigures({
           basePrice,
           fetEnabled,
+        fetIncluded,
           fetRate,
           operatorCost,
           lineItems,
@@ -1338,6 +1346,13 @@ export class TripsService {
   }
 
   // ---- Writes -----------------------------------------------------------
+
+  private async fetLegs(legs: { originAirportId?: string | null; destinationAirportId?: string | null }[]) {
+    return Promise.all(legs.map(async leg => ({
+      originAirport: leg.originAirportId ? await this.airports.findOne(leg.originAirportId) : null,
+      destinationAirport: leg.destinationAirportId ? await this.airports.findOne(leg.destinationAirportId) : null,
+    })));
+  }
 
   async create(user: AuthenticatedUser, dto: CreateTripInput) {
     if (dto.assignedBrokerId && dto.assignedBrokerId !== user.id)
@@ -1373,6 +1388,7 @@ export class TripsService {
           : null
         : dto.assignedBrokerId;
     const settings = await this.settings.read();
+    const mode = resolveFetMode(user, defaultFetMode(await this.fetLegs(dto.legs)), dto);
     const approval = initialApproval(mayApprove);
 
     const trip = await this.prisma.$transaction(async (tx) => {
@@ -1404,6 +1420,7 @@ export class TripsService {
           departureDate: dto.legs[0]?.departureDate ?? null,
           basePrice: dto.basePrice ?? null,
           ...fetDefaults(dto, settings),
+          fetEnabled: mode.fetEnabled, fetIncluded: mode.fetIncluded,
           operatorCost: dto.operatorCost ?? null,
           lineItems: (dto.lineItems ?? []) as Prisma.InputJsonValue,
           internalNotes: dto.internalNotes ?? null,
@@ -1553,6 +1570,7 @@ export class TripsService {
           passengerCount: quote.passengers,
           departureDate: quote.departureDate,
           basePrice: quote.basePrice,
+          fetIncluded: quote.fetIncluded,
           fetEnabled: quote.fetEnabled,
           fetRate: quote.fetRate,
           operatorCost: quote.operatorCost,
@@ -1625,7 +1643,7 @@ export class TripsService {
   private async findLive(user: AuthenticatedUser, id: string) {
     const row = await this.prisma.trip.findFirst({
       where: { id, deletedAt: null, ...this.visibilityScope(user) },
-      select: {
+      select: { fetEnabled: true, fetIncluded: true,
         id: true,
         reference: true,
         status: true,
@@ -1701,6 +1719,7 @@ export class TripsService {
       );
     }
 
+    const mode = resolveFetMode(user, defaultFetMode(await this.fetLegs(dto.legs ?? current.legs)), dto, { mode: current, defaults: defaultFetMode(await this.fetLegs(current.legs)) });
     const type = dto.type ?? current.type;
     if (dto.legs) {
       this.assertLegs(type, dto.legs);
@@ -1740,6 +1759,7 @@ export class TripsService {
         where: { id },
         data: {
           ...fields,
+          fetEnabled: mode.fetEnabled, fetIncluded: mode.fetIncluded,
           ...(lineItems !== undefined
             ? { lineItems: lineItems as Prisma.InputJsonValue }
             : {}),
@@ -1853,7 +1873,7 @@ export class TripsService {
       await this.notifyApprovers(user, id, current.reference, clientId);
     }
 
-    return this.findOne(user, id);
+    return { ...await this.findOne(user, id), fetOverrideRetained: mode.fetOverrideRetained };
   }
 
   /**
@@ -1961,7 +1981,7 @@ export class TripsService {
     const trip = await tx.trip.findFirst({
       where: { id: tripId, deletedAt: null, ...this.visibilityScope(user) },
       select: {
-        type: true,
+        type: true, fetEnabled: true, fetIncluded: true,
         legs: {
           where: { deletedAt: null },
           orderBy: { sequence: 'asc' },
@@ -1998,10 +2018,11 @@ export class TripsService {
       ),
     );
     this.assertLegs(trip.type, legs);
+    const mode = resolveFetMode(user, defaultFetMode(await this.fetLegs(legs)), {}, { mode: trip, defaults: defaultFetMode(await this.fetLegs(trip.legs)) });
     await this.writeLegs(tx, user, tripId, legs, ids);
     await tx.trip.update({
       where: { id: tripId },
-      data: { updatedById: user.id },
+      data: { fetEnabled: mode.fetEnabled, fetIncluded: mode.fetIncluded, updatedById: user.id },
     });
     await tx.auditLog.create({
       data: {
@@ -2009,9 +2030,10 @@ export class TripsService {
         action: 'trip.updated',
         entityType: 'Trip',
         entityId: tripId,
-        metadata: { fields: ['legs'], via: 'itinerary' },
+        metadata: { fields: ['legs'], via: 'itinerary', fetOverrideRetained: mode.fetOverrideRetained },
       },
     });
+    return mode.fetOverrideRetained;
   }
 
   /** Same replace-by-id rule as the legs. */
@@ -3050,6 +3072,7 @@ export class TripsService {
         deletedAt: true,
         basePrice: true,
         fetEnabled: true,
+  fetIncluded: true,
         fetRate: true,
         lineItems: true,
       },
@@ -3065,6 +3088,7 @@ export class TripsService {
         ? null
         : priceQuote({
             basePrice: trip.basePrice,
+            fetIncluded: trip.fetIncluded,
             fetEnabled: trip.fetEnabled,
             fetRate: trip.fetRate,
             operatorCost: null,

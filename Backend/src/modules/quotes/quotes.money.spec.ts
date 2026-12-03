@@ -5,9 +5,9 @@ import { createQuoteSchema, suggestPriceSchema, updateQuoteSchema } from './dto/
 import { QuotesService } from './quotes.service.js';
 import { depositWithinTotal } from './quotes.pricing.js';
 
-const user = { id: 'broker', email: 'broker@example.com', role: UserRole.BROKER, access: resolveAccess(UserRole.BROKER, null) };
+const user = { id: 'broker', email: 'broker@example.com', role: UserRole.BROKER, access: { ...resolveAccess(UserRole.BROKER, null), FET: { reach: 'ALL' as const, actions: ['VIEW', 'EDIT'] as ('VIEW' | 'EDIT')[] } } };
 const clientId = '11111111-1111-4111-8111-111111111111';
-const settingsRow = { applyFetByDefault: false, defaultFetPercent: 8, defaultMarkupPercent: 18, quoteValidityHours: 48, defaultQuoteTerms: 'Company terms' };
+const settingsRow = { defaultFetPercent: 8, defaultMarkupPercent: 18, quoteValidityHours: 48, defaultQuoteTerms: 'Company terms' };
 
 function setup(depositAmount: number | null = null) {
   const row = { id: 'quote', reference: 42, version: 1, status: QuoteStatus.DRAFT, clientId,
@@ -31,7 +31,7 @@ describe('quote defaults at the service boundary', () => {
     const { service, quote } = setup();
     await service.create(user, createQuoteSchema.parse({ clientId, operatorCost: 1000 }));
     expect(quote.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({
-      basePrice: 1180, fetRate: 0.08, fetEnabled: false, terms: 'Company terms',
+      basePrice: 1180, fetRate: 0.08, fetEnabled: true, terms: 'Company terms',
     }) }));
   });
 
@@ -41,7 +41,8 @@ describe('quote defaults at the service boundary', () => {
     expect(preview).toMatchObject({ fetRate: 0.08, fetAmount: 80, totalPrice: 1080 });
     const suggestion = await service.suggestPrice(suggestPriceSchema.parse({ operatorCost: 1000 }));
     expect(suggestion.suggestions).toHaveLength(1);
-    expect(suggestion.suggestions[0]).toMatchObject({ markupRate: 0.18, basePrice: 1180, fetAmount: 0 });
+    // No itinerary on a suggestion: FET is added at the company rate (B12a).
+    expect(suggestion.suggestions[0]).toMatchObject({ markupRate: 0.18, basePrice: 1180, fetAmount: 94.4 });
   });
 
   it('does not read or apply defaults on an update', async () => {

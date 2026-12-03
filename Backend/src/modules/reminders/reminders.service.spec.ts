@@ -18,6 +18,7 @@ function build(overrides = {}) {
       }),
   };
   const notifications = {
+    fetViewers: vi.fn().mockResolvedValue(['accountant', 'owner']),
     notify: vi.fn().mockResolvedValue({ notified: 1, emailed: [] }),
     administrators: vi.fn().mockResolvedValue(['admin', 'broker']),
     operatorBillPayers: vi.fn().mockResolvedValue(['payer']),
@@ -68,6 +69,7 @@ function build(overrides = {}) {
         },
       ]),
   };
+  const fet = { remindable: vi.fn().mockResolvedValue([] as { stage: string; count: number; amount: number }[]) };
   const service = new RemindersService(
     settings as never,
     notifications as never,
@@ -75,11 +77,29 @@ function build(overrides = {}) {
     invoices as never,
     bills as never,
     quotes as never,
+    fet as never,
   );
-  return { service, settings, notifications, clients, invoices, bills, quotes };
+  return { service, settings, notifications, clients, invoices, bills, quotes, fet };
 }
 
 describe('system reminders', () => {
+  it('FET uses one daily key per digest stage, actual viewers and the company day', async () => {
+    const { service, fet, notifications } = build({ fetReminders: true, fetWarningDays: 3, followUpReminders: false, paymentReminders: false, quoteExpiryReminders: false });
+    fet.remindable.mockResolvedValue([{ stage: 'DUE_SOON', count: 3, amount: 1125 }, { stage: 'DUE', count: 2, amount: 750 }, { stage: 'OVERDUE', count: 4, amount: 2400 }]);
+    await service.run(now);
+    expect(fet.remindable).toHaveBeenCalledWith(due, 3);
+    expect(notifications.notify).toHaveBeenCalledTimes(3);
+    for (const stage of ['DUE_SOON', 'DUE', 'OVERDUE']) expect(notifications.notify).toHaveBeenCalledWith(['accountant', 'owner'], expect.objectContaining({ dedupeKey: `fet:${stage}:2026-12-03` }));
+    await service.run(new Date(now.getTime() + 300000));
+    expect(notifications.notify.mock.calls[3][1].dedupeKey).toBe('fet:DUE_SOON:2026-12-03');
+  });
+  it('does not read FET entries or recipients while its own setting is off', async () => {
+    const { service, fet, notifications } = build({ fetReminders: false, followUpReminders: false, paymentReminders: false, quoteExpiryReminders: false });
+    await service.run(now);
+    expect(fet.remindable).not.toHaveBeenCalled();
+    expect(notifications.fetViewers).not.toHaveBeenCalled();
+    expect(notifications.notify).not.toHaveBeenCalled();
+  });
   it('reads settings once and sends every enabled kind to the people who can act', async () => {
     const { service, settings, notifications, invoices } = build();
     await service.run(now);

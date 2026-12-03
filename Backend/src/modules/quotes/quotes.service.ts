@@ -1,3 +1,4 @@
+import { defaultFetMode, resolveFetMode } from '../trips/trips.fet.js';
 import type { MarkedSent, SendFailure } from '../../common/email/marked-sent.js';
 import { assertDifferentAirports } from '../../common/validation/airports.js';
 import { assertBroker, BROKER_ROLES } from '../../common/authorization/roles.js';
@@ -151,6 +152,7 @@ const QUOTE_LIST_SELECT = {
   passengers: true,
   basePrice: true,
   fetEnabled: true,
+  fetIncluded: true,
   fetRate: true,
   operatorCost: true,
   lineItems: true,
@@ -216,6 +218,7 @@ const DELIVERED_STATUSES = [QuoteStatus.SENT, QuoteStatus.VIEWED] as const;
 type PricingRow = {
   basePrice: Prisma.Decimal;
   fetEnabled: boolean;
+  fetIncluded?: boolean;
   fetRate: Prisma.Decimal;
   operatorCost: Prisma.Decimal | null;
   lineItems: Prisma.JsonValue;
@@ -471,6 +474,7 @@ export class QuotesService {
         passengers: true,
         basePrice: true,
         fetEnabled: true,
+  fetIncluded: true,
         fetRate: true,
         operatorCost: true,
         lineItems: true,
@@ -587,6 +591,7 @@ export class QuotesService {
         status: true,
         basePrice: true,
         fetEnabled: true,
+  fetIncluded: true,
         fetRate: true,
         operatorCost: true,
         lineItems: true,
@@ -677,15 +682,21 @@ export class QuotesService {
    */
   async pricePreview(user: AuthenticatedUser, input: PreviewQuoteInput) {
     const settings = await this.settings.read();
+    const defaults = defaultFetMode(await this.fetLegs(input.legs ?? [input]));
+    // Preview persists nothing; applicability is enforced on create/update.
+    const mode = { fetEnabled: input.fetEnabled ?? defaults.fetEnabled, fetIncluded: (input.fetEnabled ?? defaults.fetEnabled) && (input.fetIncluded ?? false) };
     const priced = priceQuote({
       basePrice: input.basePrice,
       ...fetDefaults(input, settings),
+      fetIncluded: mode.fetIncluded,
+      fetEnabled: mode.fetEnabled,
       operatorCost: input.operatorCost ?? null,
       lineItems: input.lineItems ?? [],
     });
     const financials = this.seesFinancials(user);
 
     return {
+      fetEnabled: mode.fetEnabled, fetIncluded: mode.fetIncluded, itineraryFetEnabled: defaultFetMode(await this.fetLegs(input.legs ?? [input])).fetEnabled,
       basePrice: priced.basePrice,
       fetRate: priced.fetRate,
       fetAmount: priced.fetAmount,
@@ -720,6 +731,7 @@ export class QuotesService {
         const priced = priceQuote({
           basePrice: suggestBasePrice(input.operatorCost, markupRate),
           ...fetDefaults(input, settings),
+      fetIncluded: input.fetIncluded,
           operatorCost: input.operatorCost,
           lineItems: input.lineItems ?? [],
         });
@@ -758,6 +770,7 @@ export class QuotesService {
         sentAt: true,
         basePrice: true,
         fetEnabled: true,
+  fetIncluded: true,
         fetRate: true,
         operatorCost: true,
         lineItems: true,
@@ -917,7 +930,7 @@ export class QuotesService {
       extrasTotal: priced.extrasTotal,
       totalPrice: priced.totalPrice,
       grossProfit: priced.grossProfit,
-      note: note ?? null,
+      note: [row.fetIncluded ? "FET included in price" : null, note].filter(Boolean).join("; ") || null,
       createdById: userId,
     };
   }
@@ -970,9 +983,17 @@ export class QuotesService {
    * A new offer. Always a DRAFT at V1 — nothing goes to a client by being
    * created.
    */
+  private async fetLegs(legs: { originAirportId?: string | null; destinationAirportId?: string | null }[]) {
+    return Promise.all(legs.map(async leg => ({
+      originAirport: leg.originAirportId ? await this.airports.findOne(leg.originAirportId) : null,
+      destinationAirport: leg.destinationAirportId ? await this.airports.findOne(leg.destinationAirportId) : null,
+    })));
+  }
+
   async create(user: AuthenticatedUser, input: CreateQuoteInput) {
     await this.assertLinks(input);
-    const defaults = quoteDefaults(input, await this.settings.read(), new Date());
+    const mode = resolveFetMode(user, defaultFetMode(await this.fetLegs([input])), input);
+    const defaults = { ...quoteDefaults(input, await this.settings.read(), new Date()), fetEnabled: mode.fetEnabled, fetIncluded: mode.fetIncluded };
 
     const { lineItems, ...rest } = input;
     const data = {
@@ -1043,10 +1064,12 @@ export class QuotesService {
     }
 
     await this.assertLinks(input, current);
+    const mode = resolveFetMode(user, defaultFetMode(await this.fetLegs([{ originAirportId: input.originAirportId === undefined ? current.originAirportId : input.originAirportId, destinationAirportId: input.destinationAirportId === undefined ? current.destinationAirportId : input.destinationAirportId }])), input, { mode: current, defaults: defaultFetMode(await this.fetLegs([current])) });
 
     const priced = priceQuote({
       basePrice: input.basePrice ?? current.basePrice,
-      fetEnabled: input.fetEnabled ?? current.fetEnabled,
+      fetEnabled: mode.fetEnabled,
+      fetIncluded: mode.fetIncluded,
       fetRate: input.fetRate ?? current.fetRate,
       operatorCost: input.operatorCost === undefined ? current.operatorCost : input.operatorCost,
       lineItems: input.lineItems ?? current.lineItems,
@@ -1054,12 +1077,13 @@ export class QuotesService {
     this.assertDeposit(input.depositAmount === undefined ? current.depositAmount : input.depositAmount, priced.totalPrice);
 
     const { versionNote, lineItems, ...rest } = input;
-    const newVersion = this.movesTheMoney(input, current)
+    const newVersion = this.movesTheMoney(input, current) || mode.fetEnabled !== current.fetEnabled || mode.fetIncluded !== current.fetIncluded
       ? current.version + 1
       : current.version;
 
     const data: Prisma.QuoteUncheckedUpdateInput = {
       ...rest,
+      fetEnabled: mode.fetEnabled, fetIncluded: mode.fetIncluded,
       ...(lineItems === undefined
         ? {}
         : { lineItems: lineItems as unknown as Prisma.InputJsonValue }),
@@ -1091,7 +1115,7 @@ export class QuotesService {
       });
     }
 
-    return this.serialise(quote, user);
+    return { ...this.serialise(quote, user), fetOverrideRetained: mode.fetOverrideRetained };
   }
 
   private assertDeposit(deposit: Prisma.Decimal | number | null | undefined, total: number) {
@@ -1387,6 +1411,7 @@ export class QuotesService {
           returnDate: source.returnDate,
           passengers: source.passengers,
           basePrice: source.basePrice,
+          fetIncluded: source.fetIncluded,
           fetEnabled: source.fetEnabled,
           fetRate: source.fetRate,
           operatorCost: source.operatorCost,

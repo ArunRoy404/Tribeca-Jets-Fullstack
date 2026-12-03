@@ -6,8 +6,8 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
-import { ACCESS_KEY, STAFF_ONLY_KEY, SUPER_ADMIN_ONLY_KEY } from '../constants/auth.constants.js';
-import { isPartner } from '../authorization/roles.js';
+import { ACCESS_KEY, STAFF_ONLY_KEY, SUPER_ADMIN_ONLY_KEY, OPEN_TO_ACCOUNTANT_KEY } from '../constants/auth.constants.js';
+import { isPartner, isAccountant } from '../authorization/roles.js';
 import type { AccessRequirement } from '../decorators/access.decorator.js';
 import { MODULE_BY_KEY, actionLabel } from '../authorization/access.catalogue.js';
 import { canDo } from '../authorization/access.js';
@@ -29,6 +29,9 @@ export class AccessGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const targets = [context.getHandler(), context.getClass()];
     const user = context.switchToHttp().getRequest<Request>().user as AuthenticatedUser | undefined;
+    if (user && isAccountant(user.role) && !this.reflector.getAllAndOverride<boolean>(OPEN_TO_ACCOUNTANT_KEY, targets)) {
+      throw new ForbiddenException('The Accountant login can access only FET Accounting and its own account and notifications.');
+    }
     if (
       this.reflector.getAllAndOverride<boolean>(SUPER_ADMIN_ONLY_KEY, targets) &&
       user?.role !== UserRole.SUPER_ADMIN

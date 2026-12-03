@@ -1,3 +1,4 @@
+import { FetService } from '../fet/fet.service.js';
 import { Injectable, Logger } from '@nestjs/common';
 import { SettingsService } from '../settings/settings.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -28,6 +29,7 @@ export class RemindersService {
     private readonly invoices: ReceivablesService,
     private readonly bills: OperatorPaymentsService,
     private readonly quotes: QuotesService,
+    private readonly fet: FetService,
   ) {}
 
   async run(now: Date): Promise<void> {
@@ -47,6 +49,20 @@ export class RemindersService {
           this.logger.warn(`Reminder kind=${kind} failed count=1`);
         }
       };
+      await step('FET', settings.fetReminders, async () => {
+        const digests = await this.fet.remindable(today, settings.fetWarningDays);
+        const recipients = await this.notifications.fetViewers();
+        for (const digest of digests) {
+          const suffix = digest.stage === 'DUE_SOON' ? `due in ${settings.fetWarningDays} days` : digest.stage === 'DUE' ? 'due today' : 'overdue and not sent to the accountant';
+          await this.notifications.notify(recipients, {
+            kind: digest.stage === 'DUE_SOON' ? NotificationKind.FET_DUE_SOON : digest.stage === 'DUE' ? NotificationKind.FET_DUE : NotificationKind.FET_OVERDUE,
+            title: `${digest.count} FET ${digest.count === 1 ? 'entry' : 'entries'} ${suffix}`,
+            body: digest.amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' }),
+            link: `/dashboard/fet-accounting?stage=${digest.stage === 'DUE_SOON' ? 'DUE_SOON' : 'READY'}`,
+            dedupeKey: `fet:${digest.stage}:${calendarKey(today)}`,
+          });
+        }
+      });
       await step('FOLLOW_UP_DUE', settings.followUpReminders, async () => {
         const { from, to } = followUpWindow(
           now,

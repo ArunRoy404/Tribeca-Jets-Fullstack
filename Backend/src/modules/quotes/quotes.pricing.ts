@@ -16,12 +16,14 @@ export type QuoteLineItem = {
 export type PricingInputs = {
   basePrice: Prisma.Decimal | number;
   fetEnabled: boolean;
+  fetIncluded?: boolean;
   fetRate: Prisma.Decimal | number;
   operatorCost: Prisma.Decimal | number | null;
   lineItems: unknown;
 };
 
 export type PricedQuote = {
+  charterRevenue: number;
   taxableBase: number;
   creditApplied: number;
   amountDue: number;
@@ -92,11 +94,13 @@ export function priceQuote(row: PricingInputs, credits: TripCredits = { beforeFe
   const operatorCost = toNumber(row.operatorCost);
   const lineItems = readLineItems(row.lineItems);
 
-  const taxable = toCents(basePrice) - credits.beforeFet;
-  const fetAmount = row.fetEnabled ? fromCents(rateCents(taxable, row.fetRate)) : 0;
+  const taxable = Math.max(0, toCents(basePrice) - credits.beforeFet);
+  const units = BigInt(Math.round(fetRate * 100000));
+  const extracted = Number((BigInt(taxable) * units + (100000n + units) / 2n) / (100000n + units));
+  const fetAmount = row.fetEnabled ? fromCents(row.fetIncluded ? extracted : rateCents(taxable, row.fetRate)) : 0;
   const extrasTotal = fromCents(lineItems.reduce((sum, item) => sum + toCents(item.amount), 0));
-  const totalPrice = fromCents(toCents(basePrice) + toCents(fetAmount) + toCents(extrasTotal));
-  const charterRevenue = fromCents(toCents(basePrice) + toCents(extrasTotal));
+  const totalPrice = fromCents(toCents(basePrice) + (row.fetIncluded ? 0 : toCents(fetAmount)) + toCents(extrasTotal));
+  const charterRevenue = fromCents(toCents(basePrice) - (row.fetIncluded ? toCents(fetAmount) : 0) + toCents(extrasTotal));
   // Credit is money already paid to Tribeca, not a discount. Profit stays unchanged
   // (Ari Q3; assumption pending Anthony's confirmation).
   const creditApplied = fromCents(credits.beforeFet + credits.afterFet);
@@ -115,6 +119,7 @@ export function priceQuote(row: PricingInputs, credits: TripCredits = { beforeFe
       : Math.round((grossProfit / charterRevenue) * 1000) / 10;
 
   return {
+    charterRevenue,
     taxableBase: fromCents(taxable),
     creditApplied,
     amountDue: fromCents(toCents(totalPrice) - credits.beforeFet - credits.afterFet),
@@ -159,6 +164,7 @@ export function depositWithinTotal(deposit: Prisma.Decimal | number | null | und
 export const PRICED_FIELDS = [
   'basePrice',
   'fetEnabled',
+  'fetIncluded',
   'fetRate',
   'operatorCost',
   'lineItems',

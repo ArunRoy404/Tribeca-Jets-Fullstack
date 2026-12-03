@@ -236,6 +236,8 @@ export class ClientsService {
         'priority',
         'assignedBrokerId',
       ]),
+      ...(query.referredByUserId ? { referredByUserId: query.referredByUserId } : {}),
+      ...(query.referred ? { AND: [{ leadSource: LeadSource.REFERRAL }, { OR: [{ referredByUserId: { not: null } }, { referredByName: { not: null } }] }] } : {}),
       ...followUpFilter(query.followUp),
       // Not an equality filter: `labels` is an array column, so this asks
       // whether the label is among them.

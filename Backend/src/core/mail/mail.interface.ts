@@ -7,6 +7,7 @@ export interface MailAttachment {
 
 export interface MailMessage {
   to: string;
+  cc?: string[];
   subject: string;
   /** Plain-text body. Always populated — some clients never render HTML. */
   text: string;

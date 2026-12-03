@@ -33,9 +33,10 @@ export class SmtpMailDriver implements MailDriver {
   }
 
   async send(message: MailMessage): Promise<void> {
-    await this.transporter.sendMail({
+    const result = await this.transporter.sendMail({
       from: this.from,
       to: message.to,
+      cc: message.cc,
       subject: message.subject,
       text: message.text,
       html: message.html,
@@ -46,5 +47,19 @@ export class SmtpMailDriver implements MailDriver {
         content: Buffer.from(att.contentBase64, 'base64'),
       })),
     });
+    if (
+      !result.accepted?.some(
+        (address: string | { address: string }) =>
+          (typeof address === 'string'
+            ? address
+            : address.address
+          ).toLowerCase() === message.to.toLowerCase(),
+      )
+    ) {
+      throw Object.assign(
+        new Error('The mail server did not accept the primary recipient'),
+        { responseCode: 550 },
+      );
+    }
   }
 }

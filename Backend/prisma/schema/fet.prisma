@@ -1,0 +1,162 @@
+// B12a snapshot exception: reported entries are frozen; corrections are adjustment rows.
+model FetIrsPayment {
+  id String @id @default(uuid()) @db.Uuid
+  paidAt DateTime @db.Date
+  amount Decimal @db.Decimal(12,2)
+  reference String? @db.VarChar(100)
+  notes String?
+  entries FetEntry[]
+  createdAt DateTime @default(now())
+  createdById String? @db.Uuid
+  createdBy User? @relation("FetIrsPaymentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedAt DateTime @updatedAt
+  updatedById String? @db.Uuid
+  updatedBy User? @relation("FetIrsPaymentUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  deletedAt DateTime?
+  deletedById String? @db.Uuid
+  deletedBy User? @relation("FetIrsPaymentDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  restoredAt DateTime?
+  restoredById String? @db.Uuid
+  restoredBy User? @relation("FetIrsPaymentRestoredBy", fields: [restoredById], references: [id], onDelete: SetNull)
+  @@map("fet_irs_payments")
+}
+model FetEntry {
+  id String @id @default(uuid()) @db.Uuid
+  paymentId String @unique @db.Uuid
+  payment InvoicePayment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  invoiceId String @db.Uuid
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  tripId String? @db.Uuid
+  trip Trip? @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  clientId String @db.Uuid
+  client Client @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  paidAt DateTime @db.Date
+  dueDate DateTime @db.Date
+  paymentAmount Decimal @db.Decimal(12,2)
+  taxableAmount Decimal @db.Decimal(12,2)
+  fetAmount Decimal @db.Decimal(12,2)
+  fetRate Decimal @db.Decimal(6,5)
+  exempt Boolean @default(false)
+  exemptReason String? @db.VarChar(300)
+  reportedAt DateTime? @db.Timestamptz
+  reportedById String? @db.Uuid
+  reportedBy User? @relation("FetEntryReportedBy", fields: [reportedById], references: [id], onDelete: SetNull)
+  irsPaymentId String? @db.Uuid
+  irsPayment FetIrsPayment? @relation(fields: [irsPaymentId], references: [id], onDelete: SetNull)
+  notes String?
+  reportItems FetReportItem[]
+  adjustments FetAdjustment[]
+  @@index([dueDate])
+  @@index([reportedAt])
+  @@index([irsPaymentId])
+  @@index([tripId])
+  @@index([clientId])
+  createdAt DateTime @default(now())
+  createdById String? @db.Uuid
+  createdBy User? @relation("FetEntryCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedAt DateTime @updatedAt
+  updatedById String? @db.Uuid
+  updatedBy User? @relation("FetEntryUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  deletedAt DateTime?
+  deletedById String? @db.Uuid
+  deletedBy User? @relation("FetEntryDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  restoredAt DateTime?
+  restoredById String? @db.Uuid
+  restoredBy User? @relation("FetEntryRestoredBy", fields: [restoredById], references: [id], onDelete: SetNull)
+  @@map("fet_entries")
+}
+model FetAdjustment {
+  id String @id @default(uuid()) @db.Uuid
+  entryId String @db.Uuid
+  entry FetEntry @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  reportItems FetReportItem[]
+  kind FetAdjustmentKind
+  fetDelta Decimal @default(0) @db.Decimal(12,2)
+  taxableDelta Decimal @default(0) @db.Decimal(12,2)
+  effectiveDate DateTime @db.Date
+  reason String @db.VarChar(500)
+  reportedAt DateTime? @db.Timestamptz
+  reportedById String? @db.Uuid
+  reportedBy User? @relation("FetAdjustmentReportedBy", fields: [reportedById], references: [id], onDelete: SetNull)
+  @@index([entryId])
+  createdAt DateTime @default(now())
+  createdById String? @db.Uuid
+  createdBy User? @relation("FetAdjustmentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedAt DateTime @updatedAt
+  updatedById String? @db.Uuid
+  updatedBy User? @relation("FetAdjustmentUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  deletedAt DateTime?
+  deletedById String? @db.Uuid
+  deletedBy User? @relation("FetAdjustmentDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  restoredAt DateTime?
+  restoredById String? @db.Uuid
+  restoredBy User? @relation("FetAdjustmentRestoredBy", fields: [restoredById], references: [id], onDelete: SetNull)
+  @@map("fet_adjustments")
+}
+enum FetAdjustmentKind {
+ AMOUNT
+ REFUND
+ PAYMENT_DATE
+ EXEMPT
+ REOPEN
+ NOTE
+}
+
+model FetReport {
+  id String @id @default(uuid()) @db.Uuid
+  number String @unique @db.VarChar(20)
+  periodKind FetReportPeriodKind
+  periodFrom DateTime? @db.Date
+  periodTo DateTime? @db.Date
+  entryCount Int
+  taxableTotal Decimal @db.Decimal(12,2)
+  fetTotal Decimal @db.Decimal(12,2)
+  // B12b snapshot: lines and totals never change after generation.
+  lines Json
+  sentAt DateTime? @db.Timestamptz
+  sentById String? @db.Uuid
+  sentBy User? @relation("FetReportSentBy", fields: [sentById], references: [id], onDelete: SetNull)
+  items FetReportItem[]
+  emails EmailMessage[]
+  createdAt DateTime @default(now())
+  createdById String? @db.Uuid
+  createdBy User? @relation("FetReportCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedAt DateTime @updatedAt
+  updatedById String? @db.Uuid
+  updatedBy User? @relation("FetReportUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  deletedAt DateTime?
+  deletedById String? @db.Uuid
+  deletedBy User? @relation("FetReportDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  restoredAt DateTime?
+  restoredById String? @db.Uuid
+  restoredBy User? @relation("FetReportRestoredBy", fields: [restoredById], references: [id], onDelete: SetNull)
+  @@index([createdAt])
+  @@map("fet_reports")
+}
+// Written once with the report: created audit only; no editable/archive lifecycle.
+model FetReportItem {
+  id String @id @default(uuid()) @db.Uuid
+  reportId String @db.Uuid
+  report FetReport @relation(fields: [reportId], references: [id], onDelete: Restrict)
+  entryId String? @db.Uuid
+  entry FetEntry? @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  adjustmentId String? @db.Uuid
+  adjustment FetAdjustment? @relation(fields: [adjustmentId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  createdById String? @db.Uuid
+  createdBy User? @relation("FetReportItemCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  @@unique([reportId, entryId])
+  @@unique([reportId, adjustmentId])
+  @@map("fet_report_items")
+}
+enum FetReportPeriodKind {
+ ENTRIES
+ MONTH
+ QUARTER
+ RANGE
+ OUTSTANDING
+}
+enum FetReportPeriod {
+ MONTH
+ QUARTER
+}

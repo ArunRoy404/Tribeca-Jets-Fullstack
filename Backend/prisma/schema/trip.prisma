@@ -10,6 +10,7 @@
 /// trip owns its own figures: extras added after booking belong to the trip,
 /// and the quote stays the record of what was offered.
 model Trip {
+  fetEntries FetEntry[]
   id String @id @default(uuid()) @db.Uuid
 
   /// "TJ-1048" on screen. Assigned by the database, never reused.
@@ -84,6 +85,7 @@ model Trip {
   // Only what a person typed. FET amount, total, profit and margin are
   // computed on every read by the same `priceQuote()` a quote uses.
   basePrice    Decimal? @db.Decimal(12, 2)
+  fetIncluded Boolean @default(false)
   fetEnabled   Boolean  @default(true)
   fetRate      Decimal  @default(0.075) @db.Decimal(6, 5)
   operatorCost Decimal? @db.Decimal(12, 2)

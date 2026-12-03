@@ -82,7 +82,7 @@ const TRIP_SELECT = {
     departureDate: true,
     client: NAME_SELECT,
     basePrice: true,
-    fetEnabled: true,
+    fetEnabled: true, fetIncluded: true,
     fetRate: true,
     operatorCost: true,
     lineItems: true,
@@ -128,7 +128,7 @@ type TripInputs = Row['trip'];
 const toNumber = (value: Prisma.Decimal | null) => (value === null ? null : fromCents(toCents(value)));
 
 /** The trip's profit, computed as everywhere else — null until its cost is in. */
-function profitOf(trip: Pick<TripInputs, 'basePrice' | 'fetEnabled' | 'fetRate' | 'operatorCost' | 'lineItems'>) {
+function profitOf(trip: Pick<TripInputs, 'basePrice' | 'fetIncluded' | 'fetEnabled' | 'fetRate' | 'operatorCost' | 'lineItems'>) {
   if (trip.basePrice === null) return null;
   return priceQuote({ ...trip, basePrice: trip.basePrice }).grossProfit;
 }
@@ -326,7 +326,7 @@ export class CommissionsService {
         amount: true,
         finalAmount: true,
         trip: {
-          select: { basePrice: true, fetEnabled: true, fetRate: true, operatorCost: true, lineItems: true },
+          select: { basePrice: true, fetEnabled: true, fetIncluded: true, fetRate: true, operatorCost: true, lineItems: true },
         },
       },
     });
@@ -418,7 +418,7 @@ export class CommissionsService {
         percentage: true,
         amount: true,
         finalAmount: true,
-        trip: { select: { basePrice: true, fetEnabled: true, fetRate: true, operatorCost: true, lineItems: true } },
+        trip: { select: { basePrice: true, fetEnabled: true, fetIncluded: true, fetRate: true, operatorCost: true, lineItems: true } },
       },
     });
     let cents = 0;

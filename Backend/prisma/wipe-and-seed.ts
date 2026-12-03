@@ -86,7 +86,6 @@ async function main(): Promise<void> {
       defaultMarkupPercent: 15.0,
       quoteValidityHours: 24,
       defaultFetPercent: 7.5,
-      applyFetByDefault: true,
       followUpIntervalDays: 3,
       defaultLeadStage: LeadStage.NEW,
       defaultQuoteTerms:

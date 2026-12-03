@@ -3,7 +3,13 @@ import { Optional } from '@nestjs/common';
 import { companySlug } from '../../common/files/filename.js';
 import { Readable } from 'node:stream';
 import { readImageSize, readRasterStream } from '../../common/files/raster.js';
-import { BadRequestException, Injectable, Logger, NotFoundException, type OnModuleInit } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  type OnModuleInit,
+} from '@nestjs/common';
 import { PrismaService } from '../../core/prisma/prisma.service.js';
 import { AuditService } from '../../core/audit/audit.service.js';
 import { uploadIdFrom } from '../../common/dto/uploads.js';
@@ -15,11 +21,21 @@ import {
   toMultiSheetXlsx,
   type WorksheetSpec,
 } from '../../common/export/tabular.js';
-import { PDF_CONTENT_TYPE, type PdfCompanyBrand } from '../../common/pdf/pdf.document.js';
+import {
+  PDF_CONTENT_TYPE,
+  type PdfCompanyBrand,
+} from '../../common/pdf/pdf.document.js';
 import { renderBrandingPreviewPdf } from '../../common/pdf/pdf.templates.js';
 import type { AuthenticatedUser } from '../../common/types/api.types.js';
-import { UploadsService, type IncomingFile } from '../uploads/uploads.service.js';
-import type { SettingsExportInput, SettingsImportFieldsInput, ImportType } from './dto/settings-data.dto.js';
+import {
+  UploadsService,
+  type IncomingFile,
+} from '../uploads/uploads.service.js';
+import type {
+  SettingsExportInput,
+  SettingsImportFieldsInput,
+  ImportType,
+} from './dto/settings-data.dto.js';
 import type { UpdateSettingsInput } from './dto/settings.dto.js';
 import {
   clientExportColumns,
@@ -86,13 +102,15 @@ export class SettingsService implements OnModuleInit {
     if (!this.cached) {
       throw new Error('Settings read before the module initialised');
     }
-    if (Date.now() - this.cachedAt > CACHE_MS) void this.load().catch(() => undefined);
+    if (Date.now() - this.cachedAt > CACHE_MS)
+      void this.load().catch(() => undefined);
     return this.cached;
   }
 
   /** The settings, fresh within `CACHE_MS`. */
   async read(): Promise<SettingsRow> {
-    if (this.cached && Date.now() - this.cachedAt <= CACHE_MS) return this.cached;
+    if (this.cached && Date.now() - this.cachedAt <= CACHE_MS)
+      return this.cached;
     return this.load();
   }
 
@@ -154,19 +172,27 @@ export class SettingsService implements OnModuleInit {
   }
 
   /** Upload id → pixel size. A new logo is a new upload, so entries never go stale. */
-  private readonly logoSizes = new Map<string, { width: number; height: number } | null>();
+  private readonly logoSizes = new Map<
+    string,
+    { width: number; height: number } | null
+  >();
 
   /**
    * The pixel size of a branding logo, for an email's `<img>` width and height:
    * Outlook and Gmail ignore CSS sizing, so without the real proportions a
    * square logo is stretched into a banner. Null when none is set or unreadable.
    */
-  async logoSize(field: 'logoUrl' | 'logoOnDarkUrl'): Promise<{ width: number; height: number } | null> {
+  async logoSize(
+    field: 'logoUrl' | 'logoOnDarkUrl',
+  ): Promise<{ width: number; height: number } | null> {
     const id = uploadIdFrom((await this.read())[field]);
     if (!id) return null;
     if (!this.logoSizes.has(id)) {
       try {
-        this.logoSizes.set(id, await readImageSize((await this.uploads.openVouched(id)).stream));
+        this.logoSizes.set(
+          id,
+          await readImageSize((await this.uploads.openVouched(id)).stream),
+        );
       } catch {
         return null;
       }
@@ -174,14 +200,28 @@ export class SettingsService implements OnModuleInit {
     return this.logoSizes.get(id) ?? null;
   }
 
-  private async openBrandLogo(field: 'logoUrl' | 'logoOnDarkUrl', format?: string) {
+  private async openBrandLogo(
+    field: 'logoUrl' | 'logoOnDarkUrl',
+    format?: string,
+  ) {
     const id = uploadIdFrom((await this.read())[field]);
-    if (!id) throw new NotFoundException(field === 'logoUrl' ? 'No logo has been set.' : 'No logo for dark backgrounds has been set.');
+    if (!id)
+      throw new NotFoundException(
+        field === 'logoUrl'
+          ? 'No logo has been set.'
+          : 'No logo for dark backgrounds has been set.',
+      );
     const file = await this.uploads.openVouched(id);
     if (format !== 'png') return file;
     const body = await readRasterStream(file.stream, true);
     if (!body) throw new NotFoundException('The logo could not be rendered.');
-    return { ...file, stream: Readable.from(body), size: body.length, contentType: 'image/png', filename: 'logo.png' };
+    return {
+      ...file,
+      stream: Readable.from(body),
+      size: body.length,
+      contentType: 'image/png',
+      filename: 'logo.png',
+    };
   }
 
   /**
@@ -189,7 +229,9 @@ export class SettingsService implements OnModuleInit {
    * Returns null when absent, invalid, or missing
    * from storage so PDF generation never fails over an image asset.
    */
-  async readUploadRaster(urlOrId: string | null | undefined): Promise<Buffer | null> {
+  async readUploadRaster(
+    urlOrId: string | null | undefined,
+  ): Promise<Buffer | null> {
     const id = uploadIdFrom(urlOrId);
     if (!id) return null;
     try {
@@ -206,7 +248,9 @@ export class SettingsService implements OnModuleInit {
    */
   async documentBranding(): Promise<PdfCompanyBrand> {
     const row = await this.read();
-    const logoBuffer = row.logoOnDocuments ? await this.readUploadRaster(row.logoUrl) : null;
+    const logoBuffer = row.logoOnDocuments
+      ? await this.readUploadRaster(row.logoUrl)
+      : null;
     return {
       companyName: row.companyName,
       contact: row.showContactBlock
@@ -261,14 +305,25 @@ export class SettingsService implements OnModuleInit {
 
     const logoUrl = input.company?.logoUrl;
     if (logoUrl && logoUrl !== before.logoUrl) {
-      await this.uploads.assertUsableImage(actor, uploadIdFrom(logoUrl)!, 'logoUrl');
+      await this.uploads.assertUsableImage(
+        actor,
+        uploadIdFrom(logoUrl)!,
+        'logoUrl',
+      );
     }
     const logoOnDarkUrl = input.company?.logoOnDarkUrl;
     if (logoOnDarkUrl && logoOnDarkUrl !== before.logoOnDarkUrl) {
-      await this.uploads.assertUsableImage(actor, uploadIdFrom(logoOnDarkUrl)!, 'logoOnDarkUrl');
+      await this.uploads.assertUsableImage(
+        actor,
+        uploadIdFrom(logoOnDarkUrl)!,
+        'logoOnDarkUrl',
+      );
     }
 
-    const changes = settingsDiff(before, input as Parameters<typeof settingsDiff>[1]);
+    const changes = settingsDiff(
+      before,
+      input as Parameters<typeof settingsDiff>[1],
+    );
     if (Object.keys(changes).length === 0) return settingsView(before);
 
     await this.prisma.companySettings.update({
@@ -279,6 +334,7 @@ export class SettingsService implements OnModuleInit {
         ...input.security,
         ...input.rateLimits,
         ...input.notifications,
+        ...input.accountant,
         updatedById: actor.id,
       },
     });
@@ -290,7 +346,9 @@ export class SettingsService implements OnModuleInit {
       entityId: String(SETTINGS_ID),
       metadata: { changes },
     });
-    this.logger.log(`Settings changed by ${actor.id}: ${Object.keys(changes).join(', ')}`);
+    this.logger.log(
+      `Settings changed by ${actor.id}: ${Object.keys(changes).join(', ')}`,
+    );
 
     return settingsView(await this.load());
   }
@@ -305,7 +363,9 @@ export class SettingsService implements OnModuleInit {
     const createdAtSpan = hasSpan
       ? {
           ...(query.from ? { gte: query.from } : {}),
-          ...(query.to ? { lte: new Date(query.to.getTime() + 86_399_999) } : {}),
+          ...(query.to
+            ? { lte: new Date(query.to.getTime() + 86_399_999) }
+            : {}),
         }
       : undefined;
     const daySpan = hasSpan
@@ -317,7 +377,10 @@ export class SettingsService implements OnModuleInit {
 
     const fetchClients = () =>
       this.prisma.client.findMany({
-        where: { ...archiveWhere, ...(createdAtSpan ? { createdAt: createdAtSpan } : {}) },
+        where: {
+          ...archiveWhere,
+          ...(createdAtSpan ? { createdAt: createdAtSpan } : {}),
+        },
         orderBy: { createdAt: 'desc' },
         select: {
           firstName: true,
@@ -338,12 +401,16 @@ export class SettingsService implements OnModuleInit {
       });
 
     const fetchTrips = async () => {
-      const rows = await
-      this.prisma.trip.findMany({
+      const rows = await this.prisma.trip.findMany({
         where: {
           ...archiveWhere,
           ...(daySpan && createdAtSpan
-            ? { OR: [{ departureDate: daySpan }, { departureDate: null, createdAt: createdAtSpan }] }
+            ? {
+                OR: [
+                  { departureDate: daySpan },
+                  { departureDate: null, createdAt: createdAtSpan },
+                ],
+              }
             : {}),
         },
         orderBy: { createdAt: 'desc' },
@@ -357,10 +424,13 @@ export class SettingsService implements OnModuleInit {
           aircraftDescription: true,
           basePrice: true,
           fetEnabled: true,
+          fetIncluded: true,
           fetRate: true,
           operatorCost: true,
           lineItems: true,
-          client: { select: { firstName: true, lastName: true, companyName: true } },
+          client: {
+            select: { firstName: true, lastName: true, companyName: true },
+          },
           assignedBroker: { select: { firstName: true, lastName: true } },
           operator: { select: { name: true } },
           aircraft: { select: { tailNumber: true, model: true } },
@@ -377,12 +447,18 @@ export class SettingsService implements OnModuleInit {
         },
       });
 
-      return this.moduleRef!.get((await import('../trips/trips.service.js')).TripsService, { strict: false }).pricedRows(rows);
+      return this.moduleRef!.get(
+        (await import('../trips/trips.service.js')).TripsService,
+        { strict: false },
+      ).pricedRows(rows);
     };
 
     const fetchQuotes = () =>
       this.prisma.quote.findMany({
-        where: { ...archiveWhere, ...(createdAtSpan ? { createdAt: createdAtSpan } : {}) },
+        where: {
+          ...archiveWhere,
+          ...(createdAtSpan ? { createdAt: createdAtSpan } : {}),
+        },
         orderBy: { createdAt: 'desc' },
         select: {
           reference: true,
@@ -394,11 +470,14 @@ export class SettingsService implements OnModuleInit {
           quotedAircraft: true,
           basePrice: true,
           fetEnabled: true,
+          fetIncluded: true,
           fetRate: true,
           operatorCost: true,
           lineItems: true,
           validUntil: true,
-          client: { select: { firstName: true, lastName: true, companyName: true } },
+          client: {
+            select: { firstName: true, lastName: true, companyName: true },
+          },
           assignedBroker: { select: { firstName: true, lastName: true } },
           operator: { select: { name: true } },
           aircraft: { select: { tailNumber: true, model: true } },
@@ -411,7 +490,10 @@ export class SettingsService implements OnModuleInit {
 
     const fetchReceivables = () =>
       this.prisma.invoice.findMany({
-        where: { ...archiveWhere, ...(createdAtSpan ? { createdAt: createdAtSpan } : {}) },
+        where: {
+          ...archiveWhere,
+          ...(createdAtSpan ? { createdAt: createdAtSpan } : {}),
+        },
         orderBy: { createdAt: 'desc' },
         select: {
           reference: true,
@@ -422,7 +504,9 @@ export class SettingsService implements OnModuleInit {
           issuedAt: true,
           dueDate: true,
           trip: { select: { reference: true } },
-          client: { select: { firstName: true, lastName: true, companyName: true } },
+          client: {
+            select: { firstName: true, lastName: true, companyName: true },
+          },
           payments: { where: { deletedAt: null }, select: { amount: true } },
           createdAt: true,
           deletedAt: true,
@@ -431,7 +515,10 @@ export class SettingsService implements OnModuleInit {
 
     const fetchOperatorPayments = () =>
       this.prisma.operatorPayable.findMany({
-        where: { ...archiveWhere, ...(createdAtSpan ? { createdAt: createdAtSpan } : {}) },
+        where: {
+          ...archiveWhere,
+          ...(createdAtSpan ? { createdAt: createdAtSpan } : {}),
+        },
         orderBy: { createdAt: 'desc' },
         select: {
           reference: true,
@@ -449,7 +536,10 @@ export class SettingsService implements OnModuleInit {
 
     const fetchCommissions = () =>
       this.prisma.commission.findMany({
-        where: { ...archiveWhere, ...(createdAtSpan ? { createdAt: createdAtSpan } : {}) },
+        where: {
+          ...archiveWhere,
+          ...(createdAtSpan ? { createdAt: createdAtSpan } : {}),
+        },
         orderBy: { createdAt: 'desc' },
         select: {
           reference: true,
@@ -457,7 +547,9 @@ export class SettingsService implements OnModuleInit {
           recipientName: true,
           recipientCompany: true,
           recipientUser: { select: { firstName: true, lastName: true } },
-          recipientClient: { select: { firstName: true, lastName: true, companyName: true } },
+          recipientClient: {
+            select: { firstName: true, lastName: true, companyName: true },
+          },
           broker: { select: { firstName: true, lastName: true } },
           basis: true,
           percentage: true,
@@ -471,6 +563,7 @@ export class SettingsService implements OnModuleInit {
               reference: true,
               basePrice: true,
               fetEnabled: true,
+              fetIncluded: true,
               fetRate: true,
               operatorCost: true,
               lineItems: true,
@@ -483,7 +576,14 @@ export class SettingsService implements OnModuleInit {
 
     let body: Buffer;
     if (query.scope === 'ALL') {
-      const [clients, trips, quotes, receivables, operatorPayments, commissions] = await Promise.all([
+      const [
+        clients,
+        trips,
+        quotes,
+        receivables,
+        operatorPayments,
+        commissions,
+      ] = await Promise.all([
         fetchClients(),
         fetchTrips(),
         fetchQuotes(),
@@ -492,24 +592,59 @@ export class SettingsService implements OnModuleInit {
         fetchCommissions(),
       ]);
       const sheets: WorksheetSpec<any>[] = [
-        { sheetName: 'Clients', columns: clientExportColumns(query.includeArchived), rows: clients },
-        { sheetName: 'Trips', columns: tripExportColumns(query.includeArchived), rows: trips },
-        { sheetName: 'Quotes', columns: quoteExportColumns(query.includeArchived), rows: quotes },
-        { sheetName: 'Receivables', columns: receivableExportColumns(query.includeArchived), rows: receivables },
+        {
+          sheetName: 'Clients',
+          columns: clientExportColumns(query.includeArchived),
+          rows: clients,
+        },
+        {
+          sheetName: 'Trips',
+          columns: tripExportColumns(query.includeArchived),
+          rows: trips,
+        },
+        {
+          sheetName: 'Quotes',
+          columns: quoteExportColumns(query.includeArchived),
+          rows: quotes,
+        },
+        {
+          sheetName: 'Receivables',
+          columns: receivableExportColumns(query.includeArchived),
+          rows: receivables,
+        },
         {
           sheetName: 'Operator Payments',
           columns: operatorPaymentExportColumns(query.includeArchived),
           rows: operatorPayments,
         },
-        { sheetName: 'Commissions', columns: commissionExportColumns(query.includeArchived), rows: commissions },
+        {
+          sheetName: 'Commissions',
+          columns: commissionExportColumns(query.includeArchived),
+          rows: commissions,
+        },
       ];
       body = await toMultiSheetXlsx(sheets);
     } else if (query.scope === 'CLIENTS') {
-      body = await toFile(query.format, clientExportColumns(query.includeArchived), await fetchClients(), 'Clients');
+      body = await toFile(
+        query.format,
+        clientExportColumns(query.includeArchived),
+        await fetchClients(),
+        'Clients',
+      );
     } else if (query.scope === 'TRIPS') {
-      body = await toFile(query.format, tripExportColumns(query.includeArchived), await fetchTrips(), 'Trips');
+      body = await toFile(
+        query.format,
+        tripExportColumns(query.includeArchived),
+        await fetchTrips(),
+        'Trips',
+      );
     } else if (query.scope === 'QUOTES') {
-      body = await toFile(query.format, quoteExportColumns(query.includeArchived), await fetchQuotes(), 'Quotes');
+      body = await toFile(
+        query.format,
+        quoteExportColumns(query.includeArchived),
+        await fetchQuotes(),
+        'Quotes',
+      );
     } else if (query.scope === 'RECEIVABLES') {
       body = await toFile(
         query.format,
@@ -558,15 +693,26 @@ export class SettingsService implements OnModuleInit {
   async validateImport(file: IncomingFile, fields: SettingsImportFieldsInput) {
     const parsed = await readTabular(file.buffer, file.mimetype);
     if (!parsed) {
-      throw new BadRequestException('Use a CSV or XLSX file. Legacy .xls files are not accepted.');
+      throw new BadRequestException(
+        'Use a CSV or XLSX file. Legacy .xls files are not accepted.',
+      );
     }
     if (parsed.columns.length === 0) {
       throw new BadRequestException('The uploaded file has no header row.');
     }
 
-    const mapping = resolveColumnMapping(parsed.columns, fields.type, fields.mapping);
+    const mapping = resolveColumnMapping(
+      parsed.columns,
+      fields.type,
+      fields.mapping,
+    );
     const context = await this.loadImportContext(fields.type);
-    const batch = validateImportBatch(fields.type, parsed.rows, mapping, context);
+    const batch = validateImportBatch(
+      fields.type,
+      parsed.rows,
+      mapping,
+      context,
+    );
 
     return {
       type: fields.type,
@@ -585,25 +731,44 @@ export class SettingsService implements OnModuleInit {
    * `POST /settings/import/commit` (#31). Re-validates the uploaded file and
    * inserts all valid, non-duplicate rows inside a transaction.
    */
-  async commitImport(actor: AuthenticatedUser, file: IncomingFile, fields: SettingsImportFieldsInput) {
+  async commitImport(
+    actor: AuthenticatedUser,
+    file: IncomingFile,
+    fields: SettingsImportFieldsInput,
+  ) {
     const parsed = await readTabular(file.buffer, file.mimetype);
     if (!parsed) {
-      throw new BadRequestException('Use a CSV or XLSX file. Legacy .xls files are not accepted.');
+      throw new BadRequestException(
+        'Use a CSV or XLSX file. Legacy .xls files are not accepted.',
+      );
     }
     if (parsed.columns.length === 0) {
       throw new BadRequestException('The uploaded file has no header row.');
     }
 
-    const mapping = resolveColumnMapping(parsed.columns, fields.type, fields.mapping);
+    const mapping = resolveColumnMapping(
+      parsed.columns,
+      fields.type,
+      fields.mapping,
+    );
     const context = await this.loadImportContext(fields.type);
-    const batch = validateImportBatch(fields.type, parsed.rows, mapping, context);
+    const batch = validateImportBatch(
+      fields.type,
+      parsed.rows,
+      mapping,
+      context,
+    );
 
     if (batch.validCount === 0) {
-      throw new BadRequestException('There are no valid new rows to import in this file.');
+      throw new BadRequestException(
+        'There are no valid new rows to import in this file.',
+      );
     }
 
     const settings = await this.read();
-    const nextFollowUpAt = new Date(Date.now() + settings.followUpIntervalDays * 86_400_000);
+    const nextFollowUpAt = new Date(
+      Date.now() + settings.followUpIntervalDays * 86_400_000,
+    );
 
     await this.prisma.$transaction(async (tx) => {
       if (fields.type === 'AIRPORTS' && batch.airports.length > 0) {
@@ -667,7 +832,9 @@ export class SettingsService implements OnModuleInit {
     };
   }
 
-  private async loadImportContext(type: ImportType): Promise<ImportLookupContext> {
+  private async loadImportContext(
+    type: ImportType,
+  ): Promise<ImportLookupContext> {
     const context: ImportLookupContext = {
       existingIcaos: new Set(),
       existingOperatorNames: new Set(),
@@ -679,22 +846,37 @@ export class SettingsService implements OnModuleInit {
     };
 
     if (type === 'AIRPORTS') {
-      const rows = await this.prisma.airport.findMany({ select: { icao: true } });
+      const rows = await this.prisma.airport.findMany({
+        select: { icao: true },
+      });
       for (const r of rows) context.existingIcaos.add(r.icao.toUpperCase());
     } else if (type === 'OPERATORS') {
-      const rows = await this.prisma.operator.findMany({ select: { name: true } });
-      for (const r of rows) context.existingOperatorNames.add(r.name.toLowerCase());
+      const rows = await this.prisma.operator.findMany({
+        select: { name: true },
+      });
+      for (const r of rows)
+        context.existingOperatorNames.add(r.name.toLowerCase());
     } else if (type === 'AIRCRAFT') {
       const [tails, ops] = await Promise.all([
         this.prisma.aircraft.findMany({ select: { tailNumber: true } }),
-        this.prisma.operator.findMany({ where: { deletedAt: null }, select: { id: true, name: true } }),
+        this.prisma.operator.findMany({
+          where: { deletedAt: null },
+          select: { id: true, name: true },
+        }),
       ]);
-      for (const t of tails) context.existingTails.add(t.tailNumber.toUpperCase());
-      for (const o of ops) context.operatorsByName.set(o.name.toLowerCase(), o.id);
+      for (const t of tails)
+        context.existingTails.add(t.tailNumber.toUpperCase());
+      for (const o of ops)
+        context.operatorsByName.set(o.name.toLowerCase(), o.id);
     } else if (type === 'CLIENTS') {
       const [clients, airports] = await Promise.all([
-        this.prisma.client.findMany({ select: { firstName: true, lastName: true, email: true, phone: true } }),
-        this.prisma.airport.findMany({ where: { deletedAt: null }, select: { id: true, icao: true, iata: true } }),
+        this.prisma.client.findMany({
+          select: { firstName: true, lastName: true, email: true, phone: true },
+        }),
+        this.prisma.airport.findMany({
+          where: { deletedAt: null },
+          select: { id: true, icao: true, iata: true },
+        }),
       ]);
       for (const c of clients) {
         if (c.email) context.existingClientEmails.add(c.email.toLowerCase());

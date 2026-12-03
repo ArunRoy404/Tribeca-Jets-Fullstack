@@ -16,6 +16,7 @@
 /// not rewrite what the client was sent. The form offers the trip's own
 /// computed figures as a one-click fill, never as a silent default.
 model Invoice {
+  fetEntries FetEntry[]
   id String @id @default(uuid()) @db.Uuid
 
   /// The sequence behind "INV-2026-1001". Assigned by the database, never
@@ -90,6 +91,7 @@ model Invoice {
 /// Withdrawn, not deleted, when entered by mistake — a payment recorded and
 /// then removed is exactly the history an accountant asks about.
 model InvoicePayment {
+  fetEntry FetEntry?
   id String @id @default(uuid()) @db.Uuid
 
   invoiceId String  @db.Uuid

@@ -55,6 +55,10 @@ model EmailTemplate {
 /// filled. That is a snapshot on purpose — "what did we tell them on the
 /// 9th?" cannot be answered by re-rendering today's template.
 model EmailMessage {
+  fetReportId String? @db.Uuid
+  fetReport FetReport? @relation(fields: [fetReportId], references: [id], onDelete: SetNull)
+  cc String[] @default([])
+  @@index([fetReportId])
   id String @id @default(uuid()) @db.Uuid
 
   /// The address it went to, and the name beside it, as they were at the
@@ -113,6 +117,7 @@ model EmailMessage {
 /// campaigns, travel-agent and client-update templates (§6.17); the screen
 /// added trip confirmations and payment reminders.
 enum EmailTemplateCategory {
+  FET_REPORT
   QUOTE_FOLLOW_UP
   OPERATOR_REQUEST
   TRIP_CONFIRMATION

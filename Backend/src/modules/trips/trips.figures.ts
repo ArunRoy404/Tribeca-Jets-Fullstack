@@ -56,7 +56,7 @@ export function tallyTrips(figures: (PricedQuote | null)[]): TripTally {
   for (const trip of figures) {
     if (!trip) continue;
     priced += 1;
-    const charterRevenue = toCents(trip.basePrice) + toCents(trip.extrasTotal);
+    const charterRevenue = toCents(trip.charterRevenue ?? (trip.basePrice + trip.extrasTotal));
     revenue += charterRevenue;
     fet += toCents(trip.fetAmount);
     if (trip.grossProfit !== null) {

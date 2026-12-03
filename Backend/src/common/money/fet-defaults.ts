@@ -1,10 +1,15 @@
-/** Company percentages become stored rates only when a caller omits them. */
+/**
+ * Company percentages become stored rates only when a caller omits them.
+ * Whether FET applies is the itinerary's (B12a, `defaultFetMode`); a caller
+ * with no itinerary — a suggested price — gets FET added.
+ */
 export function fetDefaults(
-  input: { fetEnabled?: boolean; fetRate?: number },
-  settings: { applyFetByDefault: boolean; defaultFetPercent: number },
+  input: { fetIncluded?: boolean; fetEnabled?: boolean; fetRate?: number },
+  settings: { defaultFetPercent: number },
 ) {
   return {
-    fetEnabled: input.fetEnabled ?? settings.applyFetByDefault,
+    fetIncluded: input.fetIncluded ?? false,
+    fetEnabled: input.fetEnabled ?? true,
     fetRate: input.fetRate ?? settings.defaultFetPercent / 100,
   };
 }

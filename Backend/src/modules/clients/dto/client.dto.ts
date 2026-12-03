@@ -177,6 +177,8 @@ export const FOLLOW_UP_WINDOWS = ['OVERDUE', 'TODAY', 'UPCOMING', 'SCHEDULED'] a
 
 export const queryClientsSchema = paginationSchema
   .extend({
+    referred: z.stringbool().optional(),
+    referredByUserId: z.uuid().optional(),
     sortBy: sortableBy(CLIENT_SORTABLE_FIELDS),
     type: z.enum(ClientType).optional(),
     status: z.enum(ClientStatus).optional(),

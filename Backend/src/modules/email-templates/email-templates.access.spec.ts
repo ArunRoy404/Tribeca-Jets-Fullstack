@@ -53,21 +53,30 @@ describe('email templates and sending access (Module #27 review)', () => {
 
   describe('EmailTemplatesController', () => {
     it('entire controller carries @StaffOnly()', () => {
-      expect(reflector.get(STAFF_ONLY_KEY, EmailTemplatesController)).toBe(true);
+      expect(reflector.get(STAFF_ONLY_KEY, EmailTemplatesController)).toBe(
+        true,
+      );
     });
 
     it('refuses outside partners (referral agents) with 403 by role', () => {
       expect(() =>
-        guard.canActivate(contextForTemplate('findAll', UserRole.REFERRAL_AGENT)),
+        guard.canActivate(
+          contextForTemplate('findAll', UserRole.REFERRAL_AGENT),
+        ),
       ).toThrow(ForbiddenException);
       expect(() =>
-        guard.canActivate(contextForTemplate('create', UserRole.REFERRAL_AGENT)),
+        guard.canActivate(
+          contextForTemplate('create', UserRole.REFERRAL_AGENT),
+        ),
       ).toThrow(ForbiddenException);
     });
 
     it('reads need only a staff session, nothing on the handler', () => {
       for (const name of ['findAll', 'stats', 'fields', 'findOne'] as const) {
-        expect(Reflect.getMetadata(ACCESS_KEY, templateHandler(name)), name).toBeUndefined();
+        expect(
+          Reflect.getMetadata(ACCESS_KEY, templateHandler(name)),
+          name,
+        ).toBeUndefined();
       }
     });
 
@@ -83,7 +92,10 @@ describe('email templates and sending access (Module #27 review)', () => {
 
       for (const [name, action] of Object.entries(expected)) {
         expect(
-          Reflect.getMetadata(ACCESS_KEY, templateHandler(name as keyof EmailTemplatesController)),
+          Reflect.getMetadata(
+            ACCESS_KEY,
+            templateHandler(name as keyof EmailTemplatesController),
+          ),
           name,
         ).toEqual({
           module: Module.EMAIL_TEMPLATES,
@@ -127,7 +139,10 @@ describe('email templates and sending access (Module #27 review)', () => {
 
     it('reads and preview need only a staff session, nothing on handler', () => {
       for (const name of ['findAll', 'findOne', 'preview'] as const) {
-        expect(Reflect.getMetadata(ACCESS_KEY, emailHandler(name)), name).toBeUndefined();
+        expect(
+          Reflect.getMetadata(ACCESS_KEY, emailHandler(name)),
+          name,
+        ).toBeUndefined();
       }
     });
 
@@ -135,6 +150,7 @@ describe('email templates and sending access (Module #27 review)', () => {
       expect(Reflect.getMetadata(ACCESS_KEY, emailHandler('send'))).toEqual({
         module: Module.EMAIL_TEMPLATES,
         action: Action.SEND,
+        altModule: Module.FET,
       });
     });
 

@@ -2,6 +2,7 @@
 /// quote and payment relationships and differ only by `type` plus which
 /// fields are populated. Splitting them would duplicate every relation.
 model Client {
+  fetEntries FetEntry[]
   id   String     @id @default(uuid()) @db.Uuid
   type ClientType @default(DIRECT)
 

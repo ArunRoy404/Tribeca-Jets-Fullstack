@@ -414,10 +414,11 @@ export class ItinerariesService {
       );
     }
 
+    let fetOverrideRetained = false;
     const { tripId, departureTime, legs, ...fields } = dto;
     const created = await this.prisma.$transaction(async (tx) => {
       if (legs !== undefined || departureTime !== undefined)
-        await this.trips.updateLegsFromItinerary(
+        fetOverrideRetained = await this.trips.updateLegsFromItinerary(
           tx,
           user,
           tripId,
@@ -443,7 +444,7 @@ export class ItinerariesService {
       metadata: { tripReference: trip.reference },
     });
 
-    return this.findOne(user, created.id);
+    return { ...await this.findOne(user, created.id), fetOverrideRetained };
   }
 
   /** A live document within scope, for every write. */
@@ -465,10 +466,11 @@ export class ItinerariesService {
     const current = await this.findLive(user, id);
     this.assertTripLive(current);
 
+    let fetOverrideRetained = false;
     const { departureTime, legs, ...fields } = dto;
     await this.prisma.$transaction(async (tx) => {
       if (legs !== undefined || departureTime !== undefined)
-        await this.trips.updateLegsFromItinerary(
+        fetOverrideRetained = await this.trips.updateLegsFromItinerary(
           tx,
           user,
           current.tripId,
@@ -492,7 +494,7 @@ export class ItinerariesService {
       },
     });
 
-    return this.findOne(user, id);
+    return { ...await this.findOne(user, id), fetOverrideRetained };
   }
 
   /** Locks the document in. Idempotent — confirming twice is a no-op, not an error. */

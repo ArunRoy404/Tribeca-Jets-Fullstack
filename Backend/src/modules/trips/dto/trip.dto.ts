@@ -144,6 +144,7 @@ export const createTripSchema = z.object({
   passengers: z.array(passengerSchema).max(200).default([]),
 
   basePrice: optionalNumber('The price must be a number', MONEY),
+  fetIncluded: z.boolean().optional(),
   fetEnabled: z
     .boolean()
     .optional()
@@ -202,6 +203,7 @@ export const updateTripSchema = z
     passengers: z.array(updatePassengerSchema).max(200).optional(),
 
     basePrice: nullableNumber('The price must be a number', MONEY),
+    fetIncluded: z.boolean().optional(),
     fetEnabled: z.boolean().optional(),
     fetRate: optionalNumber(
       'The FET rate must be a number like 0.075',
