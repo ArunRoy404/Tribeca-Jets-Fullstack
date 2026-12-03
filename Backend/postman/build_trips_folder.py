@@ -40,6 +40,7 @@ CREATE_BODY = """{
 
   // Legs in order. No leg may start and end at the same airport, and the
   // days may not go backwards. Times are LOCAL at the origin, "HH:MM".
+  // Each leg may carry departureFboId / arrivalFboId: optional UUID of a live FBO at that side’s airport. Absent keeps; null clears.
   "legs": [
     { "originAirportId": "{{airportId}}", "destinationAirportId": "{{airportId2}}", "departureDate": "2026-11-10", "departureTime": "09:30" },
     { "originAirportId": "{{airportId2}}", "destinationAirportId": "{{airportId}}", "departureDate": "2026-11-14", "departureTime": null }
@@ -63,6 +64,7 @@ UPDATE_BODY = """{
   // archive it (nothing is deleted). Status is not here — see 06.
   "type": "ONE_WAY",
   "operatorConfirmed": true,                           // required before confirming; stamps operatorConfirmedAt
+  // Each leg may carry departureFboId / arrivalFboId: optional UUID of a live FBO at that side’s airport. Absent keeps; null clears.
   "legs": [
     { "id": "{{tripLegId}}", "originAirportId": "{{airportId}}", "destinationAirportId": "{{airportId2}}", "departureDate": "2026-11-10", "departureTime": "10:00" }
   ],

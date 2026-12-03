@@ -38,6 +38,7 @@ ESTIMATE_BODY = """{
   "originAirportId": "{{estimateOriginId}}",           // required · uuid. Must have coordinates on file.
   "destinationAirportId": "{{estimateDestinationId}}", // required · uuid, different from the origin
   "passengers": 6,                                     // optional · integer 1-100. Enables fitsParty.
+  "minimum": { "mode": "NONE" },                     // optional · NONE (default) | PER_LEG | PER_DAY | PER_TRIP; hours 0.1-24 (one decimal) overrides category suggestion; days integer 1-60 required for PER_DAY
   "roundTrip": true                                    // optional · boolean, default false. Doubles the legs.
 }"""
 

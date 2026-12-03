@@ -24,6 +24,7 @@ from collection_order import place_folder
 COLLECTION = pathlib.Path(__file__).with_name('Tribeca-Jets-API.postman_collection.json')
 
 CREATE_BODY = """{
+  // "legs": optional · array of existing trip leg ids, originAirportId, destinationAirportId, departureFboId and arrivalFboId; absent FBO keeps, null clears; requires TRIPS · EDIT
   "tripId": "{{itineraryTripId}}",                     // required · uuid, a live trip within your scope. One document per trip — a second attempt is a 409.
 
   // "logoUrl": optional · an uploaded image's relative URL, e.g. /api/uploads/<id> — omit it rather than send null, which is refused here
@@ -31,8 +32,6 @@ CREATE_BODY = """{
   "flightTime": "2h 15m",                              // optional · free text, max 20
   "miles": "620 nm",                                   // optional · free text, max 20
 
-  "departureFbo": "Signature Flight Support — TEB",    // optional · overrides the origin airport's own assigned FBO, max 200
-  // "arrivalFbo": optional · overrides the destination airport's own assigned FBO, max 200 — omit it rather than send null, which is refused here
 
   "catering": "Continental breakfast",                 // optional · max 300
   "groundTransport": "Cadillac Escalade",              // optional · max 300
@@ -117,7 +116,7 @@ def build(owner: Session, assistant: Session, anonymous: Session):
 
         payload = {
             'tripId': trip['id'], 'arrivalTime': '11:45', 'flightTime': '2h 15m', 'miles': '620 nm',
-            'departureFbo': 'Signature Flight Support — TEB', 'catering': 'Continental breakfast',
+            'catering': 'Continental breakfast',
             'groundTransport': 'Cadillac Escalade', 'notes': 'VIP handling requested at FBO.',
         }
         cap['create'] = owner.request('POST', '/itineraries', payload)
@@ -225,7 +224,7 @@ def build(owner: Session, assistant: Session, anonymous: Session):
                 'description': (
                     'Every trip-derived field flattened onto the response — client, route, aircraft, operator, '
                     'the passenger manifest — plus this document\'s own content. `exteriorImageUrl` / '
-                    '`interiorImageUrl` and `departureFbo` / `arrivalFbo` are the *effective* values (a document '
+                    '`interiorImageUrl` are the *effective* values (a document '
                     'override, or the trip\'s aircraft / the airport\'s assigned default); the raw override rides '
                     'along under the `*Override` keys for an edit form. Archived documents load too.'),
             },

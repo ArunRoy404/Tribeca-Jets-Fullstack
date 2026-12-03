@@ -69,13 +69,13 @@ CREATE_BODY = """{
   "latitude": 42.47,                                 // required · signed decimal degrees, -90..90
   "longitude": -71.289,                              // required · signed decimal degrees, -180..180
   "longestRunwayFt": 7011,                           // required · integer feet, 0-30000. Decides which aircraft can operate here.
-  "assignedFbo": "Signature Flight Support",         // optional · max 200 chars. The FBO itineraries default to here.
   "notes": "Boston-area business aviation gateway."  // optional · max 2000 chars. Curfews, slots, customs hours.
 }"""
 
 PATCH_DOC = """// All fields optional · send at least one, or 400.
   // icao may be corrected; a new code must still be unique.
-  // null clears iata, state, assignedFbo or notes. latitude, longitude
+  // "defaultFboId": optional UUID of a live FBO at this airport; null clears; create the airport and its FBOs first.
+  // null clears iata, state, defaultFboId or notes. latitude, longitude
   // and longestRunwayFt are required on create, so they can be changed
   // but never cleared — null or "" is a 400."""
 
@@ -118,7 +118,7 @@ def capture() -> dict:
         cap['create_longitude'] = owner.request('POST', '/airports', cap['create_longitude_body'])
         cap['create_403'] = broker.request('POST', '/airports', {**body, 'icao': fresh_icao()})
 
-        cap['patch_body'] = {'longestRunwayFt': 7011, 'assignedFbo': 'Jet Aviation Bedford'}
+        cap['patch_body'] = {'longestRunwayFt': 7011, 'notes': 'Probe airport notes'}
         cap['patch'] = owner.request('PATCH', f"/airports/{probe['id']}", cap['patch_body'])
         cap['patch_empty'] = owner.request('PATCH', f"/airports/{probe['id']}", {})
         cap['patch_clear'] = owner.request('PATCH', f"/airports/{probe['id']}", {'latitude': None})
@@ -161,7 +161,7 @@ def request(name, method, path, description, responses, *, query=None, body=None
 
 def build(cap: dict) -> dict:
     probe_path = '/airports/{{newAirportId}}'
-    patch_raw = '{\n  ' + PATCH_DOC + '\n\n  "longestRunwayFt": 7011,\n  "assignedFbo": "Jet Aviation Bedford"\n}'
+    patch_raw = '{\n  ' + PATCH_DOC + '\n\n  "longestRunwayFt": 7011,\n  "notes": "Probe airport notes"\n}'
     bulk_raw = '{\n  "ids": ["{{newAirportId}}"]  // required · 1-100 UUIDs. Ids that match nothing come back in `skipped` rather than failing the batch.\n}'
     created_icao = cap['create_body']['icao']
     return {

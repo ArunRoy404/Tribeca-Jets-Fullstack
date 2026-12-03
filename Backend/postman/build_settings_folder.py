@@ -40,7 +40,7 @@ SECTIONS_DOC = """One set of settings for the whole company (owner's decision, 7
 | `defaults` | `defaultMarkupPercent`, `quoteValidityHours`, `defaultFetPercent`, `applyFetByDefault`, `followUpIntervalDays`, `defaultLeadStage`, `defaultQuoteTerms` | Quotes, Trips, Clients and Leads — each when its module is reviewed. **New records only.** |
 | `security` | `idleLogoutEnabled`, `idleTimeoutMinutes`, `idleWarningMinutes`, `showIdleWarning`, `requireAdminTwoFactor` | Auth, now: whether idle sign-out happens at all (`idleLogoutEnabled`, true/false — off, the browser runs no timer and the API stops refusing idle sessions), the idle limit, the warning (`/auth/me` → `session`) and sign-in |
 | `rateLimits` | `failedSignInLimit`, `failedSignInWindowMinutes`, `signInLockoutMinutes`, `failedSignInScope`, `codeSendLimit`, `codeSendWindowMinutes`, `codeAttemptLimit` | Auth, now: **only failures are limited** (15 Oct 2026). A wrong password counts (an unknown email too); a correct sign-in is never limited and clears the count. The failure that reaches the limit, and every attempt during the pause, answers 429 saying how long. Codes emailed (two-factor resends, reset codes) are counted per address; wrong guesses per code. A wrong current password on My Account follows the same limit, counted apart. |
-| `notifications` | `emailNotifications`, `inAppNotifications`, `flightAlertsToBrokers`, `followUpReminders`, `paymentReminders`, `quoteExpiryReminders`, `quoteExpiryWarningHours`, `paymentReminderDays`, `followUpReminderMinutes` | Stored; read when the alerts are built |
+| `notifications` | `notificationEmailsEnabled` (boolean, default true; controls all notification emails), `emailNotifications`, `inAppNotifications`, `flightAlertsToBrokers`, `followUpReminders`, `paymentReminders`, `quoteExpiryReminders`, `quoteExpiryWarningHours`, `paymentReminderDays`, `followUpReminderMinutes` | Stored; read when the alerts are built |
 
 **Fixed choices (case-sensitive numbers):** `quoteValidityHours` 12 · 24 · 48 · 72 · 168 — `followUpIntervalDays` 1 · 2 · 3 · 5 · 7 — `idleTimeoutMinutes` 5 · 10 · 15 · 30 · 60 — `idleWarningMinutes` 1 · 2 · 5 (less than the timeout) — `quoteExpiryWarningHours` 1 · 2 · 4 · 12 · 24 — `paymentReminderDays` 0 · 1 · 3 · 7 — `followUpReminderMinutes` 0 · 15 · 60 · 1440 — `failedSignInLimit` 3 · 5 · 10 · 20 · `null` (Never) — `failedSignInWindowMinutes` 5 · 15 · 30 · 60 — `signInLockoutMinutes` 1 · 5 · 15 · 30 · 60 · 1440 — `codeSendLimit` 3 · 5 · 10 · `null` — `codeSendWindowMinutes` 15 · 30 · 60 — `codeAttemptLimit` 3 · 5 · 10 · `null`. `failedSignInScope`: ACCOUNT_AND_IP (default — one email on one network) | ACCOUNT (one email from anywhere) | IP (everyone on one network). A `null` limit is \"Never\": nothing is counted, and a pause already running lifts. `defaultLeadStage`: NEW | CONTACTED | QUALIFIED | PROPOSAL | QUOTED | WON | LOST.
 
@@ -73,7 +73,7 @@ def capture() -> dict:
     cap['desk_anonymous'] = anonymous.request('GET', '/settings/desk-defaults')
 
     probe_validity = 48 if saved['defaults']['quoteValidityHours'] != 48 else 72
-    cap['patch_body'] = {'defaults': {'quoteValidityHours': probe_validity}}
+    cap['patch_body'] = {'defaults': {'quoteValidityHours': probe_validity}, 'notifications': {'notificationEmailsEnabled': not saved['notifications']['notificationEmailsEnabled']}}
     cap['patch'] = owner.request('PATCH', '/settings', cap['patch_body'])
     cap['patch_option'] = owner.request('PATCH', '/settings', {'defaults': {'quoteValidityHours': 36}})
     cap['patch_key'] = owner.request('PATCH', '/settings', {'defaults': {'quoteValidity': 48}})
@@ -149,6 +149,12 @@ def capture() -> dict:
 
 
 def build(cap: dict) -> dict:
+    patch_raw = """{
+  "defaults": { "quoteValidityHours": {{probeValidity}} }, // optional · 12 | 24 | 48 | 72 | 168 hours
+  "notifications": {
+    "notificationEmailsEnabled": __NOTICE_ENABLED__ // optional boolean, default true; email copies only; bell always on; security and composed email unaffected
+  }
+}""".replace('__NOTICE_ENABLED__', json.dumps(cap['patch_body']['notifications']['notificationEmailsEnabled']))
     ok_label = 'branding with the contact block' if cap['contact_on'] else 'branding without the contact block'
     toggled_label = 'branding without the contact block' if cap['contact_on'] else 'branding with the contact block'
     return {
@@ -186,8 +192,7 @@ def build(cap: dict) -> dict:
                 ])],
                 'request': {
                     'method': 'PATCH', 'header': WRITE_HEADERS, 'url': url('/settings'),
-                    'body': {'mode': 'raw', 'raw': json.dumps({'defaults': {'quoteValidityHours': '{{probeValidity}}'}}, indent=2)
-                             .replace('"{{probeValidity}}"', '{{probeValidity}}')},
+                    'body': {'mode': 'raw', 'raw': patch_raw},
                     'description': (
                         'Send one or more sections, and in each only the fields to change — a Settings screen saves '
                         'its own section. **Absent fields are left alone**; an emptied text field (`""`) clears it. '
