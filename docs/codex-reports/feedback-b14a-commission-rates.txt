@@ -1,0 +1,61 @@
+Feedback B14a — broker commission rates and history (Ari A1, A2)
+Built by Claude, 3 Dec 2026 (Codex out of usage; the developer approved).
+
+1. Items
+- 1 COMMISSIONS · EDIT "Set rates & overrides": done. Admin default, locked for Broker,
+  Assistant, Referral Agent, Accountant. Grant migration: stored Admin sets holding CREATE gain
+  EDIT (role = ADMIN added to the WHERE: no other role can hold CREATE or EDIT). Nobody loses
+  the power to change broker commission terms.
+- 2 Broker rates: done. GET/POST /commissions/rates; rateOn; effective day today or later.
+- 3 Lead origin: done. leadOriginFor table; set on the server at every insert;
+  PATCH /trips/:id/lead-origin.
+- 4 Automatic broker commission: done. raiseForBooking; $10,000 / 10% / 30% → $1,000 / $2,700.
+- 5 Per-booking override: done, in the existing Edit Commission form (Reason box appears).
+- 6 Net profit: done on the trip detail and the Reports summary, broker ranking and CSV/XLSX.
+  Not in the Reports PDF (template change; logged as waiting). Dashboard unchanged.
+- 7 History: done. GET /commissions/history; on the broker's profile, the trip card and
+  Commissions › Rate history.
+
+Mismatches with the brief
+- The broker profile is /dashboard/users-roles/[userId]/edit and has no tabs: the Commission
+  panel sits under the form.
+- raiseForBooking / changeLeadOrigin / commissionCentsByTrip are exported functions taking the
+  transaction (like earnOnTripCompletion), not CommissionsService methods: Commissions already
+  injects Trips, so Trips calling back would be an import cycle. valuesByTrip is the service
+  method over the same function.
+
+2. Decisions not in the brief
+- Override counts only a figure that actually changes; resending the stored percentage (the
+  edit form posts every field) is not an override and needs no reason.
+- A reason sent with an edit that changes no broker term → 400 (no ignored parameter).
+- Rates and history queries are .strict(); history is newest first only.
+- A broker's own rates read omits the reason and author.
+- Same-day scheduled changes are listed with `superseded`.
+- Trip commissions/net profit hidden without TRIPS · VIEW_MONEY (like profit); Reports figures
+  null without COMMISSIONS · VIEW. Net profit covers trips whose profit and commissions are both
+  known; Reports says how many are left out.
+- Dev seed: broker@example.com gets 40 / 25 / 10 from 1 Jan 2026 if they have no rate; the
+  seed's reset clears commission_changes before trips (Restrict FK).
+
+3. Trip-insert paths
+- TripsService.create (also the trip-request conversion, which posts to it): in its transaction.
+- TripsService.bookFromQuote: in its transaction.
+- TripsService.update: when a trip with no broker gets its first one, in its transaction, at the
+  rate in force on the trip's createdAt day.
+
+4. Routes that change commission terms
+- POST /commissions/rates — COMMISSIONS · EDIT (+ @StaffOnly).
+- PATCH /trips/:id/lead-origin — COMMISSIONS · EDIT.
+- PATCH /commissions/:id — a broker or rate-copied row's percentage / fee (or a rate row's basis
+  / amount): EDIT + reason; other terms CREATE; payment fields PAY (as before).
+- POST /commissions — CREATE (unchanged; hand-raised rows).
+- PATCH /users/:id referral-agent structure — USERS · EDIT, unchanged; candidate for
+  COMMISSIONS · EDIT later.
+
+5. Checks
+- Backend: prisma generate, lint clean, tsc clean, 1,590 tests (31 new in commissions.rates.spec).
+- Frontend: lint clean, build (50 pages).
+- Throwaway copy: B8–B14a applied, empty schema diff, grant SQL verified on fixtures, API started,
+  main flow 33/33 plus book-from-quote.
+
+6. Nothing committed; migration not applied to the dev database or the Postman copy; .env untouched.

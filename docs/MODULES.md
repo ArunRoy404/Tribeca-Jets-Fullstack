@@ -606,7 +606,11 @@ module's table.
 - **Commissions** ✅ — what is paid out on a trip: to a referral agent, a
   client (a travel agent) or a named person, as a percent of profit, a flat fee
   or a custom amount. Built ahead of 16 and 17 because adjustment #11 needs it.
-  Percent of profit is computed in cents from the trip on read.
+  Percent of profit is computed in cents from the trip on read. Since B14a
+  (Ari A1/A2), also each broker's rates — own-lead %, Tribeca-lead %,
+  management fee, append-only with an effective day — copied onto an
+  automatic broker commission at booking, per-booking overrides, and the
+  permanent commission history.
 - **Transactions** ✅ — the money ledger: every payment received, every
   payment sent to an operator and every commission paid, by the day it moved.
   A view, not a table: each kind is read through its owning module's service

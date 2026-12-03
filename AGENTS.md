@@ -356,6 +356,47 @@ the Dashboard and every percent-of-profit commission read `profit`;
 included by default. Expenses never appear on a client document, the
 client portal, a merge field or a partner view.
 
+## A broker's commission is copied at booking (A1, B14a, 3 Dec 2026)
+
+- **Rates are append-only rows** (`BrokerCommissionRate`): own-lead %,
+  Tribeca-lead %, management fee %, from an effective day **today or later**
+  in the company zone — never back-dated, because a booking already made
+  keeps the terms it copied; a past booking is corrected by overriding it.
+  The rate in force on a day is `rateOn` in `commissions.rates.ts`: the
+  greatest (effectiveFrom, createdAt) on or before it, so a second change
+  for the same day replaces a scheduled one. A rate change, like a setting
+  default, never rewrites a commission already raised.
+- **Lead origin** is on the trip (`trips.leadOrigin`), set on the server from
+  the client's lead source at every trip insert (`leadOriginFor`, our
+  mapping, one table in `commissions.rates.ts`); null on trips booked before
+  B14a ("Not set", never guessed).
+- **The automatic broker commission** is `raiseForBooking`
+  (`commissions.booking.ts`), run inside the trip's create transaction by
+  `create` and `bookFromQuote`, and when a trip booked without a broker gets
+  its first one. It copies the rate in force on the booking day (the trip's
+  `createdAt` day): percentage for the origin, the fee, the origin and
+  `rateId`. No broker, origin or rate → nothing (never a guessed rate);
+  never twice (trip row locked, an existing live rate-copied row wins).
+- **Management fee** comes off profit (after included expenses) before the
+  broker's percentage, in `commissions.amounts.ts`; 0 is waived; refused on
+  flat and custom rows.
+- **Every change to how much a broker earns needs `COMMISSIONS · EDIT`
+  ("Set rates & overrides") and a reason, and writes a `CommissionChange`**
+  in the same transaction: a rate change, a booking's lead origin
+  (`PATCH /trips/:id/lead-origin` — re-copies a PENDING, not-overridden
+  commission from the same rate row; anything else is left and the answer
+  says so), and a broker commission's percentage or fee (or any money term
+  of a rate-copied row) — which sets `overridden`; refused once PAID. Only
+  a figure that actually changes counts: an edit form's resent values are
+  not an override. `CREATE` still raises and edits hand-raised rows.
+- **Net profit** = profit after included expenses − every live,
+  non-cancelled commission (`commissionCentsByTrip`, one query; an unvalued
+  row makes it null). On the trip detail with `TRIPS · VIEW_MONEY`; in
+  Reports through `tallyTrips`' optional commissions, with
+  `COMMISSIONS · VIEW`. A broker reads only their own current rates; the
+  schedule and the history are for `EDIT` holders, and both routes are
+  `@StaffOnly()`.
+
 A **reported** FET entry is frozen; corrections are `FetAdjustment` rows. An unreported entry is kept in step with its payment by `FetService` (Feedback B12a, 3 Dec 2026). Payment synchronization and its audit entries run in the payment transaction. Credits never create FET entries.
 
 **A FET report is a snapshot** (Feedback B12b, 3 Dec 2026): `FetReport`
@@ -848,7 +889,7 @@ updatedBy   User?    @relation("<Model>UpdatedBy", fields: [updatedById], refere
   `20260915142333_add_created_by_updated_by_audit_columns`, which carries the
   old invitedBy values across rather than losing them.
 
-**Six models are exempt, and these six only** — each is a record that is
+**Eight models are exempt, and these eight only** — each is a record that is
 written once and never edited, so an `updatedBy` would have nothing to say:
 
 - `AuditLog` — it *is* the audit trail; its actor is `actorId`.
@@ -865,8 +906,17 @@ written once and never edited, so an `updatedBy` would have nothing to say:
 - `FetReportItem` (B12b) — which entry or correction a FET report
   contained; written once with the report, never edited, and kept when the
   report is archived. `createdAt`/`createdById` only.
+- `BrokerCommissionRate` (B14a) — a broker's rates from a day onwards,
+  append-only: a change is a new row, never an edit, and nothing is
+  archived. A2 asks for a commission history nobody can change.
+  `createdAt`/`createdById` only.
+- `CommissionChange` (B14a) — the permanent history of every rate change,
+  booking override and lead-origin change (A2), written in the same
+  transaction as the change and never edited or archived.
+  `createdAt`/`createdById` only. Nothing in the code updates or deletes
+  either table (`commissions.rates.spec.ts` greps for it).
 
-A seventh exception needs a line here, with its reason, in the same pass.
+A ninth exception needs a line here, with its reason, in the same pass.
 
 ## Account status is administrative, and `INVITED` is not a decision
 

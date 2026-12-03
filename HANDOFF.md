@@ -119,7 +119,35 @@ for a review, and how the owner likes to work, is in
   commission, receipt bytes, Reports, broker and partner refusals all
   correct. 1,559 tests, lints clean, tsc, build (50 pages). Existing
   admins need FET / Expenses ticked in Users & Roles (stored sets).
-- **Next:** Codex builds B14a → B14b → B15a → B15b; Claude reviews each.
+- **B14a (broker commission rates and history, Ari A1/A2) is built by
+  Claude** (Codex out of usage; the developer approved), **committed and
+  pushed to `roy`** (3 commits: API, web, docs). No separate review — the
+  builder was the reviewer; a `/code-review` pass on those commits is a
+  sensible first step.
+  Append-only `BrokerCommissionRate` rows (effective today or later);
+  `trips.leadOrigin` from the client's lead source; the automatic broker
+  commission copied at booking (`commissions.booking.ts`, in the trip's
+  transaction); management fee off profit first; overrides and lead-origin
+  changes need the new `COMMISSIONS · EDIT` and a reason and write
+  `CommissionChange`; net profit on the trip and in Reports. Migration
+  `20261203160000_b14a_commission_rates` (with its grant) test-applied with
+  B8–B13 on a throwaway copy: empty diff, API started, main flow 33/33 +
+  book-from-quote. 1,590 tests, lints, tsc, build (50 pages). Report:
+  `docs/codex-reports/feedback-b14a-commission-rates.txt`; screen checks →
+  `DEVELOPER_TEST_CHECKLIST.md` → B14a. Postman left for the final pass.
+  Waiting: Reports PDF figures; referral-agent structures still under
+  `USERS · EDIT`.
+- **Next:** B14b (trip transfer + commission split,
+  `docs/codex-prompts/feedback-b14b-trip-transfer.md`) → B15a → B15b.
+  Ask the developer first whether Codex or Claude builds B14b.
+- **Picking up on another machine (developer, 3 Dec):** pull `roy`, then
+  `START_HERE.md`. The dev database there has **none of B8–B14a** applied
+  (they go on at the final deploy), so the local API will not start
+  against it as is: test on a throwaway copy (`createdb … && pg_dump
+  tribeca_jets | pg_restore`, then `prisma migrate deploy` with
+  `DATABASE_URL` pointing at the copy — `REVIEW_PLAYBOOK.md`). Writes need
+  the `x-csrf-token` header matching the `tj_csrf` cookie when scripted.
+  The `tribeca_b14a_check` copy exists only on the old machine.
 - **The developer's standing preferences (3 Dec):** go with Claude's
   recommendation wherever Ari's answer is partial and state it in
   `reply-to-ari.txt`; list decisions for information, do not wait on

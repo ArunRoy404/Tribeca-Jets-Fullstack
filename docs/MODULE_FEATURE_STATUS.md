@@ -151,6 +151,8 @@ between the role accounts, was refused a sign-in with a correct password —
 
 ## 2. Users & Roles ✅
 
+**B14a · 3 Dec 2026:** a broker's profile (Users & Roles → the person) shows a **Commission** section for holders of Commissions · Set rates & overrides — rates in force, scheduled changes, Change rates, history. The page has no tabs, so it sits under the form. My Account shows a broker their own current rates, read-only.
+
 **Feedback B9 — implemented 3 Dec 2026; migration and live checks pending:**
 Invitation forms no longer accept a password. A queued email gives the invitee
 a single-use activation link; resend invalidates the old link, and withdraw
@@ -908,6 +910,8 @@ rules the scope says nobody has agreed.
 
 ## 11. Trips ✅ *(27 Sep 2026)*
 
+**B14a · 3 Dec 2026:** `trips.leadOrigin` (Broker- / Tribeca-generated) set from the client's lead source at every insert; `PATCH /trips/:id/lead-origin` (Commissions · Set rates & overrides, with a reason). Every insert path, and a first broker on a trip booked without one, raises the automatic broker commission in the same transaction. The detail returns `commissionsTotal` and `netProfit` with View money; the financial card shows Commissions, Tribeca net profit, the lead origin, each broker line's rate, origin and fee, and the trip's commission history.
+
 **Feedback B11 (3 Dec 2026, built; review and live verification deferred; migration NOT applied):** Trip prices read live credit applications through Client Credits. Before-FET credit lowers taxable base; all applied credit lowers `amountDue`, with profit unchanged pending Anthony. Detail financials show credit timing, taxable base and amount due only when credit exists. Invoice remaining amounts and payment state, completion preflight, Schedule and Flight Tracking use amount due. Reports/Dashboard and Settings trip export use these same figures.
 
 
@@ -1501,6 +1505,24 @@ status and balance live on its own board, one click away.
 
 ### 18. Commissions ✅ *(Reviewed & migrated 11 Oct 2026)*
 
+**B14a · 3 Dec 2026 — broker rates and history (Ari A1, A2), built by Claude, migration `20261203160000_b14a_commission_rates` test-applied on a throwaway copy, not yet on the dev database:**
+
+- Working: per-broker rates (own-lead %, Tribeca-lead %, management fee %),
+  append-only with an effective day (today or later); `GET/POST
+  /commissions/rates`. The automatic broker commission at booking, copying
+  the rate in force on the booking day; management fee off profit before
+  the percentage (`managementFee` in every desk read). Per-booking override
+  in the Edit Commission form (percentage / fee + reason, `overridden`).
+  `GET /commissions/history` (search, broker, trip, kind, dates) — the
+  Commissions page's "Rate history" tab, the broker's profile and the trip's
+  financial card. New action `COMMISSIONS · EDIT` "Set rates & overrides"
+  (Admin; locked elsewhere), granted to every stored Admin set holding CREATE.
+- Waiting: trip transfer and the commission split (B14b). Referral-agent
+  structures still live on `PATCH /users/:id` under `USERS · EDIT` —
+  candidate to move under `COMMISSIONS · EDIT`. The Reports PDF does not
+  carry commissions / net profit yet (CSV and Excel do). Postman requests
+  for rates, history, override and lead origin (final Postman pass).
+
 **B3 · 27 Nov 2026 — implemented, awaiting review and unapplied migration `20261127120000_feedback_b3`:** R1-06: PAID requires a payment method; the small payout form collects method, optional reference (trimmed, max 120) and calendar paid date (today if blank), then asks ConfirmDialog. Add/Edit also confirms PAID. The reference is in staff and partner reads, the detail sheet, portal and audit metadata. Both trip-completion paths call the commission-owned `earnOnTripCompletion` transaction function; PENDING → EARNED only, no reversal on reopening. Postman definitions written; live capture/Newman deferred by the B3 brief.
 
 - The attributed broker and a broker recipient both use the shared
@@ -1840,6 +1862,8 @@ anywhere in the system.
 ---
 
 ## 23. Reports ✅ *(4 Oct 2026)*
+
+**B14a · 3 Dec 2026:** summary and broker ranking carry `commissions` and `netProfit` (by departure, through `tallyTrips`; null without Commissions · View), and the CSV / Excel export has the two columns. Waiting: the PDF export. The Dashboard is unchanged in B14a.
 
 **Feedback B11 (3 Dec 2026, built; review and live verification deferred; migration NOT applied):** Other invoiced (no trip) sums live SENT tripless charges, before FET, by issuedAt in the selected window; drafts/cancellations excluded. Shown in Financial Summary and CSV/XLSX/PDF exports separately from trip revenue/profit/margin. Cash/FET collected and outstanding AR include tripless invoices. Trip pricing and uninvoiced incorporate applied credits.
 

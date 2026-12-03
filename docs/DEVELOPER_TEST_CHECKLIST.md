@@ -604,3 +604,47 @@ permissions. The Super Admin always has everything.
   in the Excel export as its own sheet and in the PDF.
 - [ ] **Never on client documents.** The quote, itinerary and invoice
   PDFs and the client portal show no expense.
+
+## B14a — Broker commission rates & history (3 Dec 2026) · one migration
+
+Built and checked by Claude (Codex out of usage; the developer approved).
+B8–B14a test-applied on a throwaway copy (empty schema diff); the grant
+SQL run on fixture rows (an Admin with Raise commissions gains Set rates &
+overrides once; a null set untouched); the API started on the copy and the
+main flow passed there (33 checks): rate change and its refusals, a
+WEBSITE client's booking raising a 25% Tribeca-lead commission with a 10%
+fee (profit 10,000 → fee 1,000, commission 2,250, net 7,750), lead origin
+re-copying it to 40%, an override needing a reason, history and search,
+Reports, a first broker raising it, book-from-quote raising it, broker and
+referral agent refusals.
+
+**Before testing:** an Admin whose permissions were saved earlier gets Set
+rates & overrides from the migration only if their set has Raise
+commissions; otherwise tick it in Users & Roles. Super Admin has it.
+
+- [ ] **Set rates.** Users & Roles → a broker → Commission → Change rates:
+  own-lead 40, Tribeca-lead 25, fee 10, starts today, a reason. "In force
+  today" shows them; History shows "Own-lead 40%" etc. with your name.
+- [ ] **No back-dating.** The date picker starts at today; a scheduled
+  change (next month) appears under Scheduled, not In force.
+- [ ] **Automatic commission.** Book a trip for a client whose lead source
+  is Website, assigned to that broker, with a price and operator cost: the
+  trip's financial card lists a commission at 25% with "fee 10%", Lead
+  origin "Tribeca-generated", Commissions and Tribeca net profit tiles.
+  A Direct client gives 40% and "Broker-generated".
+- [ ] **Lead origin.** Change → Broker-generated with a reason: the
+  commission moves to 40%; the trip's Commission history shows it.
+- [ ] **Override.** Commissions → Edit that commission → change the
+  percentage: a Reason box appears and is required; saved, the detail
+  sheet says "Overridden by hand". Changing the lead origin again now
+  leaves it, and the toast says why.
+- [ ] **Rate history tab.** Commissions → Rate history: every change;
+  search TJ-number, a broker's name or words from a reason.
+- [ ] **Broker.** As the broker: My Account shows their current rates
+  only; no Rate history tab; no Change on lead origin; the commission's
+  percentage is greyed in Edit (if they can edit at all).
+- [ ] **Reports.** Summary shows Commissions and Tribeca net profit; Broker
+  Performance has Commissions and Net profit columns; the Excel export
+  has both columns.
+- [ ] **Old trips.** A trip booked before B14a says Lead origin "Not set"
+  and raised no commission.
