@@ -17,104 +17,10 @@ account.
 import json
 import pathlib
 import time
-import urllib.error
-import urllib.request
-from http.cookiejar import CookieJar
+from b11_invoice_credit_cases import append_cases
 from collection_order import place_folder
-
-# The shared, overridable address (POSTMAN_BASE): this builder captured
-# against :4000, the API that sends real mail, until 10 Nov 2026.
-from builder_common import BASE  # noqa: E402
+from builder_common import Session, MISSING, WRITE_HEADERS, example, script, copy_folder_login
 COLLECTION = pathlib.Path(__file__).with_name('Tribeca-Jets-API.postman_collection.json')
-PASSWORD = 'ChangeMe123!'
-MISSING = '00000000-0000-4000-8000-000000000000'
-
-
-class Session:
-    """A cookie-backed caller, echoing the CSRF cookie the way the app does."""
-
-    def __init__(self, email: str) -> None:
-        self.jar = CookieJar()
-        self.opener = urllib.request.build_opener(
-            urllib.request.HTTPCookieProcessor(self.jar)
-        )
-        self.request('POST', '/auth/login', {'email': email, 'password': PASSWORD})
-
-    @property
-    def csrf(self) -> str:
-        for cookie in self.jar:
-            if cookie.name == 'tj_csrf':
-                return cookie.value or ''
-        return ''
-
-    def request(self, method: str, path: str, body=None):
-        data = json.dumps(body).encode() if body is not None else None
-        req = urllib.request.Request(BASE + path, data=data, method=method)
-        if data is not None:
-            req.add_header('Content-Type', 'application/json')
-        req.add_header('X-CSRF-Token', self.csrf)
-        try:
-            with self.opener.open(req) as response:
-                raw = response.read().decode()
-                return response.status, (json.loads(raw) if raw else None)
-        except urllib.error.HTTPError as error:
-            raw = error.read().decode()
-            try:
-                return error.code, json.loads(raw)
-            except json.JSONDecodeError:
-                return error.code, raw
-
-
-STATUS_TEXT = {200: 'OK', 201: 'Created', 204: 'No Content', 400: 'Bad Request',
-               401: 'Unauthorized', 403: 'Forbidden', 404: 'Not Found'}
-
-
-def example(name, method, path, status, body, req_body=None):
-    """
-    One captured example, checked against its own label.
-
-    The label is the claim the collection makes about what the API does, and
-    nothing downstream ever compares it to the response stored beside it —
-    Newman runs a request's test script and never reads its examples. So a
-    request that fails to provoke the error it is named for writes a lie that
-    goes green for ever. `12 · Notes` shipped two of them.
-
-    The builder is the only place that knows the promised status and the
-    received one at the same moment. **Fix the request, never the label.**
-    """
-    promised = int(name.split('·')[0].strip().split()[0])
-    if promised != status:
-        raise SystemExit(
-            f"example '{name}' promises {promised} but the API answered "
-            f"{status} for {method} {path}. Fix the request that captures it "
-            f"— do not relabel the example."
-        )
-
-    original = {
-        'method': method, 'header': [],
-        'url': {'raw': '{{baseUrl}}' + path, 'host': ['{{baseUrl}}'],
-                'path': [p for p in path.lstrip('/').split('/') if p and '?' not in p]},
-    }
-    if req_body is not None:
-        original['body'] = {'mode': 'raw', 'raw': json.dumps(req_body, indent=2)}
-    return {
-        'name': name, 'originalRequest': original,
-        'status': STATUS_TEXT[status], 'code': status,
-        '_postman_previewlanguage': 'json',
-        'header': [{'key': 'Content-Type', 'value': 'application/json; charset=utf-8'}],
-        'cookie': [], 'body': '' if body is None else json.dumps(body, indent=2, ensure_ascii=False),
-    }
-
-
-def script(listen, lines):
-    return {'listen': listen, 'script': {'type': 'text/javascript', 'exec': lines}}
-
-
-WRITE_HEADERS = [
-    {'key': 'Content-Type', 'value': 'application/json'},
-    {'key': 'X-CSRF-Token', 'value': '{{csrfToken}}',
-     'description': 'Required on every write. Captured automatically after any login or refresh.'},
-]
 
 TYPES = 'CREDIT | APPLICATION'
 SORTABLE = 'occurredAt | createdAt | updatedAt | amount'
@@ -163,7 +69,9 @@ APPLY_BODY = """{
   "amount": 12000,
   "occurredAt": "2026-04-02",
 
-  "reason": "Applied to the Aspen trip"                // No trip id yet — see the folder description.
+  "beforeFet": true,                                    // optional · true (default) | false. Only meaningful with appliedToTripId; ignored and stored true otherwise.
+  // "appliedToTripId": optional · uuid, a live trip of this client within reach; omit when unlinked
+  "reason": "Applied to the Aspen trip"                // optional · max 500 chars.
 }"""
 
 UPDATE_BODY = """{
@@ -234,10 +142,7 @@ def build(owner, broker, assistant):
     cap['list_credits'] = owner.request(
         'GET', f'/client-credits?clientId={client_id}&type=CREDIT')
     cap['list_400'] = owner.request('GET', '/client-credits')
-    cap['list_401'] = (401, {
-        'success': False, 'statusCode': 401, 'message': 'Unauthorized',
-        'path': '/client-credits', 'timestamp': '2026-09-24T04:00:00.000Z',
-    })
+    cap['list_401'] = Session(None).request('GET', '/client-credits')
 
     cap['detail'] = owner.request('GET', f'/client-credits/{credit_id}')
     cap['detail_404'] = owner.request('GET', f'/client-credits/{MISSING}')
@@ -584,6 +489,8 @@ def build(owner, broker, assistant):
         },
     ]
 
+    append_cases(owner, items)
+
     return {
         'name': '13 · Client Credits',
         'description': (
@@ -600,9 +507,8 @@ def build(owner, broker, assistant):
             '**There is no `balance` column.** It is summed on every read, in one place, exactly '
             "as a quote's total is — a stored figure beside the parts it is computed from "
             'contradicts them the first time one is edited.\n\n'
-            '**No trip link yet.** Trips do not exist, and a reference string pointing at '
-            'nothing would become a migration and a set of broken joins the day the table '
-            'arrives. `reason` carries it for now.\n\n'
+            'An application may link a live trip of the same client. beforeFet defaults true; '
+            'it lowers the taxable base and amount due without creating a cash payment.\n\n'
             '**Reading needs Clients · View, Clients · See money on account, and access to the client.** '
             'Writes also require Clients · Edit. A broker sees only their own clients. '
             'A client outside reach answers 404.\n\n'
@@ -619,10 +525,9 @@ def main():
 
     collection = json.loads(COLLECTION.read_text())
     # The folder login is copied from an existing folder rather than retyped.
-    source = next(f for f in collection['item'] if f['name'].startswith('10 ·'))
 
     folder = build(owner, broker, assistant)
-    folder['event'] = json.loads(json.dumps(source['event']))
+    copy_folder_login(collection, folder)
 
     place_folder(collection, folder)
 

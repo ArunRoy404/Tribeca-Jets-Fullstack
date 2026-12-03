@@ -19,6 +19,7 @@ from builder_common import (
     MISSING, WRITE_HEADERS, Session, copy_folder_login, ensure_variables, example,
     script, status_test, url,
 )
+from b11_invoice_credit_cases import append_cases
 from collection_order import place_folder
 
 COLLECTION = pathlib.Path(__file__).with_name('Tribeca-Jets-API.postman_collection.json')
@@ -224,6 +225,7 @@ def build(owner: Session, broker: Session, assistant: Session, anonymous: Sessio
         {'key': 'state', 'value': None, 'disabled': True,
          'description': f'optional · {STATES} (case-sensitive). Computed from payments and the due date, never stored.'},
         {'key': 'tripId', 'value': None, 'disabled': True, 'description': 'optional · uuid. One trip\'s invoices — its financial card.'},
+        {'key': 'withoutTrip', 'value': None, 'disabled': True, 'description': 'optional · true | false. Omitted means both; true keeps no-trip invoices, false keeps trip invoices.'},
         {'key': 'clientId', 'value': None, 'disabled': True, 'description': 'optional · uuid. Who is billed — the client\'s Payments tab.'},
         {'key': 'brokerId', 'value': None, 'disabled': True, 'description': 'optional · uuid. The broker on the invoice\'s trip.'},
         {'key': 'archived', 'value': None, 'disabled': True, 'description': 'optional · true | false. Default false.'},
@@ -463,6 +465,8 @@ def build(owner: Session, broker: Session, assistant: Session, anonymous: Sessio
             'response': [],
         },
     ]
+
+    append_cases(owner, items)
 
     return {
         'name': '19 · Receivables',
