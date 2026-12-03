@@ -2,7 +2,6 @@
 """
 Builds `04 · Users`, capturing every example from a live API.
 
-    npm run db:deploy && npm run db:seed
     PORT=4100 MAIL_DRIVER=log RATE_LIMIT_MULTIPLIER=20 node dist/main.js   # a second API
     POSTMAN_BASE=http://localhost:4100/api python3 postman/build_users_folder.py
     cd postman && python3 rewrite_body_comments.py
@@ -16,8 +15,7 @@ Rebuilt on 7 Oct 2026 for per-user permissions: the roles live at `/roles`
 carry `permissions`, and the Users routes check the caller's own `USERS`
 permission rather than the old role matrix.
 
-Accounts are never deleted, so each run leaves its invitations behind as
-INVITED rows on example.com — the same as the app does.
+Each run withdraws its pending probes in explicit final teardown requests.
 """
 
 from __future__ import annotations
@@ -58,7 +56,7 @@ MODULE_VALUES = (
     'AIRPORTS | DOCUMENTS | RECEIVABLES | OPERATOR_PAYMENTS | COMMISSIONS | TRANSACTIONS | REPORTS | TASKS | '
     'USERS | SETTINGS'
 )
-ACTION_VALUES = 'VIEW | CREATE | EDIT | ARCHIVE | ASSIGN | SEND | PAY | EXPORT | VIEW_MONEY | VIEW_SENSITIVE | MANAGE_ACCESS'
+ACTION_VALUES = 'VIEW | CREATE | EDIT | ARCHIVE | ASSIGN | SEND | PAY | EXPORT | VIEW_MONEY | VIEW_SENSITIVE | MANAGE_ACCESS | RESET_PASSWORD'
 
 
 def body(data: dict) -> dict:
@@ -149,7 +147,7 @@ def capture() -> dict:
 
     # --- invite -----------------------------------------------------------
     stamp = int(time.time())
-    plain = {'email': f'avery.new+{stamp}@example.com', 'password': 'Welcome-Aboard-26', 'firstName': 'Avery',
+    plain = {'email': f'avery.new+{stamp}@example.com', 'firstName': 'Avery',
              'lastName': 'Newman', 'phone': '+1 555 0163', 'role': 'BROKER'}
     result = owner.request('POST', '/users/invite', plain)
     add('invite', "201 · Invited with the role's defaults", 'POST', '/users/invite', result, plain)
@@ -157,8 +155,10 @@ def capture() -> dict:
 
     adjusted = {**plain, 'email': f'avery.custom+{stamp}@example.com',
                 'permissions': {'QUOTES': ['VIEW', 'CREATE', 'SEND'], 'REPORTS': ['VIEW', 'EXPORT']}}
+    adjusted_result = owner.request('POST', '/users/invite', adjusted)
+    adjusted_id = adjusted_result[1]['data']['user']['id']
     add('invite', '201 · Invited with adjusted permissions (Clients and Trip Requests added for Quotes)',
-        'POST', '/users/invite', owner.request('POST', '/users/invite', adjusted), adjusted)
+        'POST', '/users/invite', adjusted_result, adjusted)
 
     add('invite', '409 · Email already in use', 'POST', '/users/invite', owner.request('POST', '/users/invite', plain), plain)
     bad = {'email': 'not-an-email', 'firstName': '', 'lastName': 'X', 'role': 'BROKER'}
@@ -231,6 +231,9 @@ def capture() -> dict:
         owner.request('DELETE', f'/users/{probe_id}/invitation'))
     add('withdraw', '400 · Has signed in — suspend instead', 'DELETE', path,
         owner.request('DELETE', f'/users/{barry}/invitation'))
+    for pending_id in [invited, adjusted_id]:
+        status, _ = owner.request('DELETE', f'/users/{pending_id}/invitation')
+        if status != 200: raise SystemExit(f'Users teardown failed: {status}')
     return cap
 
 
@@ -370,8 +373,8 @@ def build(cap: dict) -> dict:
                 'request': {
                     'method': 'POST', 'header': WRITE_HEADERS, 'url': url('/users/invite'),
                     'description': (
-                        "Creates the account as `INVITED` with the first password, emailed with the invitation; "
-                        "the first sign-in activates it. `invitation.emailSent` is false when no mail server is "
+                        "Creates an `INVITED` account and emails a single-use link, valid for 7 days; "
+                        "setting a password through the link activates it. `invitation.emailSent` is false when no mail server is "
                         "configured, and `invitation.notice` says what to tell the invitee instead.\n\n"
                         + PERMISSIONS_DOC + "\n\n"
                         "Omit `permissions` for the role's defaults. Sending it needs Users & Roles · Change roles "
@@ -380,7 +383,7 @@ def build(cap: dict) -> dict:
                     ),
                     'body': body({
                         'email': '{{inviteEmail}}',
-                        'password': 'Welcome-Aboard-26',
+
                         'firstName': 'Avery',
                         'lastName': 'Newman',
                         'phone': '+1 555 0163',
@@ -432,7 +435,7 @@ def build(cap: dict) -> dict:
                         "    url: pm.variables.get('baseUrl') + '/users/invite', method: 'POST',",
                         "    header: { 'Content-Type': 'application/json', 'X-CSRF-Token': pm.collectionVariables.get('csrfToken') },",
                         "    body: { mode: 'raw', raw: JSON.stringify({",
-                        "        email: `avery.withdraw+${Date.now()}@example.com`, password: 'Welcome-Aboard-26',",
+                        "        email: `avery.withdraw+${Date.now()}@example.com`,",
                         "        firstName: 'Avery', lastName: 'Withdrawn', role: 'BROKER',",
                         "    }) },",
                         "}, function (err, res) {",
@@ -467,9 +470,20 @@ def build(cap: dict) -> dict:
 
 
 def main() -> None:
+    if not BASE.startswith('http://localhost:4100/'):
+        raise SystemExit('Users capture requires the isolated 4100 log-driver API')
     collection = json.loads(COLLECTION.read_text(encoding='utf-8'))
     ensure_variables(collection, {'userId': '', 'invitedUserId': '', 'inviteEmail': '', 'withdrawUserId': ''})
+    from b09_security import extend_users
     folder = with_session(build(capture()), 'owner')
+    folder['item'].extend(extend_users(Session(OWNER), Session(BROKER)))
+    folder['item'].append({
+        'name': '99 · Teardown — withdraw the invite-form probe',
+        'event': [script('test', [status_test(200)])],
+        'request': {'method': 'DELETE', 'header': WRITE_HEADERS,
+                    'url': url('/users/{{invitedUserId}}/invitation')},
+        'response': [],
+    })
     place_folder(collection, folder)
     COLLECTION.write_text(json.dumps(collection, indent=2) + '\n', encoding='utf-8')
     print(f"wrote {folder['name']}: {len(folder['item'])} requests, "
