@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { ClientCreditsController } from './client-credits.controller.js';
 import { ClientCreditsService } from './client-credits.service.js';
 import { ClientsModule } from '../clients/clients.module.js';
@@ -11,7 +11,7 @@ import { TripsModule } from '../trips/trips.module.js';
  * keeps the client detail select from having to learn how money is summed.
  */
 @Module({
-  imports: [ClientsModule, TripsModule],
+  imports: [forwardRef(() => ClientsModule), forwardRef(() => TripsModule)],
   controllers: [ClientCreditsController],
   providers: [ClientCreditsService],
   exports: [ClientCreditsService],

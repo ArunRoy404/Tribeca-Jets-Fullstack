@@ -2,6 +2,8 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Inject,
+  forwardRef,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../core/prisma/prisma.service.js';
@@ -24,6 +26,7 @@ import { Action, Module, canDo } from '../../common/authorization/access.js';
 import { CreditEntryType } from '../../generated/prisma/enums.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { ClientsService } from '../clients/clients.service.js';
+import { priceQuote, type TripCredits } from '../quotes/quotes.pricing.js';
 import { TripsService } from '../trips/trips.service.js';
 import {
   fromCents,
@@ -52,6 +55,7 @@ const CREDIT_SELECT = {
   reason: true,
   reference: true,
   appliedToTripId: true,
+  beforeFet: true,
   appliedToTrip: { select: { id: true, reference: true, status: true } },
   createdAt: true,
   createdById: true,
@@ -73,8 +77,47 @@ export class ClientCreditsService {
     private readonly clients: ClientsService,
     // Trips (#11)'s second pass: the trip a credit was used towards is a real
     // link now, checked by the module that owns trips.
-    private readonly trips: TripsService,
+    @Inject(forwardRef(() => TripsService)) private readonly trips: TripsService,
   ) {}
+
+  /** Owner read for already scoped trip ids. Totals are cents; no cash payment is created. */
+  async appliedToTrips(tripIds: string[], excludeId?: string): Promise<Map<string, TripCredits>> {
+    const totals = new Map<string, TripCredits>();
+    if (!tripIds.length) return totals;
+    const rows = await this.prisma.clientCredit.findMany({
+      where: { appliedToTripId: { in: tripIds }, type: CreditEntryType.APPLICATION, deletedAt: null,
+        ...(excludeId ? { id: { not: excludeId } } : {}) },
+      select: { appliedToTripId: true, amount: true, beforeFet: true },
+    });
+    for (const row of rows) {
+      const key = row.appliedToTripId!;
+      const value = totals.get(key) ?? { beforeFet: 0, afterFet: 0 };
+      value[row.beforeFet ? 'beforeFet' : 'afterFet'] += toCents(row.amount);
+      totals.set(key, value);
+    }
+    return totals;
+  }
+
+  private async assertTripAmount(user: AuthenticatedUser, entry: {
+    type: string; appliedToTripId?: string | null; amount: number; beforeFet?: boolean;
+  }, excludeId?: string) {
+    if (entry.type !== CreditEntryType.APPLICATION || !entry.appliedToTripId) return;
+    const trip = await this.trips.creditPricingTarget(user, entry.appliedToTripId);
+    if (trip.basePrice === null) throw new BadRequestException('Price the trip before applying credit.');
+    const credits = (await this.appliedToTrips([trip.id], excludeId)).get(trip.id) ?? { beforeFet: 0, afterFet: 0 };
+    credits[entry.beforeFet === false ? 'afterFet' : 'beforeFet'] += toCents(entry.amount);
+    if (credits.beforeFet > toCents(trip.basePrice)) throw new BadRequestException(`Credit before FET can't exceed the charter price of TJ-${trip.reference}`);
+    const figures = priceQuote({ ...trip, basePrice: trip.basePrice }, credits);
+    if (figures.amountDue < 0) throw new BadRequestException(`Credit applied can't exceed the total price of TJ-${trip.reference}`);
+  }
+
+  private async tripAudit(user: AuthenticatedUser, entry: {
+    id: string; type: string; appliedToTripId: string | null; amount: { toString(): string } | number; beforeFet: boolean;
+  }, action: string) {
+    if (entry.type !== CreditEntryType.APPLICATION || !entry.appliedToTripId) return;
+    await this.audit.record({ actorId: user.id, action: `trip.credit_${action}`, entityType: 'Trip',
+      entityId: entry.appliedToTripId, metadata: { amount: Number(entry.amount), beforeFet: entry.beforeFet, creditId: entry.id } });
+  }
 
   /**
    * A trip link is only meaningful on an APPLICATION — a credit coming *in*
@@ -312,6 +355,7 @@ export class ClientCreditsService {
     this.assertWithinBalance(balanceCents, dto);
     await this.assertTripLink(user, dto.clientId, dto.type, dto.appliedToTripId, true);
 
+    await this.assertTripAmount(user, dto);
     const entry = await this.prisma.clientCredit.create({
       data: {
         clientId: dto.clientId,
@@ -321,6 +365,8 @@ export class ClientCreditsService {
         reason: dto.reason ?? null,
         reference: dto.reference ?? null,
         appliedToTripId: dto.appliedToTripId ?? null,
+        // Meaningless without a trip: always store true there.
+        beforeFet: dto.appliedToTripId ? (dto.beforeFet ?? true) : true,
         createdById: user.id,
         updatedById: user.id,
       },
@@ -340,6 +386,7 @@ export class ClientCreditsService {
       },
     });
 
+    await this.tripAudit(user, entry, 'applied');
     return this.serialise(entry);
   }
 
@@ -375,9 +422,12 @@ export class ClientCreditsService {
       dto.appliedToTripId !== undefined && dto.appliedToTripId !== target.appliedToTripId,
     );
 
+    const effective = { ...target, ...dto };
+    effective.beforeFet = effective.appliedToTripId ? effective.beforeFet : true;
+    await this.assertTripAmount(user, effective, id);
     const entry = await this.prisma.clientCredit.update({
       where: { id },
-      data: { ...dto, updatedById: user.id },
+      data: { ...dto, beforeFet: effective.beforeFet, updatedById: user.id },
       select: CREDIT_SELECT,
     });
 
@@ -395,6 +445,8 @@ export class ClientCreditsService {
       },
     });
 
+    if (target.appliedToTripId !== entry.appliedToTripId) await this.tripAudit(user, target, 'withdrawn');
+    await this.tripAudit(user, entry, 'changed');
     return this.serialise(entry);
   }
 
@@ -423,6 +475,7 @@ export class ClientCreditsService {
       data: { ...archiveData(user.id), updatedById: user.id },
     });
 
+    await this.tripAudit(user, target, 'withdrawn');
     await this.audit.record({
       actorId: user.id,
       action: 'client_credit.removed',
@@ -455,6 +508,8 @@ export class ClientCreditsService {
 
     const balanceCents = await this.balanceCentsFor(target.clientId, id);
     this.assertWithinBalance(balanceCents, target);
+    await this.assertTripLink(user, target.clientId, target.type, target.appliedToTripId, true);
+    await this.assertTripAmount(user, target, id);
 
     const entry = await this.prisma.clientCredit.update({
       where: { id },
@@ -470,6 +525,7 @@ export class ClientCreditsService {
       metadata: { clientId: target.clientId },
     });
 
+    await this.tripAudit(user, entry, 'restored');
     return this.serialise(entry);
   }
 }

@@ -45,6 +45,13 @@ export function toCents(
   return negative ? -rounded : rounded;
 }
 
+/** A four-decimal rate applied to cents, rounded half-up without binary floats. */
+export function rateCents(cents: number, rate: { toString(): string } | number): number {
+  const [whole, fraction = ''] = String(rate).split('.');
+  const units = BigInt(whole) * 10000n + BigInt((fraction + '0000').slice(0, 4));
+  return Number((BigInt(cents) * units + 5000n) / 10000n);
+}
+
 /** Integer cents back to the whole currency the API speaks in. */
 export function fromCents(cents: number): number {
   return cents / 100;

@@ -297,7 +297,7 @@ const tripReferenceRow = z.object({ reference: z.number() });
 const billRow = z.object({
   number: z.string(), trip: tripReferenceRow, paid: amountOnFile, balance: amountOnFile, dueDate: z.date().nullable(),
 });
-const invoiceListRow = billRow.extend({ client: clientName, state: z.enum(InvoiceState), total: amountOnFile });
+const invoiceListRow = billRow.extend({ trip: tripReferenceRow.nullable(), description: z.string().nullable().optional(), client: clientName, state: z.enum(InvoiceState), total: amountOnFile });
 const operatorBillRow = billRow.extend({ operator: operatorName, state: z.enum(PayableState), amount: amountOnFile });
 const creditSummaryRow = z.object({
   balance: amountOnFile, credited: amountOnFile, applied: amountOnFile, entries: z.number(), lastMovementAt: z.date().nullable(),
@@ -956,7 +956,7 @@ export class WhatsappTools {
             invoices: page.items.map((item) => {
               const row = invoiceListRow.parse(item);
               return {
-                number: row.number, client: displayName(row.client), tripReference: tripLabel(row.trip.reference),
+                number: row.number, client: displayName(row.client), tripReference: row.trip ? tripLabel(row.trip.reference) : null, description: row.description ?? null,
                 state: row.state, ...formatAmounts({ total: row.total, paid: row.paid, balance: row.balance }),
                 dueDate: isoDay(row.dueDate),
               };

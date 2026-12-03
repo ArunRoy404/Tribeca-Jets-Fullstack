@@ -450,6 +450,7 @@ export interface InvoicePdfPayment {
 }
 
 export interface InvoicePdfData {
+  description?: string | null;
   number: string;
   status: string;
   state: string;
@@ -511,8 +512,8 @@ export async function renderInvoicePdf(
       { label: 'Client Phone', value: invoice.client?.phone ?? DASH },
       { label: 'Trip Reference', value: tripRef },
       {
-        label: 'Flight Date',
-        value: formatPdfDate(invoice.trip?.departureDate),
+        label: invoice.trip ? 'Flight Date' : 'Description',
+        value: invoice.trip ? formatPdfDate(invoice.trip.departureDate) : invoice.description ?? '—',
       },
       { label: 'Invoice Status', value: invoice.status.replace(/_/g, ' ') },
       { label: 'Date Issued', value: formatPdfDate(invoice.issuedAt) },
@@ -620,6 +621,7 @@ export interface OperationsReportPdfInput {
   periodLabel: string;
   rows: readonly OperationsReportPdfRow[];
   totals: {
+    otherInvoiced?: number;
     tripCount: number;
     revenue: number;
     fet: number;
@@ -653,6 +655,7 @@ export async function renderOperationsReportPdf(
     [
       { label: 'Total Operations', value: String(report.totals.tripCount) },
       { label: 'Total Revenue', value: formatPdfMoney(report.totals.revenue) },
+      { label: 'Other invoiced (no trip)', value: formatPdfMoney(report.totals.otherInvoiced ?? null) },
       { label: 'FET Charged', value: formatPdfMoney(report.totals.fet) },
       {
         label: 'Gross Profit \u00B7 Margin',

@@ -12,7 +12,7 @@ describe('invoice totals owned by Receivables', () => {
       { tripId: 'trip', amount: 20, fetAmount: 2 },
     ]);
     const trips = { billingRows: vi.fn().mockResolvedValue([{ id: 'trip', totalPrice: 100 }]) };
-    const service = new ReceivablesService({ invoice: { findMany } } as never, {} as never, trips as never, {} as never);
+    const service = new ReceivablesService({ invoice: { findMany } } as never, {} as never, trips as never, {} as never, {} as never);
     expect(await service.uninvoiced(user)).toBe(67);
     expect(trips.billingRows).toHaveBeenCalledWith(user);
     expect(findMany).toHaveBeenCalledWith({ where: {
@@ -28,7 +28,7 @@ describe('invoice totals owned by Receivables', () => {
   it('excludes the invoice being edited for the same ceiling calculation', async () => {
     const findMany = vi.fn().mockResolvedValue([]);
     const service = new ReceivablesService({ invoice: { findMany } } as never, {} as never,
-      {} as never, {} as never);
+      {} as never, {} as never, {} as never);
     expect(await service.invoicedCentsByTrip(['trip'], 'edited')).toEqual(new Map());
     expect(findMany.mock.calls[0]?.[0]?.where).toMatchObject({ id: { not: 'edited' }, deletedAt: null });
   });
@@ -36,7 +36,7 @@ describe('invoice totals owned by Receivables', () => {
   it('does not query invoices when there are no eligible trips', async () => {
     const findMany = vi.fn();
     const service = new ReceivablesService({ invoice: { findMany } } as never, {} as never,
-      { billingRows: vi.fn().mockResolvedValue([]) } as never, {} as never);
+      { billingRows: vi.fn().mockResolvedValue([]) } as never, {} as never, {} as never);
     expect(await service.uninvoiced(user)).toBe(0);
     expect(findMany).not.toHaveBeenCalled();
   });

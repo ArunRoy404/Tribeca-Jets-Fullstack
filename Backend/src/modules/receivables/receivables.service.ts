@@ -30,13 +30,12 @@ import {
 import {
   Action,
   Module,
-  Reach,
   canDo,
-  reachOf,
 } from '../../common/authorization/access.js';
 import { fromCents, toCents } from '../../common/money/cents.js';
 import { InvoiceStatus } from '../../generated/prisma/enums.js';
 import type { Prisma } from '../../generated/prisma/client.js';
+import { ClientsService } from '../clients/clients.service.js';
 import { TripsService } from '../trips/trips.service.js';
 import { uninvoicedCents } from '../trips/trips.figures.js';
 import { SettingsService } from '../settings/settings.service.js';
@@ -52,6 +51,7 @@ import {
   type MovementTotals,
 } from '../../common/money/movements.js';
 import {
+  standaloneTax,
   InvoiceState,
   collectedTally,
   invoiceFigures,
@@ -123,6 +123,8 @@ const INVOICE_LIST_SELECT = {
   client: CLIENT_SELECT,
   amount: true,
   fetAmount: true,
+  description: true,
+  fetRate: true,
   status: true,
   issuedAt: true,
   dueDate: true,
@@ -151,6 +153,8 @@ const FIGURES_SELECT = {
   id: true,
   amount: true,
   fetAmount: true,
+  description: true,
+  fetRate: true,
   status: true,
   dueDate: true,
   payments: { where: { deletedAt: null }, select: { amount: true } },
@@ -181,13 +185,23 @@ export class ReceivablesService {
     private readonly audit: AuditService,
     private readonly trips: TripsService,
     private readonly settings: SettingsService,
+    private readonly clients: ClientsService,
   ) {}
 
   // ---- Scope ------------------------------------------------------------
 
+  /**
+   * A trip invoice follows its trip; a tripless one (Ari Q5) follows its
+   * client. **This is an `OR`**: never spread it into a `where` that has an
+   * `OR` of its own at the same level — the second silently replaces the
+   * first and the scope is gone (AGENTS: "Never spread two `OR`s into one
+   * `where`"). Put both in one `AND`, as `findAll` does.
+   */
   private scope(user: AuthenticatedUser): Prisma.InvoiceWhereInput {
-    if (reachOf(user.access, Module.RECEIVABLES) === Reach.ALL) return {};
-    return { trip: this.trips.visibleWhere(user) };
+    return { OR: [
+      { trip: this.trips.visibleWhere(user) },
+      { tripId: null, client: this.clients.visibleWhere(user) },
+    ] };
   }
 
   /**
@@ -203,7 +217,7 @@ export class ReceivablesService {
   /** System read: owed, live bills only, including overdue candidates. */
   async remindable(today: Date, daysAhead: number) {
     const rows = await this.prisma.invoice.findMany({
-      where: { deletedAt: null, status: InvoiceStatus.SENT, trip: { deletedAt: null },
+      where: { deletedAt: null, status: InvoiceStatus.SENT, OR: [{ trip: { deletedAt: null } }, { tripId: null }],
         dueDate: { lte: addDays(today, daysAhead) } },
       select: { id: true, reference: true, createdAt: true, dueDate: true, status: true,
         amount: true, fetAmount: true, payments: { where: { deletedAt: null }, select: { amount: true } },
@@ -240,6 +254,8 @@ export class ReceivablesService {
       number: invoiceNumber(row.reference, row.createdAt),
       amount: money(row.amount),
       fetAmount: money(row.fetAmount),
+      fetRate: row.fetRate == null ? null : Number(row.fetRate),
+      chargeFet: row.fetRate != null,
       total: figures.total,
       paid: figures.paid,
       balance: figures.balance,
@@ -263,6 +279,7 @@ export class ReceivablesService {
         archiveFilter(query.archived),
         this.scope(user),
         equalsAny(query, ['tripId', 'clientId']),
+        query.withoutTrip === undefined ? {} : { tripId: query.withoutTrip ? null : { not: null } },
         query.brokerId ? { trip: { assignedBrokerId: query.brokerId } } : {},
         query.search ? this.searchWhere(query.search) : {},
       ],
@@ -356,7 +373,7 @@ export class ReceivablesService {
         ...(trip !== null ? [{ trip: { reference: Number(trip) } }] : []),
         { client: searchAcross(term, ['firstName', 'lastName', 'companyName', 'email']) },
         { trip: { client: searchAcross(term, ['firstName', 'lastName', 'companyName']) } },
-        searchAcross(term, ['notes']),
+        searchAcross(term, ['notes', 'description']),
       ],
     };
   }
@@ -433,6 +450,15 @@ export class ReceivablesService {
    * (`collectedTally`). Cancelled invoices included — a payment that came in
    * is money that came in, whatever later happened to the bill.
    */
+  async otherInvoiced(user: AuthenticatedUser, window: { from: Date; to: Date } | null) {
+    const rows = await this.prisma.invoice.findMany({
+      where: { AND: [this.scope(user), { tripId: null, deletedAt: null, status: InvoiceStatus.SENT,
+        ...(window ? { issuedAt: { gte: window.from, lt: window.to } } : {}) }] },
+      select: { amount: true },
+    });
+    return fromCents(rows.reduce((sum, row) => sum + toCents(row.amount), 0));
+  }
+
   async collectedBetween(user: AuthenticatedUser, from: Date, to: Date) {
     const payments = await this.prisma.invoicePayment.findMany({
       where: {
@@ -521,8 +547,8 @@ export class ReceivablesService {
               row.invoice.client.companyName ||
               '—',
           },
-          trip: { id: row.invoice.trip.id, reference: row.invoice.trip.reference },
-          broker: row.invoice.trip.assignedBroker,
+          trip: row.invoice.trip ? { id: row.invoice.trip.id, reference: row.invoice.trip.reference } : null,
+          broker: row.invoice.trip?.assignedBroker ?? null,
           createdAt: row.createdAt,
         }),
       ),
@@ -540,8 +566,8 @@ export class ReceivablesService {
 
   // ---- Link checks --------------------------------------------------------
 
-  private async assertClient(id: string): Promise<void> {
-    const client = await this.prisma.client.findUnique({ where: { id }, select: { deletedAt: true } });
+  private async assertClient(user: AuthenticatedUser, id: string): Promise<void> {
+    const client = await this.prisma.client.findFirst({ where: { id, ...this.clients.visibleWhere(user) }, select: { deletedAt: true } });
     if (!client) throw new BadRequestException('That client does not exist');
     if (client.deletedAt) throw new BadRequestException('That client has been archived. Restore them, or choose another.');
   }
@@ -550,7 +576,7 @@ export class ReceivablesService {
   private async findLive(user: AuthenticatedUser, id: string) {
     const row = await this.prisma.invoice.findFirst({
       where: { id, deletedAt: null, ...this.scope(user) },
-      select: { ...FIGURES_SELECT, reference: true, createdAt: true, clientId: true, issuedAt: true, tripId: true },
+      select: { ...FIGURES_SELECT, reference: true, createdAt: true, clientId: true, issuedAt: true, tripId: true, description: true, fetRate: true },
     });
     if (!row) throw new NotFoundException('Invoice not found');
     return row;
@@ -578,7 +604,7 @@ export class ReceivablesService {
     });
     const totals = new Map<string, number>();
     for (const invoice of rows) {
-      totals.set(invoice.tripId, (totals.get(invoice.tripId) ?? 0) + totalCents(invoice));
+      if (invoice.tripId) totals.set(invoice.tripId, (totals.get(invoice.tripId) ?? 0) + totalCents(invoice));
     }
     return totals;
   }
@@ -591,17 +617,23 @@ export class ReceivablesService {
   }
 
   async create(user: AuthenticatedUser, dto: CreateInvoiceInput) {
-    const trip = await this.trips.billingTarget(user, dto.tripId);
-    if (dto.clientId && dto.clientId !== trip.clientId) await this.assertClient(dto.clientId);
+    const trip = dto.tripId ? await this.trips.billingTarget(user, dto.tripId) : null;
+    if (trip && dto.chargeFet !== undefined) throw new BadRequestException({ chargeFet: 'chargeFet is only for an invoice without a trip' });
+    if (!trip && !dto.clientId) throw new BadRequestException({ clientId: 'Choose the client' });
+    if (!trip && !dto.description) throw new BadRequestException({ description: 'Describe what this invoice is for' });
+    if (!trip && dto.fetAmount !== undefined) throw new BadRequestException({ fetAmount: 'FET is computed by the server for an invoice without a trip' });
+    const tax = trip ? { fetAmount: dto.fetAmount ?? 0, fetRate: null } : standaloneTax(dto.amount,
+      dto.chargeFet ? (await this.settings.read()).defaultFetPercent / 100 : null);
+    if (dto.clientId && dto.clientId !== trip?.clientId) await this.assertClient(user, dto.clientId);
 
-    if (trip.totalPrice !== null) {
+    if (trip && trip.amountDue !== null) {
       const invoiced = await this.invoicedCentsByTrip([trip.id]);
       const alreadyInvoicedCents = invoiced.get(trip.id) ?? 0;
       const newInvoiceCents = totalCents({
         amount: dto.amount,
         fetAmount: dto.fetAmount ?? 0,
       });
-      const tripTotalCents = toCents(trip.totalPrice);
+      const tripTotalCents = toCents(trip.amountDue);
 
       if (alreadyInvoicedCents + newInvoiceCents > tripTotalCents) {
         const remainingCents = Math.max(0, tripTotalCents - alreadyInvoicedCents);
@@ -609,17 +641,19 @@ export class ReceivablesService {
         const tripTotal = fromCents(tripTotalCents);
         const remaining = fromCents(remainingCents);
         throw new BadRequestException({
-          amount: `Total invoiced for trip TJ-${trip.reference} would reach ${attempted.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}, exceeding the trip total of ${tripTotal.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}. Maximum remaining amount to invoice is ${remaining.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}.`,
+          amount: `Total invoiced for trip TJ-${trip.reference} would reach ${attempted.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}, exceeding the amount due after ${Number(trip.creditApplied ?? 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' })} of credit of ${tripTotal.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}. Maximum remaining amount to invoice is ${remaining.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}.`,
         });
       }
     }
 
     const created = await this.prisma.invoice.create({
       data: {
-        tripId: trip.id,
-        clientId: dto.clientId ?? trip.clientId,
+        tripId: trip?.id ?? null,
+        clientId: dto.clientId ?? trip!.clientId,
+        description: dto.description ?? null,
+        fetRate: tax.fetRate === null ? null : Number(tax.fetRate),
         amount: dto.amount,
-        fetAmount: dto.fetAmount ?? 0,
+        fetAmount: tax.fetAmount,
         status: dto.status,
         issuedAt: dto.status === InvoiceStatus.SENT ? (dto.issuedAt ?? todayUtc()) : null,
         dueDate: dto.dueDate ?? null,
@@ -638,7 +672,7 @@ export class ReceivablesService {
       entityId: created.id,
       metadata: {
         number: invoiceNumber(created.reference, created.createdAt),
-        tripReference: trip.reference,
+        tripReference: trip?.reference ?? null,
         status: dto.status,
       },
     });
@@ -649,14 +683,21 @@ export class ReceivablesService {
   async update(user: AuthenticatedUser, id: string, dto: UpdateInvoiceInput) {
     const current = await this.findLive(user, id);
     const paid = paidCents(current.payments);
+    if (dto.tripId !== undefined && dto.tripId !== current.tripId) throw new BadRequestException({ tripId: 'An invoice cannot change its trip or kind; cancel and re-raise it' });
+    if (current.tripId && dto.chargeFet !== undefined) throw new BadRequestException({ chargeFet: 'chargeFet is only for an invoice without a trip' });
+    if (!current.tripId && dto.fetAmount !== undefined) throw new BadRequestException({ fetAmount: 'FET is computed by the server for an invoice without a trip' });
+    const tax = current.tripId ? { fetAmount: dto.fetAmount ?? current.fetAmount, fetRate: null } :
+      standaloneTax(dto.amount ?? current.amount, dto.chargeFet === false ? null :
+        dto.chargeFet === true && current.fetRate === null ? (await this.settings.read()).defaultFetPercent / 100 : current.fetRate);
 
-    if (dto.clientId !== undefined && dto.clientId !== current.clientId) await this.assertClient(dto.clientId);
+
+    if (dto.clientId !== undefined && dto.clientId !== current.clientId) await this.assertClient(user, dto.clientId);
 
     // The total may move, but never below what has already come in — that
     // would leave the client owing a negative amount.
     const total = totalCents({
       amount: dto.amount ?? current.amount,
-      fetAmount: dto.fetAmount ?? current.fetAmount,
+      fetAmount: tax.fetAmount,
     });
     if (total < paid) {
       throw new BadRequestException(
@@ -678,10 +719,10 @@ export class ReceivablesService {
     // Over-invoicing guard: if active and linked to a trip, verify total does not exceed trip total
     if (status !== InvoiceStatus.CANCELLED && current.tripId) {
       const trip = await this.trips.billingTarget(user, current.tripId);
-      if (trip.totalPrice !== null) {
+      if (trip && trip.amountDue !== null) {
         const invoiced = await this.invoicedCentsByTrip([current.tripId], id);
         const otherInvoicedCents = invoiced.get(current.tripId) ?? 0;
-        const tripTotalCents = toCents(trip.totalPrice);
+        const tripTotalCents = toCents(trip.amountDue);
 
         if (otherInvoicedCents + total > tripTotalCents) {
           const remainingCents = Math.max(0, tripTotalCents - otherInvoicedCents);
@@ -689,7 +730,7 @@ export class ReceivablesService {
           const tripTotal = fromCents(tripTotalCents);
           const remaining = fromCents(remainingCents);
           throw new BadRequestException({
-            amount: `Total invoiced for trip TJ-${trip.reference} would reach ${attempted.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}, exceeding the trip total of ${tripTotal.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}. Maximum remaining amount to invoice is ${remaining.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}.`,
+            amount: `Total invoiced for trip TJ-${trip.reference} would reach ${attempted.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}, exceeding the amount due after ${Number(trip.creditApplied ?? 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' })} of credit of ${tripTotal.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}. Maximum remaining amount to invoice is ${remaining.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}.`,
           });
         }
       }
@@ -709,7 +750,9 @@ export class ReceivablesService {
       data: {
         ...(dto.clientId !== undefined ? { clientId: dto.clientId } : {}),
         ...(dto.amount !== undefined ? { amount: dto.amount } : {}),
-        ...(dto.fetAmount !== undefined ? { fetAmount: dto.fetAmount } : {}),
+        fetAmount: tax.fetAmount,
+        fetRate: tax.fetRate === null ? null : Number(tax.fetRate),
+        ...(dto.description !== undefined ? { description: dto.description } : {}),
         ...(dto.status !== undefined ? { status: dto.status } : {}),
         ...(dto.dueDate !== undefined ? { dueDate: dto.dueDate } : {}),
         ...(dto.notes !== undefined ? { notes: dto.notes } : {}),

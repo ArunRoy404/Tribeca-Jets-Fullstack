@@ -94,6 +94,7 @@ export function clientExportColumns(includeArchived: boolean): Column<ExportClie
 }
 
 export interface ExportTripRow {
+  figures?: ReturnType<typeof priceQuote> | null;
   reference: number;
   status: string;
   type: string;
@@ -146,22 +147,22 @@ export function tripExportColumns(includeArchived: boolean): Column<ExportTripRo
       { header: 'Operator', value: (row) => row.operator?.name ?? null, width: 22 },
       {
         header: 'Base Price',
-        value: (row) => (row.basePrice === null ? null : priceQuote({ ...row, basePrice: row.basePrice }).basePrice),
+        value: (row) => (row.figures?.basePrice ?? null),
         numberFormat: MONEY_FORMAT,
       },
       {
         header: 'FET',
-        value: (row) => (row.basePrice === null ? null : priceQuote({ ...row, basePrice: row.basePrice }).fetAmount),
+        value: (row) => (row.figures?.fetAmount ?? null),
         numberFormat: MONEY_FORMAT,
       },
       {
         header: 'Extras',
-        value: (row) => (row.basePrice === null ? null : priceQuote({ ...row, basePrice: row.basePrice }).extrasTotal),
+        value: (row) => (row.figures?.extrasTotal ?? null),
         numberFormat: MONEY_FORMAT,
       },
       {
         header: 'Total Price',
-        value: (row) => (row.basePrice === null ? null : priceQuote({ ...row, basePrice: row.basePrice }).totalPrice),
+        value: (row) => (row.figures?.totalPrice ?? null),
         numberFormat: MONEY_FORMAT,
       },
       {
@@ -171,15 +172,17 @@ export function tripExportColumns(includeArchived: boolean): Column<ExportTripRo
       },
       {
         header: 'Gross Profit',
-        value: (row) => (row.basePrice === null ? null : priceQuote({ ...row, basePrice: row.basePrice }).grossProfit),
+        value: (row) => (row.figures?.grossProfit ?? null),
         numberFormat: MONEY_FORMAT,
       },
       {
         header: 'Margin %',
         value: (row) =>
-          row.basePrice === null ? null : priceQuote({ ...row, basePrice: row.basePrice }).marginPercentage,
+          row.figures?.marginPercentage ?? null,
         numberFormat: '0.0',
       },
+      { header: 'Credit applied', value: (row) => row.figures?.creditApplied ?? null, numberFormat: MONEY_FORMAT },
+      { header: 'Amount due', value: (row) => row.figures?.amountDue ?? null, numberFormat: MONEY_FORMAT },
       { header: 'Created', value: (row) => isoDay(row.createdAt), width: 12 },
     ],
     includeArchived,
@@ -257,7 +260,8 @@ export interface ExportReceivableRow {
   status: Parameters<typeof invoiceFigures>[0]['status'];
   issuedAt: Date | null;
   dueDate: Date | null;
-  trip: { reference: number };
+  trip: { reference: number } | null;
+  description?: string | null;
   client: { firstName: string; lastName: string; companyName: string | null };
   payments: { amount: Prisma.Decimal | number }[];
   createdAt: Date;
@@ -268,7 +272,8 @@ export function receivableExportColumns(includeArchived: boolean): Column<Export
   return withArchivedColumn(
     [
       { header: 'Invoice', value: (row) => invoiceNumber(row.reference, row.createdAt), width: 16 },
-      { header: 'Trip', value: (row) => `TJ-${row.trip.reference}`, width: 12 },
+      { header: 'Trip', value: (row) => row.trip ? `TJ-${row.trip.reference}` : null, width: 12 },
+      { header: 'Description', value: (row) => row.description ?? null, width: 30 },
       { header: 'Client', value: (row) => clientDisplayName(row.client), width: 24 },
       { header: 'Status', value: (row) => row.status, width: 12 },
       { header: 'Payment State', value: (row) => invoiceFigures(row).state, width: 16 },

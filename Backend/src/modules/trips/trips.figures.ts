@@ -1,5 +1,5 @@
 import { fromCents, toCents } from '../../common/money/cents.js';
-import { priceQuote, type PricedQuote, type PricingInputs } from '../quotes/quotes.pricing.js';
+import { priceQuote, type PricedQuote, type PricingInputs, type TripCredits } from '../quotes/quotes.pricing.js';
 
 /** A trip's price inputs as stored; `basePrice` is null until it is priced. */
 export type TripPricingRow = Omit<PricingInputs, 'basePrice'> & {
@@ -7,17 +7,17 @@ export type TripPricingRow = Omit<PricingInputs, 'basePrice'> & {
 };
 
 /** A trip's computed figures, or null when it has no price yet. */
-export function tripFigures(row: TripPricingRow): PricedQuote | null {
-  return row.basePrice === null ? null : priceQuote({ ...row, basePrice: row.basePrice });
+export function tripFigures(row: TripPricingRow, credits?: TripCredits): PricedQuote | null {
+  return row.basePrice === null ? null : priceQuote({ ...row, basePrice: row.basePrice }, credits);
 }
 
 /** Unbilled value now; clamp each trip separately so legacy excess cannot offset another trip. */
 export function uninvoicedCents(
-  trips: readonly { id: string; totalPrice: number | null }[],
+  trips: readonly { id: string; totalPrice: number | null; amountDue?: number | null }[],
   invoiced: ReadonlyMap<string, number>,
 ): number {
   return trips.reduce((sum, trip) => trip.totalPrice === null ? sum :
-    sum + Math.max(0, toCents(trip.totalPrice) - (invoiced.get(trip.id) ?? 0)), 0);
+    sum + Math.max(0, toCents(trip.amountDue ?? trip.totalPrice) - (invoiced.get(trip.id) ?? 0)), 0);
 }
 
 export interface TripTally {

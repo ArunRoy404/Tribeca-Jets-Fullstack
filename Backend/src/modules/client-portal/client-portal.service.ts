@@ -254,6 +254,7 @@ export class ClientPortalService {
             dueDate: true,
             notes: true,
             wireInstructions: true,
+            description: true,
             createdAt: true,
             trip: {
               select: { id: true, reference: true, departureDate: true },
@@ -396,6 +397,7 @@ export class ClientPortalService {
         dueDate: inv.dueDate,
         notes: inv.notes,
         wireInstructions: inv.wireInstructions ?? null,
+        description: inv.description,
         trip: inv.trip,
         payments: inv.payments.map((p) => ({
           id: p.id,
@@ -787,6 +789,7 @@ export class ClientPortalService {
         dueDate: true,
         notes: true,
         wireInstructions: true,
+        description: true,
         createdAt: true,
         trip: {
           select: {
@@ -821,6 +824,7 @@ export class ClientPortalService {
         dueDate: inv.dueDate,
         notes: inv.notes,
         wireInstructions: inv.wireInstructions ?? null,
+        description: inv.description,
         client,
         trip: inv.trip
           ? {

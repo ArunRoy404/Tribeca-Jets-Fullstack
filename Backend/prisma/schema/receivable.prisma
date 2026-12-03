@@ -1,4 +1,4 @@
-/// A client invoice on a trip — Receivables (scope §6.14, §9.3, §10
+/// A client invoice, optionally on a trip — Receivables (scope §6.14, §9.3, §10
 /// "Invoice"): what a client owes Tribeca, and how much of it has come in.
 ///
 /// **Stored is what a person decided**: which trip, who is billed, what the
@@ -23,10 +23,10 @@ model Invoice {
   /// changes, so an invoice number cannot drift after it is sent.
   reference Int @unique @default(autoincrement())
 
-  /// Every invoice is for a trip (§9.3: "create client receivable ... from the
-  /// trip"). Restrict — a trip carrying an invoice is financial history.
-  tripId String @db.Uuid
-  trip   Trip   @relation("InvoiceTrip", fields: [tripId], references: [id], onDelete: Restrict)
+  /// Optional since Ari Q5 (B11): other charges belong directly to a client.
+  /// Restrict — a linked trip carrying an invoice is financial history.
+  tripId String? @db.Uuid
+  trip   Trip?   @relation("InvoiceTrip", fields: [tripId], references: [id], onDelete: Restrict)
 
   /// Who is billed. Usually the trip's client, which is the default; a travel
   /// agent paying for their client's flight is the reason it can differ.
@@ -39,6 +39,10 @@ model Invoice {
   /// The FET charged on this invoice. Zero when none is charged (a deposit
   /// invoice often carries none); never null, so the total is always a sum.
   fetAmount Decimal @default(0) @db.Decimal(12, 2)
+
+  /// Tripless description CHECK is preserved in 20261203120000_b11_invoices_credit.
+  description String? @db.VarChar(300)
+  fetRate Decimal? @db.Decimal(6, 4)
 
   status   InvoiceStatus @default(DRAFT)
   /// The day the invoice went to the client — set when it is marked SENT.

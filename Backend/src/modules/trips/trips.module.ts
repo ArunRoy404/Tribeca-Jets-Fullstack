@@ -1,3 +1,4 @@
+import { ClientCreditsModule } from '../client-credits/client-credits.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { Module, forwardRef } from '@nestjs/common';
 import { AirportsModule } from '../airports/airports.module.js';
@@ -13,7 +14,7 @@ import { TripsService } from './trips.service.js';
  * commissions completion stays a transaction function, without a DI edge.
  */
 @Module({
-  imports: [AirportsModule, forwardRef(() => QuotesModule), forwardRef(() => TripRequestsModule), MailModule, NotificationsModule],
+  imports: [forwardRef(() => ClientCreditsModule), AirportsModule, forwardRef(() => QuotesModule), forwardRef(() => TripRequestsModule), MailModule, NotificationsModule],
   controllers: [TripsController],
   providers: [TripsService],
   exports: [TripsService],

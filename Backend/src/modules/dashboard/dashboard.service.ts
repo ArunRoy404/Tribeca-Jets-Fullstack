@@ -225,7 +225,8 @@ export class DashboardService {
         dueAt: invoice.dueDate!,
         invoice: { id: invoice.id, number: invoice.number, balance: invoice.balance, state: invoice.state },
         client: invoice.client,
-        trip: { id: invoice.trip.id, reference: invoice.trip.reference },
+        trip: invoice.trip ? { id: invoice.trip.id, reference: invoice.trip.reference } : null,
+        description: invoice.description,
       })),
       payables.rows.map((payable) => ({
         id: `OPERATOR_PAYMENT:${payable.id}`,

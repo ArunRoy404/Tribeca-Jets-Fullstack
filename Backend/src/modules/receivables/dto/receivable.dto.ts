@@ -35,6 +35,7 @@ export const queryInvoicesSchema = paginationSchema
      */
     open: z.stringbool().optional(),
     tripId: z.uuid().optional(),
+    withoutTrip: z.stringbool().optional(),
     /** Who is billed. */
     clientId: z.uuid().optional(),
     /** The broker on the invoice's trip. */
@@ -56,6 +57,7 @@ export const receivableStatsSchema = z
   .object({
     clientId: z.uuid().optional(),
     tripId: z.uuid().optional(),
+    withoutTrip: z.stringbool().optional(),
   })
   .strict();
 
@@ -74,7 +76,9 @@ const notes = z.string().trim().max(5_000);
  * CANCELLED. `clientId` defaults to the trip's client.
  */
 export const createInvoiceSchema = z.object({
-  tripId: z.uuid('Choose the trip this invoice is for'),
+  tripId: z.uuid('Choose the trip this invoice is for').optional(),
+  description: z.string().trim().min(1).max(300).optional(),
+  chargeFet: z.boolean().optional(),
   /** Who is billed — defaults to the trip's client. */
   clientId: z.uuid().optional(),
   /** The charge before FET. */
@@ -100,6 +104,9 @@ export class CreateInvoiceDto extends createZodDto(createInvoiceSchema) {}
  */
 export const updateInvoiceSchema = z
   .object({
+    tripId: z.uuid().nullable().optional(),
+    description: z.string().trim().min(1).max(300).optional(),
+    chargeFet: z.boolean().optional(),
     clientId: z.uuid().optional(),
     amount: amount.optional(),
     fetAmount: fetAmount.optional(),

@@ -62,13 +62,14 @@ export class ReportsService {
   /** The tiles and the financial summary for the window. */
   async summary(user: AuthenticatedUser, query: ReportWindowInput) {
     const window = windowFromDays(query.from, query.to);
-    const [trips, collected, receivables, payables, allTime, uninvoiced] = await Promise.all([
+    const [trips, collected, receivables, payables, allTime, uninvoiced, otherInvoiced] = await Promise.all([
       this.trips.reportRows(user, window),
       this.receivables.collectedBetween(user, window.from, window.to),
       this.receivables.stats(user, {}),
       this.operatorPayments.stats(user, {}),
       this.trips.reportCount(user),
       this.receivables.uninvoiced(user),
+      this.receivables.otherInvoiced(user, window),
     ]);
     const tally = tallyTrips(trips.map((trip) => trip.figures));
 
@@ -79,6 +80,7 @@ export class ReportsService {
       ...money(tally),
       /** FET charged on those same trips. */
       fetCharged: tally.fet,
+      otherInvoiced,
       /** Null with nothing to divide — never a zero average. */
       averageRevenue: tally.pricedCount ? Math.round((tally.revenue / tally.pricedCount) * 100) / 100 : null,
       averageProfit: tally.profitTripCount
@@ -143,6 +145,7 @@ export class ReportsService {
   async export(user: AuthenticatedUser, query: ReportExportInput) {
     const window = query.from && query.to ? windowFromDays(query.from, query.to) : null;
     const trips = await this.trips.reportRows(user, window);
+    const otherInvoiced = await this.receivables.otherInvoiced(user, window);
     if (query.format === 'PDF') {
       const span = query.from && query.to ? `${isoDay(query.from)}-to-${isoDay(query.to)}` : 'all';
       const tally = tallyTrips(trips.map((t) => t.figures));
@@ -167,6 +170,7 @@ export class ReportsService {
             marginPercentage: trip.figures?.marginPercentage ?? null,
           })),
           totals: {
+            otherInvoiced,
             tripCount: tally.tripCount,
             revenue: tally.revenue,
             fet: fetTotal,
@@ -182,7 +186,9 @@ export class ReportsService {
         filename: `${companySlug(branding.companyName)}-operations-${span}.pdf`,
       };
     }
-    const body = await toFile(query.format, OPERATION_COLUMNS, trips, 'Operations');
+    const columns: Column<ReportTrip | null>[] = [...OPERATION_COLUMNS.map((col) => ({ ...col, value: (row: ReportTrip | null) => row ? col.value(row) : col.header === 'Trip' ? 'Other invoiced (no trip)' : null })),
+      { header: 'Other invoiced (no trip)', value: (row) => row === null ? otherInvoiced : null, numberFormat: MONEY_FORMAT }];
+    const body = await toFile(query.format, columns, [...trips, null], 'Operations');
     const span = query.from && query.to ? `${isoDay(query.from)}-to-${isoDay(query.to)}` : 'all';
     return {
       body,

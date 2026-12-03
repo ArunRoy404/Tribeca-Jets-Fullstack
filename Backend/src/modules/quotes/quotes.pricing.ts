@@ -1,5 +1,5 @@
 import type { Prisma } from '../../generated/prisma/client.js';
-import { toCents } from '../../common/money/cents.js';
+import { toCents, fromCents, rateCents } from '../../common/money/cents.js';
 
 /**
  * One extra on an offer, as stored in `Quote.lineItems`.
@@ -22,6 +22,11 @@ export type PricingInputs = {
 };
 
 export type PricedQuote = {
+  taxableBase: number;
+  creditApplied: number;
+  amountDue: number;
+  creditBeforeFet: number;
+  creditAfterFet: number;
   basePrice: number;
   fetRate: number;
   fetAmount: number;
@@ -80,18 +85,21 @@ export function readLineItems(raw: unknown): QuoteLineItem[] {
  * the extras too would overstate the tax on every quote with catering on it,
  * and the client pays that difference.
  */
-export function priceQuote(row: PricingInputs): PricedQuote {
+export type TripCredits = { beforeFet: number; afterFet: number }; // integer cents
+export function priceQuote(row: PricingInputs, credits: TripCredits = { beforeFet: 0, afterFet: 0 }): PricedQuote {
   const basePrice = Number(row.basePrice);
   const fetRate = Number(row.fetRate);
   const operatorCost = toNumber(row.operatorCost);
   const lineItems = readLineItems(row.lineItems);
 
-  const fetAmount = row.fetEnabled ? cents(basePrice * fetRate) : 0;
-  const extrasTotal = cents(
-    lineItems.reduce((sum, item) => sum + (item.amount ?? 0), 0),
-  );
-  const totalPrice = cents(basePrice + fetAmount + extrasTotal);
-  const charterRevenue = cents(basePrice + extrasTotal);
+  const taxable = toCents(basePrice) - credits.beforeFet;
+  const fetAmount = row.fetEnabled ? fromCents(rateCents(taxable, row.fetRate)) : 0;
+  const extrasTotal = fromCents(lineItems.reduce((sum, item) => sum + toCents(item.amount), 0));
+  const totalPrice = fromCents(toCents(basePrice) + toCents(fetAmount) + toCents(extrasTotal));
+  const charterRevenue = fromCents(toCents(basePrice) + toCents(extrasTotal));
+  // Credit is money already paid to Tribeca, not a discount. Profit stays unchanged
+  // (Ari Q3; assumption pending Anthony's confirmation).
+  const creditApplied = fromCents(credits.beforeFet + credits.afterFet);
 
   /**
    * Null, not zero, when the operator's price is not in yet. A margin of "we
@@ -99,7 +107,7 @@ export function priceQuote(row: PricingInputs): PricedQuote {
    * would quote against.
    */
   const grossProfit =
-    operatorCost === null ? null : cents(charterRevenue - operatorCost);
+    operatorCost === null ? null : fromCents(toCents(charterRevenue) - toCents(operatorCost));
 
   const marginPercentage =
     grossProfit === null || charterRevenue === 0
@@ -107,6 +115,11 @@ export function priceQuote(row: PricingInputs): PricedQuote {
       : Math.round((grossProfit / charterRevenue) * 1000) / 10;
 
   return {
+    taxableBase: fromCents(taxable),
+    creditApplied,
+    amountDue: fromCents(toCents(totalPrice) - credits.beforeFet - credits.afterFet),
+    creditBeforeFet: fromCents(credits.beforeFet),
+    creditAfterFet: fromCents(credits.afterFet),
     basePrice,
     fetRate,
     fetAmount,

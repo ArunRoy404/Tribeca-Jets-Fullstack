@@ -145,3 +145,19 @@ describe('suggestBasePrice', () => {
     expect(priced.totalPrice).toBe(80356.25);
   });
 });
+
+describe('B11 applied credit pricing (inputs in cents)', () => {
+  const charter = { ...base, basePrice: 20000, operatorCost: 16000 };
+  it("pins Ari's 20,000 less 5,000 example without reducing profit", () => {
+    expect(priceQuote(charter, { beforeFet: 500000, afterFet: 0 })).toMatchObject({ taxableBase: 15000, fetAmount: 1125, totalPrice: 21125, creditApplied: 5000, amountDue: 16125, grossProfit: 4000 });
+  });
+  it('after-FET credit leaves the tax unchanged', () => {
+    expect(priceQuote(charter, { beforeFet: 0, afterFet: 500000 })).toMatchObject({ taxableBase: 20000, fetAmount: 1500, amountDue: 16500 });
+  });
+  it.each([charter, { ...charter, fetEnabled: false }, { ...charter, lineItems: [{ label: 'Catering', amount: 250.25 }] }])('zero credit preserves all existing figures', (row) => {
+    expect(priceQuote(row, { beforeFet: 0, afterFet: 0 })).toEqual(priceQuote(row));
+  });
+  it('rounds half cents up after subtracting credit', () => {
+    expect(priceQuote({ ...charter, basePrice: 1.41 }, { beforeFet: 1, afterFet: 0 })).toMatchObject({ taxableBase: 1.4, fetAmount: 0.11, amountDue: 1.51 });
+  });
+});

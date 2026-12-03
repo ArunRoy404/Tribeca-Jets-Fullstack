@@ -1,4 +1,4 @@
-import { fromCents, toCents } from '../../common/money/cents.js';
+import { fromCents, toCents, rateCents } from '../../common/money/cents.js';
 import {
   paidCents,
   paymentProblem as settlementProblem,
@@ -185,7 +185,7 @@ export interface TripPayment {
  * cancelled invoices are not billing, so a trip with only those is
  * NOT_INVOICED rather than "Due".
  */
-export function tripPayment(invoices: InvoiceInputs[], today: Date = todayUtc()): TripPayment {
+export function tripPayment(invoices: InvoiceInputs[], today: Date = todayUtc(), amountDue?: number | null): TripPayment {
   const summary = summarise(
     invoices
       .filter((invoice) => invoice.status === InvoiceStatus.SENT)
@@ -193,10 +193,11 @@ export function tripPayment(invoices: InvoiceInputs[], today: Date = todayUtc())
     today,
   );
   return {
-    state: summary.state === 'NONE' ? TripPaymentState.NOT_INVOICED : summary.state,
+    state: summary.state === 'NONE' ? TripPaymentState.NOT_INVOICED :
+      summary.state === 'PAID' && amountDue != null && toCents(summary.paid) < toCents(amountDue) ? TripPaymentState.PARTIALLY_PAID : summary.state,
     invoiced: summary.total,
     paid: summary.paid,
-    balance: summary.balance,
+    balance: amountDue == null ? summary.balance : fromCents(Math.max(0, toCents(amountDue) - toCents(summary.paid))),
     invoiceCount: summary.count,
   };
 }
@@ -223,4 +224,11 @@ export function collectedTally(
     if (tax > 0 && charge + tax > 0) fet += Math.round((paid * tax) / (charge + tax));
   }
   return { cash: fromCents(cash), fet: fromCents(fet), paymentCount: payments.length };
+}
+
+/** B11 §1: stored invoice tax is the billed document snapshot. Every amount/tick
+ * change keeps it in step here, using the invoice's copied rate, never today's. */
+export function standaloneTax(amount: Money, fetRate: Money | null) {
+  const copiedRate = fetRate === null ? null : Number(Number(fetRate).toFixed(4));
+  return { fetRate: copiedRate, fetAmount: copiedRate === null ? 0 : fromCents(rateCents(toCents(amount), copiedRate)) };
 }

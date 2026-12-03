@@ -30,7 +30,7 @@ export class TripOpenItemsController {
     const [operator, invoiced] = await Promise.all([
       this.payables.positionOnTrip(id), this.receivables.invoicedCentsByTrip([id]),
     ]);
-    const unbilled = trip.totalPrice === null ? null : uninvoicedCents([{ id, totalPrice: trip.totalPrice }], invoiced);
+    const unbilled = trip.totalPrice === null ? null : uninvoicedCents([{ id, totalPrice: trip.totalPrice, amountDue: trip.amountDue }], invoiced);
     return {
       operatorUnpaid: operator.balance > 0 || (Boolean(trip.operatorId) && operator.payableCount === 0),
       operatorBalance: canDo(user.access, Module.OPERATOR_PAYMENTS, Action.VIEW) && operator.payableCount > 0 ? operator.balance : null,

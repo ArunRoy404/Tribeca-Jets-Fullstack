@@ -97,6 +97,7 @@ export const createClientCreditSchema = z.object({
    * trips; both checked in the service.
    */
   appliedToTripId: z.uuid().optional(),
+  beforeFet: z.boolean().optional(),
 });
 
 export type CreateClientCreditInput = z.infer<typeof createClientCreditSchema>;
@@ -122,6 +123,7 @@ export const updateClientCreditSchema = z
     reference: z.string().trim().min(1).max(100).nullable().optional(),
     /** `null` unlinks the trip; absent leaves it alone. */
     appliedToTripId: z.uuid().nullable().optional(),
+    beforeFet: z.boolean().optional(),
   })
   .refine((value) => Object.keys(value).length > 0, {
     message: 'Provide at least one field to update',

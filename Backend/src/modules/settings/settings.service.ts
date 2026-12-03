@@ -1,3 +1,5 @@
+import { ModuleRef } from '@nestjs/core';
+import { Optional } from '@nestjs/common';
 import { companySlug } from '../../common/files/filename.js';
 import { Readable } from 'node:stream';
 import { readImageSize, readRasterStream } from '../../common/files/raster.js';
@@ -72,6 +74,7 @@ export class SettingsService implements OnModuleInit {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly uploads: UploadsService,
+    @Optional() private readonly moduleRef?: ModuleRef,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -334,7 +337,8 @@ export class SettingsService implements OnModuleInit {
         },
       });
 
-    const fetchTrips = () =>
+    const fetchTrips = async () => {
+      const rows = await
       this.prisma.trip.findMany({
         where: {
           ...archiveWhere,
@@ -344,6 +348,7 @@ export class SettingsService implements OnModuleInit {
         },
         orderBy: { createdAt: 'desc' },
         select: {
+          id: true,
           reference: true,
           status: true,
           type: true,
@@ -371,6 +376,9 @@ export class SettingsService implements OnModuleInit {
           deletedAt: true,
         },
       });
+
+      return this.moduleRef!.get((await import('../trips/trips.service.js')).TripsService, { strict: false }).pricedRows(rows);
+    };
 
     const fetchQuotes = () =>
       this.prisma.quote.findMany({
@@ -407,6 +415,7 @@ export class SettingsService implements OnModuleInit {
         orderBy: { createdAt: 'desc' },
         select: {
           reference: true,
+          description: true,
           amount: true,
           fetAmount: true,
           status: true,

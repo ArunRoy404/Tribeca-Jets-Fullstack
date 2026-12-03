@@ -839,9 +839,18 @@ describe('WhatsappTools dispatcher', () => {
       ...newestListQuery, state: undefined, open: true, search: undefined,
     });
     expect(result).toStrictEqual({ total: 14, invoices: [{
-      number: invoice.number, client: 'Alex Vance', tripReference: 'TJ-1048', state: InvoiceState.OVERDUE,
+      number: invoice.number, client: 'Alex Vance', tripReference: 'TJ-1048', description: null, state: InvoiceState.OVERDUE,
       total: '$35,935.10', paid: '$1,000.00', balance: '$34,935.10', dueDate: '2026-11-27',
     }] });
+    expect(JSON.stringify(result)).not.toContain(secretMarker);
+  });
+
+  it('lists a tripless invoice with its description and keeps private fields out', async () => {
+    receivables.findAll.mockResolvedValueOnce(paginate([{
+      ...invoice, trip: null, description: 'Ground transport, Miami', state: InvoiceState.DUE, dueDate: null, secretMarker,
+    }], 1, 1, 10));
+    const result = await dispatch(user, 'list_invoices', '{}');
+    expect(result).toMatchObject({ invoices: [{ tripReference: null, description: 'Ground transport, Miami', total: '$13,000.00' }] });
     expect(JSON.stringify(result)).not.toContain(secretMarker);
   });
 

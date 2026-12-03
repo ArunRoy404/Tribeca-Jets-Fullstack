@@ -58,6 +58,7 @@ model ClientCredit {
   /// than stubbed as a string; `reason` carried it until then. Only an
   /// APPLICATION may carry one, and only a trip of the same client — both
   /// checked in the service. SetNull: archiving a trip never erases money.
+  beforeFet Boolean @default(true)
   appliedToTripId String? @db.Uuid
   appliedToTrip   Trip?   @relation("ClientCreditAppliedToTrip", fields: [appliedToTripId], references: [id], onDelete: SetNull)
 

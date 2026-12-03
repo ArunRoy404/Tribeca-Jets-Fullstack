@@ -65,7 +65,9 @@ import {
 import type { Prisma } from '../../generated/prisma/client.js';
 import { priceQuote } from '../quotes/quotes.pricing.js';
 import { earnOnTripCompletion } from '../commissions/commissions.completion.js';
-import { tallyTrips, tripFigures } from './trips.figures.js';
+import { ClientCreditsService } from '../client-credits/client-credits.service.js';
+import type { TripCredits } from '../quotes/quotes.pricing.js';
+import { tallyTrips, tripFigures, type TripPricingRow } from './trips.figures.js';
 import {
   approveBlockedBy,
   confirmBlockedBy,
@@ -352,7 +354,7 @@ const LEG_VIEW_SELECT = {
 
 export type LegViewRow = Prisma.TripLegGetPayload<{
   select: typeof LEG_VIEW_SELECT;
-}>;
+}> & { amountDue?: number | null };
 
 /**
  * What narrows the calendar. Days are inclusive calendar days, compared
@@ -449,7 +451,29 @@ export class TripsService {
     _mail: MailService,
     // Optional only so unit specs that build the service by hand still compile.
     @Optional() private readonly notifications?: NotificationsService,
+    @Optional() @Inject(forwardRef(() => ClientCreditsService)) private readonly credits?: ClientCreditsService,
   ) {}
+
+  /** Every trip price read goes through this batched owner lookup. */
+  async pricedRows<T extends TripPricingRow & { id: string }>(rows: T[]) {
+    const credits = await this.credits?.appliedToTrips(rows.map((row) => row.id)) ?? new Map<string, TripCredits>();
+    return rows.map((row) => ({ ...row, figures: tripFigures(row, credits.get(row.id)) }));
+  }
+
+  private async withLegAmounts(rows: LegViewRow[]): Promise<LegViewRow[]> {
+    const credits = await this.credits?.appliedToTrips(rows.map((row) => row.trip.id));
+    if (!credits?.size) return rows;
+    const trips = await this.prisma.trip.findMany({ where: { id: { in: [...credits.keys()] } }, select: { id: true, ...PRICING_SELECT } });
+    const due = new Map(trips.map((trip) => [trip.id, tripFigures(trip, credits.get(trip.id))?.amountDue ?? null]));
+    return rows.map((row) => ({ ...row, amountDue: due.get(row.trip.id) }));
+  }
+
+  async creditPricingTarget(user: AuthenticatedUser, id: string) {
+    const row = await this.prisma.trip.findFirst({ where: { id, ...this.visibilityScope(user) },
+      select: { id: true, reference: true, deletedAt: true, ...PRICING_SELECT } });
+    if (!row || row.deletedAt) throw new BadRequestException('That trip does not exist or has been archived');
+    return row;
+  }
 
   // ---- Scope ------------------------------------------------------------
 
@@ -557,6 +581,7 @@ export class TripsService {
   private serialise<T extends ListRow>(
     { invoices, operatorPayables, ...row }: T,
     user: AuthenticatedUser,
+    credits?: TripCredits,
   ) {
     const financials = this.seesFinancials(user);
     const priced =
@@ -568,7 +593,7 @@ export class TripsService {
             fetRate: row.fetRate,
             operatorCost: row.operatorCost,
             lineItems: row.lineItems,
-          });
+          }, credits);
 
     return {
       ...row,
@@ -577,6 +602,11 @@ export class TripsService {
       fetAmount: priced?.fetAmount ?? null,
       extrasTotal: priced?.extrasTotal ?? null,
       totalPrice: priced?.totalPrice ?? null,
+      amountDue: priced?.amountDue ?? null,
+      taxableBase: priced?.taxableBase ?? null,
+      creditApplied: priced?.creditApplied ?? null,
+      creditBeforeFet: priced?.creditBeforeFet ?? null,
+      creditAfterFet: priced?.creditAfterFet ?? null,
       lineItems: priced?.lineItems ?? [],
       ...(financials
         ? {
@@ -595,7 +625,7 @@ export class TripsService {
        */
       clientPayment: this.seesReceivables(user)
         ? {
-            ...tripPayment(invoices),
+            ...tripPayment(invoices, todayUtc(), priced?.amountDue),
             /**
              * What billing the whole trip would charge — the price and extras,
              * and the FET — so the invoice form's "bill the full trip" copies
@@ -615,25 +645,10 @@ export class TripsService {
                 (sum, inv) => sum + toCents(inv.fetAmount),
                 0,
               );
-              const tripBaseCents =
-                toCents(priced.basePrice) + toCents(priced.extrasTotal);
-              const tripFetCents = priced.fetAmount
-                ? toCents(priced.fetAmount)
-                : 0;
-              const remainingBaseCents = Math.max(
-                0,
-                tripBaseCents - invoicedBaseCents,
-              );
-              const remainingFetCents = Math.max(
-                0,
-                tripFetCents - invoicedFetCents,
-              );
-              if (remainingBaseCents === 0 && remainingFetCents === 0)
-                return null;
-              return {
-                amount: fromCents(remainingBaseCents),
-                fetAmount: fromCents(remainingFetCents),
-              };
+              const remaining = Math.max(0, toCents(priced.amountDue) - invoicedBaseCents - invoicedFetCents);
+              if (remaining === 0) return null;
+              const tax = Math.min(remaining, Math.max(0, toCents(priced.fetAmount) - invoicedFetCents));
+              return { amount: fromCents(remaining - tax), fetAmount: fromCents(tax) };
             })(),
           }
         : undefined,
@@ -1009,8 +1024,9 @@ export class TripsService {
       this.prisma.trip.count({ where }),
     ]);
 
+    const credits = await this.credits?.appliedToTrips(rows.map((row) => row.id));
     return paginate(
-      rows.map((row) => this.serialise(row, user)),
+      rows.map((row) => this.serialise(row, user, credits?.get(row.id))),
       total,
       query.page,
       query.limit,
@@ -1047,7 +1063,7 @@ export class TripsService {
     });
     if (!row) throw new NotFoundException('Trip not found');
     return {
-      ...this.serialise(row, user),
+      ...this.serialise(row, user, (await this.credits?.appliedToTrips([row.id]))?.get(row.id)),
       // Passport numbers ride along only with the trip itself — whoever may
       // read the trip may read its manifest, and nobody else ever sees it.
     };
@@ -1074,6 +1090,7 @@ export class TripsService {
           basePrice: { not: null },
         },
         select: {
+          id: true,
           basePrice: true,
           fetEnabled: true,
           fetRate: true,
@@ -1106,8 +1123,8 @@ export class TripsService {
     let revenue = 0;
     let profit = 0;
     let profitKnown = 0;
-    for (const row of revenueRows) {
-      const priced = priceQuote({ ...row, basePrice: row.basePrice! });
+    for (const row of await this.pricedRows(revenueRows)) {
+      const priced = row.figures!;
       revenue += priced.totalPrice;
       if (priced.grossProfit !== null) {
         profit += priced.grossProfit;
@@ -1160,10 +1177,10 @@ export class TripsService {
         status: { in: [...REVENUE_STATUSES] },
         departureDate: { gte: from, lt: to },
       },
-      select: PRICING_SELECT,
+      select: { id: true, ...PRICING_SELECT },
     });
 
-    const tally = tallyTrips(rows.map(tripFigures));
+    const tally = tallyTrips((await this.pricedRows(rows)).map((row) => row.figures));
     const financials = this.seesFinancials(user);
     return {
       tripCount: tally.tripCount,
@@ -1189,9 +1206,10 @@ export class TripsService {
       },
       select: { id: true, ...PRICING_SELECT },
     });
-    return rows.map((row) => ({
+    return (await this.pricedRows(rows)).map((row) => ({
       id: row.id,
-      totalPrice: tripFigures(row)?.totalPrice ?? null,
+      amountDue: row.figures?.amountDue ?? null,
+      totalPrice: row.figures?.totalPrice ?? null,
     }));
   }
   //
@@ -1266,6 +1284,7 @@ export class TripsService {
       },
     });
 
+    const credits = await this.credits?.appliedToTrips(rows.map((row) => row.id));
     return rows.map(
       ({
         basePrice,
@@ -1290,7 +1309,7 @@ export class TripsService {
           fetRate,
           operatorCost,
           lineItems,
-        }),
+        }, credits?.get(trip.id)),
       }),
     );
   }
@@ -2647,7 +2666,7 @@ export class TripsService {
       }),
       this.prisma.tripLeg.count({ where }),
     ]);
-    return { rows, total };
+    return { rows: await this.withLegAmounts(rows), total };
   }
 
   /** Legs counted per departure day in the window — one grouped query. */
@@ -2779,7 +2798,7 @@ export class TripsService {
       }),
       this.prisma.tripLeg.count({ where }),
     ]);
-    return { rows, total };
+    return { rows: await this.withLegAmounts(rows), total };
   }
 
   /**
@@ -2820,7 +2839,7 @@ export class TripsService {
       select: LEG_VIEW_SELECT,
     });
     if (!row) throw new NotFoundException('Flight not found');
-    return row;
+    return (await this.withLegAmounts([row]))[0];
   }
 
   /**
@@ -3050,11 +3069,17 @@ export class TripsService {
             fetRate: trip.fetRate,
             operatorCost: null,
             lineItems: trip.lineItems,
-          });
+          }, (await this.credits?.appliedToTrips([trip.id]))?.get(trip.id));
 
     return {
       ...trip,
+      ...priced,
       totalPrice: priced?.totalPrice ?? null,
+      amountDue: priced?.amountDue ?? null,
+      taxableBase: priced?.taxableBase ?? null,
+      creditApplied: priced?.creditApplied ?? null,
+      creditBeforeFet: priced?.creditBeforeFet ?? null,
+      creditAfterFet: priced?.creditAfterFet ?? null,
       basePrice: priced?.basePrice ?? null,
       fetAmount: priced?.fetAmount ?? null,
       extrasTotal: priced?.extrasTotal ?? null,

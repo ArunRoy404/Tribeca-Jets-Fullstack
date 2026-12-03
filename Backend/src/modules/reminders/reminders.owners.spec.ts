@@ -63,7 +63,7 @@ describe('owning services provide system reminder facts', () => {
     expect(rows[0].state).toBe('DUE');
     expect(rows[0]).not.toHaveProperty('amount');
     expect(findMany.mock.calls[0][0]).toMatchObject({
-      where: { deletedAt: null, status: 'SENT', trip: { deletedAt: null } },
+      where: { deletedAt: null, status: 'SENT', OR: [{ trip: { deletedAt: null } }, { tripId: null }] },
       select: { payments: { where: { deletedAt: null } } },
     });
   });

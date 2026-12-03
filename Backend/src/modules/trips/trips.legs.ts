@@ -1,4 +1,4 @@
-import { tripPayment } from '../receivables/receivables.amounts.js';
+import { todayUtc, tripPayment } from '../receivables/receivables.amounts.js';
 import type { LegViewRow } from './trips.service.js';
 
 /**
@@ -22,7 +22,7 @@ export function itineraryTimes(
  * role that may read receivables — absent otherwise, never a guess.
  */
 export function serialiseLeg(row: LegViewRow, receivables: boolean) {
-  const { trip, ...leg } = row;
+  const { trip, amountDue, ...leg } = row;
   const { invoices, _count, itinerary, fetRate, ...facts } = trip;
   return {
     ...leg,
@@ -33,7 +33,7 @@ export function serialiseLeg(row: LegViewRow, receivables: boolean) {
       fetRate: Number(fetRate),
       operatorConfirmed: facts.operatorConfirmedAt !== null,
       itinerary: itinerary && !itinerary.deletedAt ? { id: itinerary.id, status: itinerary.status } : null,
-      clientPayment: receivables ? tripPayment(invoices) : undefined,
+      clientPayment: receivables ? tripPayment(invoices, todayUtc(), amountDue) : undefined,
     },
   };
 }
