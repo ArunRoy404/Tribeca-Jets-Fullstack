@@ -171,8 +171,8 @@ export function tripExportColumns(includeArchived: boolean): Column<ExportTripRo
         numberFormat: MONEY_FORMAT,
       },
       {
-        header: 'Gross Profit',
-        value: (row) => (row.figures?.grossProfit ?? null),
+        header: 'Profit (after expenses)',
+        value: (row) => (row.figures?.profit ?? null),
         numberFormat: MONEY_FORMAT,
       },
       {
@@ -342,6 +342,7 @@ export function operatorPaymentExportColumns(includeArchived: boolean): Column<E
 }
 
 export interface ExportCommissionRow {
+  tripProfit?: number | null;
   reference: number;
   recipientType: CommissionRecipientType;
   recipientName: string | null;
@@ -405,10 +406,7 @@ export function commissionExportColumns(includeArchived: boolean): Column<Export
       {
         header: 'Effective Value',
         value: (row) => {
-          const tripProfit =
-            row.trip.basePrice === null
-              ? null
-              : priceQuote({ ...row.trip, basePrice: row.trip.basePrice }).grossProfit;
+          const tripProfit = row.tripProfit ?? null;
           return commissionValue(row, tripProfit);
         },
         numberFormat: MONEY_FORMAT,

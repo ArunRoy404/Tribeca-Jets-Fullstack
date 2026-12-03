@@ -26,7 +26,7 @@ import { Action, Module, canDo } from '../../common/authorization/access.js';
 import { CreditEntryType } from '../../generated/prisma/enums.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { ClientsService } from '../clients/clients.service.js';
-import { priceQuote, type TripCredits } from '../quotes/quotes.pricing.js';
+import { type TripCredits } from '../quotes/quotes.pricing.js';
 import { TripsService } from '../trips/trips.service.js';
 import {
   fromCents,
@@ -81,7 +81,7 @@ export class ClientCreditsService {
     // Trips (#11)'s second pass: the trip a credit was used towards is a real
     // link now, checked by the module that owns trips.
     @Inject(forwardRef(() => TripsService))
-    private readonly trips: Pick<TripsService, 'assertCreditTarget' | 'creditPricingTarget'>,
+    private readonly trips: Pick<TripsService, 'assertCreditTarget' | 'creditPricingTarget' | 'pricedRows'>,
   ) {}
 
   /** Owner read for already scoped trip ids. Totals are cents; no cash payment is created. */
@@ -111,7 +111,7 @@ export class ClientCreditsService {
     const credits = (await this.appliedToTrips([trip.id], excludeId)).get(trip.id) ?? { beforeFet: 0, afterFet: 0 };
     credits[entry.beforeFet === false ? 'afterFet' : 'beforeFet'] += toCents(entry.amount);
     if (credits.beforeFet > toCents(trip.basePrice)) throw new BadRequestException(`Credit before FET can't exceed the charter price of TJ-${trip.reference}`);
-    const figures = priceQuote({ ...trip, basePrice: trip.basePrice }, credits);
+    const figures = (await this.trips.pricedRows([trip],undefined,new Map([[trip.id,credits]])))[0].figures!;
     if (figures.amountDue < 0) throw new BadRequestException(`Credit applied can't exceed the total price of TJ-${trip.reference}`);
   }
 

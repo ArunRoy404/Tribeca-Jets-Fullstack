@@ -257,6 +257,7 @@ const tripDetailRow = tripRow.pick({ reference: true, client: true, assignedBrok
   legs: z.array(legRouteRow.extend({ sequence: z.number() })),
   passengerCount: z.number().nullable(), passengers: z.array(z.object({ fullName: z.string() })),
   totalPrice: z.number().nullable(), operatorCost: z.number().nullable().optional(),
+  profit: z.number().nullable().optional(), expensesIncluded: z.number().nullable().optional(), expensesExcluded: z.number().nullable().optional(),
   grossProfit: z.number().nullable().optional(), marginPercentage: z.number().nullable().optional(),
   clientPayment: z.object({
     state: z.enum(TripPaymentState), invoiced: z.number(), paid: z.number(), balance: z.number(), invoiceCount: z.number(),
@@ -834,7 +835,7 @@ export class WhatsappTools {
         async run(user, { trip: reference }) {
           const trip = await resolveTrip(user, reference);
           const row = tripDetailRow.parse(await trips.findOne(user, trip.id));
-          const { operatorCost, grossProfit, marginPercentage, clientPayment } = row;
+          const { operatorCost, grossProfit, profit, expensesIncluded, expensesExcluded, marginPercentage, clientPayment } = row;
           return {
             reference: tripLabel(row.reference), status: row.status, approvalStatus: row.approvalStatus, type: row.type,
             client: displayName(row.client), assignedBroker: row.assignedBroker && nameOf(row.assignedBroker),
@@ -848,6 +849,8 @@ export class WhatsappTools {
             totalPrice: formatPrice(row.totalPrice),
             ...(operatorCost === undefined ? {} : { operatorCost: formatPrice(operatorCost) }),
             ...(grossProfit === undefined ? {} : { grossProfit: formatPrice(grossProfit) }),
+            ...(profit === undefined ? {} : { profit: formatPrice(profit) }),
+            ...(canDo(user.access,Module.EXPENSES,Action.VIEW) ? {expensesIncluded:formatPrice(expensesIncluded ?? null),expensesExcluded:formatPrice(expensesExcluded ?? null)} : {}),
             ...(marginPercentage === undefined ? {} : { marginPercentage: marginPercentage === null ? null : `${marginPercentage}%` }),
             ...(clientPayment === undefined ? {} : { clientPayment: {
               state: clientPayment.state, invoiced: formatDollars(toCents(clientPayment.invoiced)),

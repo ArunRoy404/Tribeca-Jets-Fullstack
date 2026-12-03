@@ -45,6 +45,7 @@ ADMIN_GRANTS[Module.USERS] = grant(ALL,
   [VIEW, CREATE, EDIT, Action.MANAGE_ACCESS], [Action.RESET_PASSWORD]);
 
 const BROKER_GRANTS: RoleGrants = {
+  [Module.EXPENSES]: grant(OWN, [VIEW, CREATE, EDIT], [ARCHIVE, EXPORT]),
   [Module.DASHBOARD]: grant(OWN, [VIEW, VIEW_MONEY]),
   // APPROVE is locked: a broker's trip is what waits for approval (client
   // feedback 2.1), so a broker never signs off their own. ASSIGN is locked
@@ -82,6 +83,7 @@ const BROKER_GRANTS: RoleGrants = {
 
 /** A working draft — the scope leaves the assistant's matrix open (§17). */
 const ASSISTANT_GRANTS: RoleGrants = {
+  [Module.EXPENSES]: grant(ASSIGNED, [VIEW, CREATE], [EDIT]),
   [Module.DASHBOARD]: grant(ASSIGNED, [VIEW]),
   [Module.TRIPS]: grant(ASSIGNED, [VIEW], [CREATE, EDIT]),
   [Module.SCHEDULE]: grant(ASSIGNED, [VIEW]),

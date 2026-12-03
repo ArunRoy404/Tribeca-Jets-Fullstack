@@ -1,3 +1,4 @@
+import { TripExpensesModule } from './modules/trip-expenses/trip-expenses.module.js';
 import { FetModule } from './modules/fet/fet.module.js';
 import { RemindersModule } from './modules/reminders/reminders.module.js';
 import { DiscoveryModule } from '@nestjs/core';
@@ -58,7 +59,7 @@ import { TransformInterceptor } from './common/interceptors/transform.intercepto
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 
 @Module({
-  imports: [FetModule,
+  imports: [TripExpensesModule, FetModule,
     // Lets the OpenAPI document read the same @Public/@RequireAccess
     // metadata the guards read, so the documented 401s and 403s cannot drift
     // from what is actually enforced. See common/openapi/describe-responses.ts.

@@ -36,6 +36,9 @@ export type PricedQuote = {
   totalPrice: number;
   operatorCost: number | null;
   grossProfit: number | null;
+  expensesIncluded: number;
+  expensesExcluded: number;
+  profit: number | null;
   marginPercentage: number | null;
   lineItems: QuoteLineItem[];
 };
@@ -88,7 +91,8 @@ export function readLineItems(raw: unknown): QuoteLineItem[] {
  * and the client pays that difference.
  */
 export type TripCredits = { beforeFet: number; afterFet: number }; // integer cents
-export function priceQuote(row: PricingInputs, credits: TripCredits = { beforeFet: 0, afterFet: 0 }): PricedQuote {
+export type TripExpenses = { includedCents: number; excludedCents?: number };
+export function priceQuote(row: PricingInputs, credits: TripCredits = { beforeFet: 0, afterFet: 0 }, expenses: TripExpenses = { includedCents: 0 }): PricedQuote {
   const basePrice = Number(row.basePrice);
   const fetRate = Number(row.fetRate);
   const operatorCost = toNumber(row.operatorCost);
@@ -113,10 +117,13 @@ export function priceQuote(row: PricingInputs, credits: TripCredits = { beforeFe
   const grossProfit =
     operatorCost === null ? null : fromCents(toCents(charterRevenue) - toCents(operatorCost));
 
+  const expensesIncluded = fromCents(expenses.includedCents);
+  const expensesExcluded = fromCents(expenses.excludedCents ?? 0);
+  const profit = grossProfit === null ? null : fromCents(toCents(grossProfit) - expenses.includedCents);
   const marginPercentage =
-    grossProfit === null || charterRevenue === 0
+    profit === null || charterRevenue === 0
       ? null
-      : Math.round((grossProfit / charterRevenue) * 1000) / 10;
+      : Math.round((profit / charterRevenue) * 1000) / 10;
 
   return {
     charterRevenue,
@@ -132,6 +139,9 @@ export function priceQuote(row: PricingInputs, credits: TripCredits = { beforeFe
     totalPrice,
     operatorCost,
     grossProfit,
+    expensesIncluded,
+    expensesExcluded,
+    profit,
     marginPercentage,
     lineItems,
   };

@@ -1,6 +1,11 @@
 /// Staff accounts. Clients authenticate through the separate client portal and
 /// are NOT users — see client.prisma.
 model User {
+  tripExpensesCreated TripExpense[] @relation("TripExpenseCreatedBy")
+  tripExpensesUpdated TripExpense[] @relation("TripExpenseUpdatedBy")
+  tripExpensesDeleted TripExpense[] @relation("TripExpenseDeletedBy")
+  tripExpensesRestored TripExpense[] @relation("TripExpenseRestoredBy")
+
   fetReportsCreated FetReport[] @relation("FetReportCreatedBy")
   fetReportsUpdated FetReport[] @relation("FetReportUpdatedBy")
   fetReportsDeleted FetReport[] @relation("FetReportDeletedBy")

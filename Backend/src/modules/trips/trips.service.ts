@@ -64,8 +64,8 @@ import {
   NotificationKind,
 } from '../../generated/prisma/enums.js';
 import type { Prisma } from '../../generated/prisma/client.js';
-import { priceQuote } from '../quotes/quotes.pricing.js';
 import { earnOnTripCompletion } from '../commissions/commissions.completion.js';
+import { TripExpensesService } from '../trip-expenses/trip-expenses.service.js';
 import { ClientCreditsService } from '../client-credits/client-credits.service.js';
 import type { TripCredits } from '../quotes/quotes.pricing.js';
 import { tallyTrips, tripFigures, type TripPricingRow } from './trips.figures.js';
@@ -458,19 +458,38 @@ export class TripsService {
     // Typed as a Pick: Trips and Client Credits import each other, and a class
     // type here is evaluated at load time, before the other file exists (ESM).
     @Optional() @Inject(forwardRef(() => ClientCreditsService)) private readonly credits?: Pick<ClientCreditsService, 'appliedToTrips'>,
+    @Optional() @Inject(forwardRef(() => TripExpensesService)) private readonly expenses?: Pick<TripExpensesService, 'includedByTrip' | 'excludedByTrip'>,
   ) {}
 
   /** Every trip price read goes through this batched owner lookup. */
-  async pricedRows<T extends TripPricingRow & { id: string }>(rows: T[]) {
-    const credits = await this.credits?.appliedToTrips(rows.map((row) => row.id)) ?? new Map<string, TripCredits>();
-    return rows.map((row) => ({ ...row, figures: tripFigures(row, credits.get(row.id)) }));
+  async pricedRows<T extends TripPricingRow & { id: string }>(rows: T[], tx?: Prisma.TransactionClient, creditOverride?: ReadonlyMap<string,TripCredits>) {
+    const ids = rows.map(row => row.id);
+    const [credits, included, excluded] = await Promise.all([
+      creditOverride ?? this.credits?.appliedToTrips(ids), this.expenses?.includedByTrip(ids,tx), this.expenses?.excludedByTrip(ids,tx),
+    ]);
+    return rows.map(row => ({ ...row, figures: tripFigures(row,credits?.get(row.id),{includedCents:included?.get(row.id) ?? 0,excludedCents:excluded?.get(row.id) ?? 0}) }));
+  }
+
+  /** Trusted internal reader; callers have already scoped their commission/trip rows. */
+  async profitByTrip(ids: string[], tx: Prisma.TransactionClient = this.prisma) {
+    const rows = ids.length ? await tx.trip.findMany({ where:{id:{in:[...new Set(ids)]}},select:{id:true,...PRICING_SELECT} }) : [];
+    return new Map((await this.pricedRows(rows,tx)).map(row => [row.id,row.figures?.profit ?? null]));
+  }
+
+  /** Scope and lock picked trips before a financial write; completion uses this same trip lock. */
+  async expenseTarget(user: AuthenticatedUser,id: string,tx: Prisma.TransactionClient = this.prisma,allowCancelled = false) {
+    await tx.$queryRaw`SELECT "id" FROM "trips" WHERE "id" = ${id}::uuid FOR UPDATE`;
+    const row = await tx.trip.findFirst({where:{id,...this.visibleWhere(user)},select:{id:true,reference:true,status:true,deletedAt:true}});
+    if (!row || row.deletedAt) throw new BadRequestException('That trip does not exist or has been archived');
+    if (!allowCancelled && row.status === TripStatus.CANCELLED) throw new BadRequestException('This trip was cancelled');
+    return row;
   }
 
   private async withLegAmounts(rows: LegViewRow[]): Promise<LegViewRow[]> {
     const credits = await this.credits?.appliedToTrips(rows.map((row) => row.trip.id));
     if (!credits?.size) return rows;
     const trips = await this.prisma.trip.findMany({ where: { id: { in: [...credits.keys()] } }, select: { id: true, ...PRICING_SELECT } });
-    const due = new Map(trips.map((trip) => [trip.id, tripFigures(trip, credits.get(trip.id))?.amountDue ?? null]));
+    const due = new Map((await this.pricedRows(trips)).map(trip => [trip.id,trip.figures?.amountDue ?? null]));
     return rows.map((row) => ({ ...row, amountDue: due.get(row.trip.id) }));
   }
 
@@ -587,20 +606,9 @@ export class TripsService {
   private serialise<T extends ListRow>(
     { invoices, operatorPayables, ...row }: T,
     user: AuthenticatedUser,
-    credits?: TripCredits,
+    priced: ReturnType<typeof tripFigures>,
   ) {
     const financials = this.seesFinancials(user);
-    const priced =
-      row.basePrice === null
-        ? null
-        : priceQuote({
-            basePrice: row.basePrice,
-            fetIncluded: row.fetIncluded,
-            fetEnabled: row.fetEnabled,
-            fetRate: row.fetRate,
-            operatorCost: row.operatorCost,
-            lineItems: row.lineItems,
-          }, credits);
 
     return {
       ...row,
@@ -615,15 +623,18 @@ export class TripsService {
       creditBeforeFet: priced?.creditBeforeFet ?? null,
       creditAfterFet: priced?.creditAfterFet ?? null,
       lineItems: priced?.lineItems ?? [],
+      ...(canDo(user.access,Module.EXPENSES,Action.VIEW) ? {expensesIncluded:priced?.expensesIncluded ?? null,expensesExcluded:priced?.expensesExcluded ?? null} : {}),
       ...(financials
         ? {
             operatorCost: toNumber(row.operatorCost),
             grossProfit: priced?.grossProfit ?? null,
+            profit: priced?.profit ?? null,
             marginPercentage: priced?.marginPercentage ?? null,
           }
         : {
             operatorCost: undefined,
             grossProfit: undefined,
+            profit: undefined,
             marginPercentage: undefined,
           }),
       /**
@@ -1031,9 +1042,9 @@ export class TripsService {
       this.prisma.trip.count({ where }),
     ]);
 
-    const credits = await this.credits?.appliedToTrips(rows.map((row) => row.id));
+    const priced = new Map((await this.pricedRows(rows)).map(row => [row.id,row.figures]));
     return paginate(
-      rows.map((row) => this.serialise(row, user, credits?.get(row.id))),
+      rows.map((row) => this.serialise(row, user, priced.get(row.id) ?? null)),
       total,
       query.page,
       query.limit,
@@ -1070,7 +1081,7 @@ export class TripsService {
     });
     if (!row) throw new NotFoundException('Trip not found');
     return {
-      ...this.serialise(row, user, (await this.credits?.appliedToTrips([row.id]))?.get(row.id)),
+      ...this.serialise(row, user, (await this.pricedRows([row]))[0].figures),
       // Passport numbers ride along only with the trip itself — whoever may
       // read the trip may read its manifest, and nobody else ever sees it.
     };
@@ -1128,17 +1139,8 @@ export class TripsService {
     const count = (status: TripStatus) =>
       byStatus.find((row) => row.status === status)?._count._all ?? 0;
 
-    let revenue = 0;
-    let profit = 0;
-    let profitKnown = 0;
-    for (const row of await this.pricedRows(revenueRows)) {
-      const priced = row.figures!;
-      revenue += priced.totalPrice;
-      if (priced.grossProfit !== null) {
-        profit += priced.grossProfit;
-        profitKnown += 1;
-      }
-    }
+    const tripTally = tallyTrips((await this.pricedRows(revenueRows)).map(row=>row.figures));
+    const revenue = tripTally.revenue, profit = tripTally.profit, profitKnown = tripTally.profitTripCount;
 
     const financials = this.seesFinancials(user);
     return {
@@ -1292,15 +1294,16 @@ export class TripsService {
       },
     });
 
-    const credits = await this.credits?.appliedToTrips(rows.map((row) => row.id));
+    const priced = new Map((await this.pricedRows(rows)).map(row => [row.id,row.figures]));
     return rows.map(
+      // The raw price inputs stay out of the row; `figures` carries the result.
       ({
-        basePrice,
-        fetEnabled,
-        fetIncluded,
-        fetRate,
-        operatorCost,
-        lineItems,
+        basePrice: _basePrice,
+        fetEnabled: _fetEnabled,
+        fetIncluded: _fetIncluded,
+        fetRate: _fetRate,
+        operatorCost: _operatorCost,
+        lineItems: _lineItems,
         legs,
         ...trip
       }) => ({
@@ -1312,14 +1315,7 @@ export class TripsService {
               destination: legs[0].destinationAirport,
             }
           : null,
-        figures: tripFigures({
-          basePrice,
-          fetEnabled,
-        fetIncluded,
-          fetRate,
-          operatorCost,
-          lineItems,
-        }, credits?.get(trip.id)),
+        figures: priced.get(trip.id) ?? null,
       }),
     );
   }
@@ -2186,7 +2182,7 @@ export class TripsService {
         data: { status: dto.status, updatedById: user.id },
       });
       if (dto.status === TripStatus.COMPLETED)
-        await earnOnTripCompletion(tx, id, user.id);
+        await earnOnTripCompletion(tx, id, user.id, rows => this.pricedRows(rows,tx));
       await tx.auditLog.create({
         data: {
           actorId: user.id,
@@ -3047,7 +3043,7 @@ export class TripsService {
                 },
               },
             });
-            await earnOnTripCompletion(tx, leg.trip.id, user.id);
+            await earnOnTripCompletion(tx, leg.trip.id, user.id, rows => this.pricedRows(rows,tx));
           }
         }
       }
@@ -3085,21 +3081,13 @@ export class TripsService {
         `TJ-${trip.reference} has been archived. Restore it first.`,
       );
 
-    const priced =
-      trip.basePrice === null
-        ? null
-        : priceQuote({
-            basePrice: trip.basePrice,
-            fetIncluded: trip.fetIncluded,
-            fetEnabled: trip.fetEnabled,
-            fetRate: trip.fetRate,
-            operatorCost: null,
-            lineItems: trip.lineItems,
-          }, (await this.credits?.appliedToTrips([trip.id]))?.get(trip.id));
+    const priced = (await this.pricedRows([{...trip,operatorCost:null}]))[0].figures;
+    // Billing is a client-charge projection: internal expenses and profit never leave it.
+    const {expensesIncluded:_included,expensesExcluded:_excluded,profit:_profit,grossProfit:_gross,marginPercentage:_margin,...clientPrice}=priced ?? {};
 
     return {
       ...trip,
-      ...priced,
+      ...clientPrice,
       totalPrice: priced?.totalPrice ?? null,
       amountDue: priced?.amountDue ?? null,
       taxableBase: priced?.taxableBase ?? null,

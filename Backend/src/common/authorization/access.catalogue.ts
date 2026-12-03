@@ -13,6 +13,7 @@
  */
 
 export const Module = {
+  EXPENSES: 'EXPENSES',
   FET: 'FET',
   DASHBOARD: 'DASHBOARD',
   TRIPS: 'TRIPS',
@@ -115,6 +116,7 @@ const { VIEW, CREATE, EDIT, ARCHIVE, ASSIGN, APPROVE, SEND, PAY, EXPORT, VIEW_MO
 
 /** In sidebar order. */
 export const MODULES: ModuleDefinition[] = [
+  { module: Module.EXPENSES, label: 'Expenses & Receipts', section: 'Finance', actions: [VIEW, CREATE, EDIT, Action.APPROVE, ARCHIVE, EXPORT], requires: [Module.TRIPS], actionLabels: { CREATE: 'Add expenses & receipts', EDIT: 'Edit expenses', APPROVE: 'Include / exclude from profit' } },
   { module: Module.FET, label: 'FET Accounting', section: 'Finance', actions: [VIEW, EDIT, PAY, EXPORT, SEND], actionLabels: { EDIT: 'Correct entries, override FET', PAY: 'Mark paid to IRS' } },
   { module: Module.DASHBOARD, label: 'Dashboard', section: 'Dashboard', actions: [VIEW, VIEW_MONEY] },
 

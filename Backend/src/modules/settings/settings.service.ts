@@ -534,8 +534,8 @@ export class SettingsService implements OnModuleInit {
         },
       });
 
-    const fetchCommissions = () =>
-      this.prisma.commission.findMany({
+    const fetchCommissions = async () => {
+      const rows = await this.prisma.commission.findMany({
         where: {
           ...archiveWhere,
           ...(createdAtSpan ? { createdAt: createdAtSpan } : {}),
@@ -560,6 +560,7 @@ export class SettingsService implements OnModuleInit {
           paidAt: true,
           trip: {
             select: {
+              id: true,
               reference: true,
               basePrice: true,
               fetEnabled: true,
@@ -573,6 +574,9 @@ export class SettingsService implements OnModuleInit {
           deletedAt: true,
         },
       });
+      const profits = await this.moduleRef!.get((await import('../trips/trips.service.js')).TripsService,{strict:false}).profitByTrip(rows.map(row=>row.trip.id));
+      return rows.map(row=>({...row,tripProfit:profits.get(row.trip.id) ?? null}));
+    };
 
     let body: Buffer;
     if (query.scope === 'ALL') {

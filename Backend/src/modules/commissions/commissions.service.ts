@@ -42,7 +42,6 @@ import {
   UserStatus,
 } from '../../generated/prisma/enums.js';
 import type { Prisma } from '../../generated/prisma/client.js';
-import { priceQuote } from '../quotes/quotes.pricing.js';
 import { TripsService } from '../trips/trips.service.js';
 import {
   MovementDirection,
@@ -123,15 +122,7 @@ const COMMISSION_SELECT = {
 } satisfies Prisma.CommissionSelect;
 
 type Row = Prisma.CommissionGetPayload<{ select: typeof COMMISSION_SELECT }>;
-type TripInputs = Row['trip'];
-
 const toNumber = (value: Prisma.Decimal | null) => (value === null ? null : fromCents(toCents(value)));
-
-/** The trip's profit, computed as everywhere else — null until its cost is in. */
-function profitOf(trip: Pick<TripInputs, 'basePrice' | 'fetIncluded' | 'fetEnabled' | 'fetRate' | 'operatorCost' | 'lineItems'>) {
-  if (trip.basePrice === null) return null;
-  return priceQuote({ ...trip, basePrice: trip.basePrice }).grossProfit;
-}
 
 /** A client or person as one line. */
 function nameOf(person: { firstName: string; lastName: string; companyName?: string | null } | null) {
@@ -172,7 +163,7 @@ export class CommissionsService {
   // ---- Shaping ----------------------------------------------------------
 
   /** The desk's view: everything, plus the computed figures. */
-  private serialise(row: Row) {
+  private serialise(row: Row, profit: number | null) {
     const { trip, ...rest } = row;
     const terms = {
       basis: row.basis,
@@ -180,7 +171,6 @@ export class CommissionsService {
       amount: row.amount,
       finalAmount: row.finalAmount,
     };
-    const profit = profitOf(trip);
     return {
       ...rest,
       percentage: toNumber(row.percentage),
@@ -205,8 +195,8 @@ export class CommissionsService {
    * structure, the estimate, the final figure, status and payment date — and
    * nothing the desk keeps to itself.
    */
-  private partnerView(row: Row) {
-    const full = this.serialise(row);
+  private partnerView(row: Row,profit: number | null) {
+    const full = this.serialise(row,profit);
     const referred = row.referral
       ? `${row.referral.clientFirstName} ${row.referral.clientLastName}`.trim()
       : nameOf(row.trip.client);
@@ -234,8 +224,8 @@ export class CommissionsService {
     };
   }
 
-  private view(user: AuthenticatedUser, row: Row) {
-    return isPartner(user.role) ? this.partnerView(row) : this.serialise(row);
+  private view(user: AuthenticatedUser, row: Row,profit: number | null) {
+    return isPartner(user.role) ? this.partnerView(row,profit) : this.serialise(row,profit);
   }
 
   private recipientLabel(row: Row): string | null {
@@ -248,6 +238,12 @@ export class CommissionsService {
       default:
         return row.recipientCompany ? `${row.recipientName} · ${row.recipientCompany}` : row.recipientName;
     }
+  }
+
+  /** One batched owner read for every percentage estimate, including the portal. */
+  private async profits(rows: { basis: CommissionBasis; trip: { id: string } }[]) {
+    const ids = rows.filter(row => row.basis === CommissionBasis.PERCENT_OF_PROFIT).map(row => row.trip.id);
+    return ids.length ? this.trips.profitByTrip(ids) : new Map<string,number | null>();
   }
 
   // ---- Reads ------------------------------------------------------------
@@ -279,7 +275,8 @@ export class CommissionsService {
       this.prisma.commission.count({ where }),
     ]);
 
-    return paginate(rows.map((row) => this.view(user, row)), total, query.page, query.limit);
+    const profits = await this.profits(rows);
+    return paginate(rows.map((row) => this.view(user, row,profits.get(row.trip.id) ?? null)), total, query.page, query.limit);
   }
 
   /** "COM-1001", the trip ("TJ-1048"), the payee and the trip's client. */
@@ -306,7 +303,7 @@ export class CommissionsService {
       select: COMMISSION_SELECT,
     });
     if (!row) throw new NotFoundException('Commission not found');
-    return this.view(user, row);
+    return this.view(user, row,(await this.profits([row])).get(row.trip.id) ?? null);
   }
 
   /**
@@ -326,14 +323,15 @@ export class CommissionsService {
         amount: true,
         finalAmount: true,
         trip: {
-          select: { basePrice: true, fetEnabled: true, fetIncluded: true, fetRate: true, operatorCost: true, lineItems: true },
+          select: { id: true },
         },
       },
     });
 
+    const profits = await this.profits(rows);
     const valued = rows.map((row) => ({
       status: row.status,
-      value: commissionValue(row, profitOf(row.trip)),
+      value: commissionValue(row, profits.get(row.trip.id) ?? null),
     }));
     const totals = tally(valued);
     const valuedCount = totals.count - totals.unvalued;
@@ -384,6 +382,7 @@ export class CommissionsService {
       }),
       this.prisma.commission.count({ where }),
     ]);
+    const profits = await this.profits(rows);
     return {
       total,
       rows: rows.map(
@@ -392,7 +391,7 @@ export class CommissionsService {
           kind: MovementKind.COMMISSION,
           direction: MovementDirection.OUT,
           date: row.paidAt as Date,
-          amount: commissionValue(row, profitOf(row.trip)),
+          amount: commissionValue(row, profits.get(row.trip.id) ?? null),
           method: row.method,
           reference: row.paymentReference,
           document: { id: row.id, number: `COM-${row.reference}` },
@@ -418,13 +417,14 @@ export class CommissionsService {
         percentage: true,
         amount: true,
         finalAmount: true,
-        trip: { select: { basePrice: true, fetEnabled: true, fetIncluded: true, fetRate: true, operatorCost: true, lineItems: true } },
+        trip: { select: { id: true } },
       },
     });
+    const profits = await this.profits(rows);
     let cents = 0;
     let unvalued = 0;
     for (const row of rows) {
-      const value = commissionValue(row, profitOf(row.trip));
+      const value = commissionValue(row, profits.get(row.trip.id) ?? null);
       if (value === null) unvalued += 1;
       else cents += toCents(value);
     }

@@ -1,3 +1,4 @@
+import { tripFigures } from '../trips/trips.figures.js';
 import { describe, expect, it, vi } from 'vitest';
 import { resolveAccess } from '../../common/authorization/access.js';
 import { UserRole } from '../../generated/prisma/enums.js';
@@ -13,7 +14,7 @@ function setup() {
   } };
   const audit = { record: vi.fn() };
   const trip = { id: 'trip', reference: 1048, basePrice: 20000, fetEnabled: true, fetRate: 0.075, operatorCost: 16000, lineItems: [] };
-  const trips = { assertCreditTarget: vi.fn(), creditPricingTarget: vi.fn().mockResolvedValue(trip) };
+  const trips = { pricedRows: vi.fn(async (rows: any[], _tx: unknown, credits: Map<string, any>) => rows.map(row => ({...row, figures:tripFigures(row,credits.get(row.id))}))), assertCreditTarget: vi.fn(), creditPricingTarget: vi.fn().mockResolvedValue(trip) };
   const service = new ClientCreditsService(prisma as never, audit as never, { subjectRef: vi.fn().mockResolvedValue({ label: 'Client', archived: false }) } as never, trips as never);
   const body = { clientId: 'client', type: 'APPLICATION' as const, amount: 5000, occurredAt: new Date(), appliedToTripId: 'trip', beforeFet: true };
   return { service, prisma, audit, target, trip, body, trips };

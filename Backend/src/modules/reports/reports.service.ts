@@ -1,12 +1,14 @@
 import { companySlug } from '../../common/files/filename.js';
-import { Injectable } from '@nestjs/common';
+import { TripExpensesService } from '../trip-expenses/trip-expenses.service.js';
+import { Action, Module, canDo } from '../../common/authorization/access.js';
+import { Injectable, Optional } from '@nestjs/common';
 import { paginate, type AuthenticatedUser } from '../../common/types/api.types.js';
 import { toPrismaPagination } from '../../common/dto/pagination.dto.js';
 import { todayUtc } from '../../common/money/settlement.js';
 import {
   EXPORT_CONTENT_TYPES,
   EXPORT_EXTENSIONS,
-  toFile,
+  toFile, toCsv, toMultiSheetXlsx,
   type Column,
 } from '../../common/export/tabular.js';
 import { TripsService } from '../trips/trips.service.js';
@@ -57,6 +59,7 @@ export class ReportsService {
     private readonly receivables: ReceivablesService,
     private readonly operatorPayments: OperatorPaymentsService,
     private readonly settings: SettingsService,
+    @Optional() private readonly expenses?: TripExpensesService,
   ) {}
 
   /** The tiles and the financial summary for the window. */
@@ -72,12 +75,17 @@ export class ReportsService {
       this.receivables.otherInvoiced(user, window),
     ]);
     const tally = tallyTrips(trips.map((trip) => trip.figures));
+    // Accounting costs use these scoped departing trips, never the expense's incurredOn.
+    const expenses = canDo(user.access,Module.EXPENSES,Action.VIEW) ? await this.expenses?.categoriesForTrips(trips.map(t=>t.id)) : null;
 
     return {
       from: isoDay(query.from),
       to: isoDay(query.to),
       /** By departure date: booked and flown trips leaving in the window. */
       ...money(tally),
+      expensesIncluded: expenses?.included ?? null,
+      expensesExcluded: expenses?.excluded ?? null,
+      expensesByCategory: expenses?.categories ?? null,
       /** FET charged on those same trips. */
       fetCharged: tally.fet,
       otherInvoiced,
@@ -146,6 +154,8 @@ export class ReportsService {
     const window = query.from && query.to ? windowFromDays(query.from, query.to) : null;
     const trips = await this.trips.reportRows(user, window);
     const otherInvoiced = await this.receivables.otherInvoiced(user, window);
+    const mayExpenses = canDo(user.access,Module.EXPENSES,Action.VIEW);
+    const expenses = mayExpenses ? await this.expenses?.categoriesForTrips(trips.map(t=>t.id)) : null;
     if (query.format === 'PDF') {
       const span = query.from && query.to ? `${isoDay(query.from)}-to-${isoDay(query.to)}` : 'all';
       const tally = tallyTrips(trips.map((t) => t.figures));
@@ -166,9 +176,10 @@ export class ReportsService {
             revenue: trip.figures?.totalPrice ?? null,
             fet: trip.figures?.fetAmount ?? null,
             operatorCost: trip.figures?.operatorCost ?? null,
-            profit: trip.figures?.grossProfit ?? null,
+            profit: trip.figures?.profit ?? null,
             marginPercentage: trip.figures?.marginPercentage ?? null,
           })),
+          expenses: expenses ?? undefined,
           totals: {
             otherInvoiced,
             tripCount: tally.tripCount,
@@ -186,9 +197,16 @@ export class ReportsService {
         filename: `${companySlug(branding.companyName)}-operations-${span}.pdf`,
       };
     }
-    const columns: Column<ReportTrip | null>[] = [...OPERATION_COLUMNS.map((col) => ({ ...col, value: (row: ReportTrip | null) => row ? col.value(row) : col.header === 'Trip' ? 'Other invoiced (no trip)' : null })),
+    const columns: Column<ReportTrip | null>[] = [...[...OPERATION_COLUMNS, ...(mayExpenses ? EXPENSE_OPERATION_COLUMNS : [])].map((col) => ({ ...col, value: (row: ReportTrip | null) => row ? col.value(row) : col.header === 'Trip' ? 'Other invoiced (no trip)' : null })),
       { header: 'Other invoiced (no trip)', value: (row) => row === null ? otherInvoiced : null, numberFormat: MONEY_FORMAT }];
-    const body = await toFile(query.format, columns, [...trips, null], 'Operations');
+    let body = await toFile(query.format, columns, [...trips, null], 'Operations');
+    if (expenses) {
+      if (query.format === 'XLSX') body = await toMultiSheetXlsx([
+        {sheetName:'Operations',columns,rows:[...trips,null]},
+        {sheetName:'Expenses by category',columns:CATEGORY_COLUMNS,rows:expenses.categories},
+      ]);
+      else body = Buffer.concat([body,Buffer.from('\r\nExpenses by category\r\n'),toCsv(CATEGORY_COLUMNS,expenses.categories).subarray(3)]);
+    }
     const span = query.from && query.to ? `${isoDay(query.from)}-to-${isoDay(query.to)}` : 'all';
     return {
       body,
@@ -223,6 +241,18 @@ const OPERATION_COLUMNS: Column<ReportTrip>[] = [
   { header: 'Revenue', value: (trip) => trip.figures?.totalPrice ?? null, numberFormat: MONEY_FORMAT },
   { header: 'FET', value: (trip) => trip.figures?.fetAmount ?? null, numberFormat: MONEY_FORMAT },
   { header: 'Operator Cost', value: (trip) => trip.figures?.operatorCost ?? null, numberFormat: MONEY_FORMAT },
-  { header: 'Profit', value: (trip) => trip.figures?.grossProfit ?? null, numberFormat: MONEY_FORMAT },
+  { header: 'Profit (after expenses)', value: (trip) => trip.figures?.profit ?? null, numberFormat: MONEY_FORMAT },
   { header: 'Margin %', value: (trip) => trip.figures?.marginPercentage ?? null, numberFormat: '0.0' },
+];
+
+const EXPENSE_OPERATION_COLUMNS: Column<ReportTrip>[] = [
+  {header:'Expenses included',value:t=>t.figures?.expensesIncluded ?? null,numberFormat:MONEY_FORMAT},
+  {header:'Expenses excluded',value:t=>t.figures?.expensesExcluded ?? null,numberFormat:MONEY_FORMAT},
+];
+type ExpenseCategoryRow = Awaited<ReturnType<TripExpensesService['categoriesForTrips']>>['categories'][number];
+const CATEGORY_COLUMNS: Column<ExpenseCategoryRow>[] = [
+  {header:'Category',value:r=>r.label},{header:'Count',value:r=>r.count},
+  {header:'Included',value:r=>r.included,numberFormat:MONEY_FORMAT},
+  {header:'Excluded',value:r=>r.excluded,numberFormat:MONEY_FORMAT},
+  {header:'Total',value:r=>r.total,numberFormat:MONEY_FORMAT},
 ];

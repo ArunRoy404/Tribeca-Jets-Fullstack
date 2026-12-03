@@ -1,5 +1,5 @@
 import { fromCents, toCents } from '../../common/money/cents.js';
-import { priceQuote, type PricedQuote, type PricingInputs, type TripCredits } from '../quotes/quotes.pricing.js';
+import { priceQuote, type PricedQuote, type PricingInputs, type TripCredits, type TripExpenses } from '../quotes/quotes.pricing.js';
 
 /** A trip's price inputs as stored; `basePrice` is null until it is priced. */
 export type TripPricingRow = Omit<PricingInputs, 'basePrice'> & {
@@ -7,8 +7,8 @@ export type TripPricingRow = Omit<PricingInputs, 'basePrice'> & {
 };
 
 /** A trip's computed figures, or null when it has no price yet. */
-export function tripFigures(row: TripPricingRow, credits?: TripCredits): PricedQuote | null {
-  return row.basePrice === null ? null : priceQuote({ ...row, basePrice: row.basePrice }, credits);
+export function tripFigures(row: TripPricingRow, credits?: TripCredits, expenses?: TripExpenses): PricedQuote | null {
+  return row.basePrice === null ? null : priceQuote({ ...row, basePrice: row.basePrice }, credits, expenses);
 }
 
 /** Unbilled value now; clamp each trip separately so legacy excess cannot offset another trip. */
@@ -30,6 +30,8 @@ export interface TripTally {
   fet: number;
   /** Over the trips whose operator cost is known; `profitTripCount` says how many. */
   profit: number;
+  expensesIncluded: number;
+  expensesExcluded: number;
   profitTripCount: number;
   /** Profit over the revenue of the same trips, to one decimal; null with nothing to divide. */
   marginPercentage: number | null;
@@ -50,6 +52,8 @@ export function tallyTrips(figures: (PricedQuote | null)[]): TripTally {
   let revenue = 0;
   let fet = 0;
   let profit = 0;
+  let expensesIncluded = 0;
+  let expensesExcluded = 0;
   let profitRevenue = 0;
   let profitKnown = 0;
 
@@ -59,8 +63,10 @@ export function tallyTrips(figures: (PricedQuote | null)[]): TripTally {
     const charterRevenue = toCents(trip.charterRevenue ?? (trip.basePrice + trip.extrasTotal));
     revenue += charterRevenue;
     fet += toCents(trip.fetAmount);
-    if (trip.grossProfit !== null) {
-      profit += toCents(trip.grossProfit);
+    expensesIncluded += toCents(trip.expensesIncluded);
+    expensesExcluded += toCents(trip.expensesExcluded);
+    if (trip.profit !== null) {
+      profit += toCents(trip.profit);
       profitRevenue += charterRevenue;
       profitKnown += 1;
     }
@@ -72,6 +78,8 @@ export function tallyTrips(figures: (PricedQuote | null)[]): TripTally {
     revenue: fromCents(revenue),
     fet: fromCents(fet),
     profit: fromCents(profit),
+    expensesIncluded: fromCents(expensesIncluded),
+    expensesExcluded: fromCents(expensesExcluded),
     profitTripCount: profitKnown,
     marginPercentage: profitRevenue > 0 ? Math.round((profit / profitRevenue) * 1000) / 10 : null,
   };

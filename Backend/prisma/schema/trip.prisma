@@ -10,6 +10,7 @@
 /// trip owns its own figures: extras added after booking belong to the trip,
 /// and the quote stays the record of what was offered.
 model Trip {
+  expenses TripExpense[]
   fetEntries FetEntry[]
   id String @id @default(uuid()) @db.Uuid
 

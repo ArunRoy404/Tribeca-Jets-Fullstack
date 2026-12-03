@@ -619,6 +619,7 @@ export interface OperationsReportPdfRow {
 }
 
 export interface OperationsReportPdfInput {
+  expenses?: {included:number;excluded:number;categories:{category:string;label:string;count:number;included:number;excluded:number;total:number}[]};
   periodLabel: string;
   rows: readonly OperationsReportPdfRow[];
   totals: {
@@ -659,13 +660,19 @@ export async function renderOperationsReportPdf(
       { label: 'Other invoiced (no trip)', value: formatPdfMoney(report.totals.otherInvoiced ?? null) },
       { label: 'FET Charged', value: formatPdfMoney(report.totals.fet) },
       {
-        label: 'Gross Profit \u00B7 Margin',
+        label: 'Profit (after expenses) · Margin',
         value: `${formatPdfMoney(report.totals.profit)} (${formatPdfPercent(report.totals.marginPercentage)})`,
       },
     ],
     4,
   );
 
+  if (report.expenses) {
+    drawSectionHeading(doc,'Expenses by category');
+    drawKeyValueGrid(doc,[{label:'Included',value:formatPdfMoney(report.expenses.included)},{label:'Excluded',value:formatPdfMoney(report.expenses.excluded)}],2);
+    drawTable(doc,['Category','Count','Included','Excluded','Total'].map(header=>({header,width:1})),
+      report.expenses.categories.map(r=>[r.label,String(r.count),formatPdfMoney(r.included),formatPdfMoney(r.excluded),formatPdfMoney(r.total)]));
+  }
   drawSectionHeading(doc, 'Operations Breakdown');
   const cols = [
     { header: 'TRIP', width: 52, align: 'left' as const },
