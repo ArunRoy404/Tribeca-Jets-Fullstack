@@ -29,6 +29,8 @@ export const tripsService = {
 
   /** PATCH /trips/:id — legs and passengers, when sent, are the full lists. */
   update: ({ id, ...payload }) => request({ url: `/trips/${id}`, method: "PATCH", data: payload }),
+  /** PATCH /trips/:id/lead-origin — Commissions · Set rates & overrides, with a reason (B14a). */
+  changeLeadOrigin: ({ id, ...payload }) => request({ url: `/trips/${id}/lead-origin`, method: "PATCH", data: payload }),
 
   /** POST /trips/:id/status — one step along the lifecycle. */
   changeStatus: ({ id, ...payload }) =>

@@ -157,6 +157,11 @@ export function toFinancialSummary(summary) {
     ...(summary?.expensesIncluded == null ? [] : [{label:"Expenses included",value:formatMoney(summary?.expensesIncluded),tone:"destructive"},{label:"Expenses excluded",value:formatMoney(summary?.expensesExcluded),tone:"foreground"}]),
     { label: "Profit (after expenses)", value: formatMoney(summary?.profit), tone: "purple" },
     { label: "Profit Margin", value: percent(summary?.marginPercentage), tone: "foreground" },
+    // B14a: absent (null) without Commissions · View — then no line at all.
+    ...(summary?.commissions == null ? [] : [
+      { label: "Commissions", value: formatMoney(summary?.commissions), tone: "destructive" },
+      { label: "Tribeca net profit", value: formatMoney(summary?.netProfit), tone: "success" },
+    ]),
     { label: "Avg Revenue / Trip", value: formatMoney(summary?.averageRevenue), tone: "foreground" },
     { label: "Avg Profit / Trip", value: formatMoney(summary?.averageProfit), tone: "foreground" },
     { label: "Outstanding AR", value: formatMoney(summary?.outstanding?.receivables), tone: "destructive" },
@@ -177,6 +182,8 @@ export function summaryCaveats(summary) {
   if (unpriced > 0) notes.push(`${unpriced} trip${unpriced === 1 ? "" : "s"} not priced yet — not in revenue.`);
   const noCost = (summary?.pricedCount ?? 0) - (summary?.profitTripCount ?? 0);
   if (noCost > 0) notes.push(`${noCost} trip${noCost === 1 ? "" : "s"} without an operator cost — not in profit.`);
+  const unvalued = summary?.netProfitTripCount == null ? 0 : (summary?.profitTripCount ?? 0) - summary.netProfitTripCount;
+  if (unvalued > 0) notes.push(`${unvalued} trip${unvalued === 1 ? "" : "s"} with a commission not yet valued — not in net profit.`);
   return notes;
 }
 
@@ -202,6 +209,9 @@ export function toBrokerRows(rows) {
     // A trip nobody is assigned is said to be, never credited to someone.
     broker: row?.broker ? personName(row.broker) || DASH : "Unassigned",
     ...figures(row),
+    // B14a: null without Commissions · View; the panel then drops the columns.
+    commissions: row?.commissions == null ? null : formatMoney(row.commissions),
+    netProfit: row?.netProfit == null ? null : formatMoney(row.netProfit),
   }));
 }
 

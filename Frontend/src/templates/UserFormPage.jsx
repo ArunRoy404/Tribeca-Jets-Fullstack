@@ -4,6 +4,8 @@ import NoAccessState from "@/components/common/NoAccessState";
 import NotFoundState from "@/components/common/NotFoundState";
 import TableStatus from "@/components/table/common/TableStatus";
 import UserForm from "@/components/users-roles/UserForm";
+import BrokerRatesPanel from "@/components/commissions/rates/BrokerRatesPanel";
+import { BROKER_ROLES } from "@/lib/roles";
 import { useCurrentUser } from "@/hooks/auth";
 import { useHydrated } from "@/hooks/common/useHydrated";
 import { usePermissions } from "@/hooks/common/usePermissions";
@@ -45,6 +47,19 @@ export default function UserFormPage({ userId = null }) {
     : canAccess(Module.USERS, Action.CREATE);
   if (!allowed) return <NoAccessState module={Module.USERS} />;
 
+  // B14a: a broker's commission rates and history sit on their profile, for
+  // holders of Commissions · Set rates & overrides.
+  const showRates = editingUser && BROKER_ROLES.has(editingUser.role) && canAccess(Module.COMMISSIONS, Action.EDIT);
+
   // Keyed so opening a different person starts a fresh form.
-  return <UserForm key={editingUser?.id ?? "new"} editingUser={editingUser} />;
+  return (
+    <>
+      <UserForm key={editingUser?.id ?? "new"} editingUser={editingUser} />
+      {showRates && (
+        <div className="px-4 sm:px-6 pb-8 w-full">
+          <BrokerRatesPanel brokerId={editingUser.id} />
+        </div>
+      )}
+    </>
+  );
 }

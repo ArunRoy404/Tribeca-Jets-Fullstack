@@ -8,6 +8,8 @@ import BulkDeleteDialog from "@/components/common/BulkDeleteDialog";
 import TablePagination from "@/components/table/common/TablePagination";
 import TableStatus from "@/components/table/common/TableStatus";
 import AddCommissionDialog from "@/components/commissions/AddCommissionDialog";
+import CommissionHistoryList from "@/components/commissions/rates/CommissionHistoryList";
+import { HISTORY_TAB } from "@/hooks/commissions/useCommissionsTableParams";
 import CommissionsToolbar from "./CommissionsToolbar";
 import CommissionsCardsContainer from "./CommissionsCardsContainer";
 import CommissionsTable from "./CommissionsTable";
@@ -27,7 +29,8 @@ import { useCommissionsStore } from "@/store/useCommissionsStore";
 /** The Commissions board, API-backed: the URL is the state, the server pages. */
 export default function CommissionsContainer({ revealDelay = 0 }) {
   const params = useCommissionsTableParams();
-  const { data, isPending, error, refetch } = useCommissions(params.queryParams);
+  const isHistory = params.tab === HISTORY_TAB;
+  const { data, isPending, error, refetch } = useCommissions(params.queryParams, { enabled: !isHistory });
 
   const rows = useMemo(() => (data?.data ?? []).map(toCommissionRow), [data?.data]);
   const meta = data?.meta;
@@ -38,6 +41,7 @@ export default function CommissionsContainer({ revealDelay = 0 }) {
   const mayCreate = canAccess(Module.COMMISSIONS, Action.CREATE);
   const mayPay = canAccess(Module.COMMISSIONS, Action.PAY);
   const mayArchive = canAccess(Module.COMMISSIONS, Action.ARCHIVE);
+  const maySetRates = canAccess(Module.COMMISSIONS, Action.EDIT);
 
   const openAddModal = useCommissionsStore((s) => s.openAddModal);
   const openEditModal = useCommissionsStore((s) => s.openEditModal);
@@ -121,9 +125,26 @@ export default function CommissionsContainer({ revealDelay = 0 }) {
           onAddCommission={() => openAddModal()}
           mayCreate={mayCreate}
           mayArchive={mayArchive}
+          mayViewHistory={maySetRates}
         />
 
-        {isPending || error || isEmpty ? (
+        {isHistory ? (
+          <div className="p-4 w-full">
+            {maySetRates ? (
+              <CommissionHistoryList
+                searchable
+                page={params.page}
+                onPageChange={(next) => params.setPage(next)}
+                search={params.search}
+                onSearchChange={params.setSearch}
+                limit={params.limit}
+                emptyMessage="No rate changes, overrides or lead-origin changes yet"
+              />
+            ) : (
+              <p className="font-montserrat text-[12px] text-muted-foreground">The rate history is for Commissions · Set rates &amp; overrides.</p>
+            )}
+          </div>
+        ) : isPending || error || isEmpty ? (
           <TableStatus
             isLoading={isPending}
             error={error}

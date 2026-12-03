@@ -157,6 +157,9 @@ export const queryKeys = {
     list: (params) => ["commissions", "list", params ?? {}],
     detail: (id) => ["commissions", "detail", id],
     stats: ["commissions", "stats"],
+    /** B14a: a broker's rates, and the permanent history of changes. */
+    rates: (brokerId, params) => ["commissions", "rates", brokerId, params ?? {}],
+    history: (params) => ["commissions", "history", params ?? {}],
   },
 
   /**

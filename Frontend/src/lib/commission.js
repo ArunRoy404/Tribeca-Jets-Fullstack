@@ -84,6 +84,8 @@ export function toCommissionRow(commission) {
       ? { id: commission.referral.id, reference: `RF-${commission.referral.reference}` }
       : null,
     notes: commission?.notes ?? null,
+    // B14a: the management fee Tribeca keeps, as the server computed it.
+    managementFee: money(commission?.managementFee) ?? "Not yet known",
     raw: commission,
     ...toArchiveFields(commission),
   };

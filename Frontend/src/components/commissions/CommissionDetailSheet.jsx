@@ -4,6 +4,7 @@ import Link from "next/link";
 import { BadgeCheck, Banknote, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import DetailSheet from "@/components/common/DetailSheet";
 import DetailField from "@/components/common/DetailField";
+import { formatLeadOrigin, formatPercent } from "@/lib/commissionRates";
 import SectionCard from "@/components/common/SectionCard";
 import StatusBadge from "@/components/common/StatusBadge";
 import TableStatus from "@/components/table/common/TableStatus";
@@ -93,6 +94,17 @@ export default function CommissionDetailSheet() {
               <DetailField label="BROKER" value={item.broker} labelClassName="text-[14px]" />
               <DetailField label="REFERRAL" value={item.referral?.reference ?? "—"} labelClassName="text-[14px]" />
             </div>
+            {item.raw?.rateId && (
+              <div className="flex gap-4 w-full">
+                <DetailField label="LEAD ORIGIN" value={formatLeadOrigin(item.raw.leadOrigin)} labelClassName="text-[14px]" />
+                <DetailField
+                  label="MANAGEMENT FEE"
+                  value={`${formatPercent(item.raw.managementFeePercent ?? 0)} · ${item.managementFee}`}
+                  labelClassName="text-[14px]"
+                />
+                <DetailField label="TERMS" value={item.raw.overridden ? "Overridden by hand" : "Copied from the broker's rate"} labelClassName="text-[14px]" />
+              </div>
+            )}
           </SectionCard>
 
           <SectionCard title="Notes" titleClassName="text-foreground">

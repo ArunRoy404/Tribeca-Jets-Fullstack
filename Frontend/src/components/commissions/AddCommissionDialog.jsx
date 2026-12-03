@@ -58,8 +58,13 @@ function initialForm(commission, draft) {
     paymentReference: commission?.paymentReference ?? "",
     paidAt: toDateInput(commission?.paidAt),
     notes: commission?.notes ?? "",
+    managementFeePercent: commission?.managementFeePercent ?? "",
+    reason: "",
   };
 }
+
+/** Whether two percentage inputs differ, treating blanks alike. */
+const differs = (a, b) => (a === "" || a === null || a === undefined ? "" : Number(a)) !== (b === "" || b === null || b === undefined ? "" : Number(b));
 
 /**
  * Raise or edit a commission on a trip — to a referral agent, a CRM client
@@ -87,6 +92,10 @@ function CommissionForm({ commission, draft, onDone }) {
   const editing = Boolean(commission);
   const { canAccess } = usePermissions();
   const mayPay = canAccess(Module.COMMISSIONS, Action.PAY);
+  // B14a: a broker commission's percentage and fee are Set rates & overrides,
+  // with a reason — the server refuses them otherwise.
+  const maySetRates = canAccess(Module.COMMISSIONS, Action.EDIT);
+  const governed = editing && (Boolean(commission?.rateId) || commission?.recipientType === "BROKER");
   const [form, setForm] = useState(() => initialForm(commission, draft));
   const [errors, setErrors] = useState({});
   const [payment, setPayment] = useState(null);
@@ -104,6 +113,11 @@ function CommissionForm({ commission, draft, onDone }) {
   ], [form.recipientType, agentTerms]);
 
   const basis = form.recipientType !== "REFERRAL_AGENT" && form.basis === AGENT_DEFAULT ? "" : form.basis;
+  const termsChanged =
+    governed &&
+    (differs(form.percentage, commission?.percentage) ||
+      differs(form.managementFeePercent, commission?.managementFeePercent) ||
+      (Boolean(commission?.rateId) && (basis !== commission?.basis || differs(form.amount, commission?.amount))));
 
   const { mutate: create, isPending: creating } = useCreateCommission();
   const { mutate: update, isPending: updating } = useUpdateCommission();
@@ -119,6 +133,7 @@ function CommissionForm({ commission, draft, onDone }) {
     if (!basis) next.basis = "Choose how it is worked out";
     if (basis === "PERCENT_OF_PROFIT" && !String(form.percentage).trim()) next.percentage = "Enter the percentage";
     if ((basis === "FLAT_FEE" || basis === "CUSTOM") && !String(form.amount).trim()) next.amount = "Enter the amount";
+    if (termsChanged && form.reason.trim().length < 3) next.reason = "Give a reason for changing this broker commission";
     const becomingPaid = form.status === "PAID" && commission?.status !== "PAID";
     if (mayPay && becomingPaid && (!form.method || form.method === NONE)) next.method = "Choose how it was paid";
     setErrors(next);
@@ -142,7 +157,11 @@ function CommissionForm({ commission, draft, onDone }) {
             ...(basis === "PERCENT_OF_PROFIT"
               ? { percentage: optionalNumber(form.percentage) }
               : { amount: optionalNumber(form.amount) }),
+            ...(governed && basis === "PERCENT_OF_PROFIT" && differs(form.managementFeePercent, commission?.managementFeePercent)
+              ? { managementFeePercent: optionalNumber(form.managementFeePercent, clear) }
+              : {}),
           }),
+      ...(termsChanged ? { reason: form.reason.trim() } : {}),
       ...(mayPay || form.status !== "PAID" ? { status: form.status } : {}),
       ...(mayPay ? {
         finalAmount: optionalNumber(form.finalAmount, clear),
@@ -244,7 +263,12 @@ function CommissionForm({ commission, draft, onDone }) {
           </FormField>
           {basis === "PERCENT_OF_PROFIT" && (
             <FormField label="Percentage of Tribeca profit" error={errors.percentage}>
-              <CommonInput type="number" min="0.01" max="100" step="0.01" value={form.percentage} onChange={(e) => set("percentage")(e.target.value)} placeholder="e.g. 10" />
+              <CommonInput type="number" min="0.01" max="100" step="0.01" value={form.percentage} onChange={(e) => set("percentage")(e.target.value)} placeholder="e.g. 10" disabled={governed && !maySetRates} />
+            </FormField>
+          )}
+          {governed && basis === "PERCENT_OF_PROFIT" && (
+            <FormField label="Management fee, % of profit kept first (Optional)" error={errors.managementFeePercent}>
+              <CommonInput type="number" min="0" max="100" step="0.01" value={form.managementFeePercent} onChange={(e) => set("managementFeePercent")(e.target.value)} placeholder="None" disabled={!maySetRates} />
             </FormField>
           )}
           {(basis === "FLAT_FEE" || basis === "CUSTOM") && (
@@ -253,6 +277,12 @@ function CommissionForm({ commission, draft, onDone }) {
             </FormField>
           )}
         </div>
+
+        {termsChanged && (
+          <FormField label="Reason for overriding this broker commission" error={errors.reason}>
+            <CommonInput type="textarea" value={form.reason} onChange={(e) => set("reason")(e.target.value)} placeholder="Recorded in the commission history" maxLength={500} />
+          </FormField>
+        )}
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full">
           {mayPay && <FormField label="Final amount (Optional)" error={errors.finalAmount}>

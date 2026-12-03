@@ -11,3 +11,6 @@ export { useUpdateCommission } from "./useUpdateCommission";
 export { useRemoveCommission } from "./useRemoveCommission";
 export { useRestoreCommission } from "./useRestoreCommission";
 export { useCommissionsTableParams } from "./useCommissionsTableParams";
+export { useBrokerRates } from "./useBrokerRates";
+export { useCommissionHistory } from "./useCommissionHistory";
+export { useCreateRate } from "./useCreateRate";

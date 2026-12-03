@@ -16,3 +16,4 @@ export { useApproveTrip } from "./useApproveTrip";
 export { useRejectTrip } from "./useRejectTrip";
 export { useRemoveTrip } from "./useRemoveTrip";
 export { useRestoreTrip } from "./useRestoreTrip";
+export { useChangeLeadOrigin } from "./useChangeLeadOrigin";

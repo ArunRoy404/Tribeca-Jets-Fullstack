@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import DetailCard from "@/components/trips/DetailCard";
 import StatusBadge from "@/components/common/StatusBadge";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,9 @@ import { toPayableRow } from "@/lib/operatorPayment";
 import { useReceivablesStore } from "@/store/useReceivablesStore";
 import { useOperatorPaymentsStore } from "@/store/useOperatorPaymentsStore";
 import { cn } from "@/lib/utils";
+import LeadOriginDialog from "@/components/commissions/rates/LeadOriginDialog";
+import CommissionHistoryList from "@/components/commissions/rates/CommissionHistoryList";
+import { formatLeadOrigin, formatPercent } from "@/lib/commissionRates";
 
 function StatBox({ label, value, tone = "foreground", highlight }) {
   return (
@@ -66,6 +70,8 @@ export default function TripFinancialCard({ trip }) {
 
   const mayViewMoney = canAccess(Module.TRIPS, Action.VIEW_MONEY);
   const mayViewCommissions = canAccess(Module.COMMISSIONS, Action.VIEW);
+  const maySetRates = canAccess(Module.COMMISSIONS, Action.EDIT);
+  const [originOpen, setOriginOpen] = useState(false);
   const { data } = useCommissions({ tripId: trip?.id, limit: 20 }, { enabled: Boolean(trip?.id) && mayViewCommissions });
   const commissions = (data?.data ?? []).map(toCommissionRow);
 
@@ -102,8 +108,22 @@ export default function TripFinancialCard({ trip }) {
         <StatBox label="Profit after expenses" value={mayViewMoney ? f.profit : "—"} />
         <StatBox label="Margin" value={mayViewMoney ? f.margin : "—"} />
         <StatBox label="FET" value={f.fet} />
-        <StatBox label="Commissions" value={mayViewCommissions && data ? String(data.meta?.total ?? 0) : "—"} />
+        <StatBox label="Commissions" value={mayViewMoney && f.commissions !== "—" ? `−${f.commissions}` : "—"} />
+        <StatBox label="Tribeca net profit" value={mayViewMoney ? f.netProfit : "—"} tone="success" highlight={mayViewMoney} />
       </div>
+
+      {mayViewMoney && (
+        <div className="flex flex-wrap items-center gap-2 font-montserrat text-[12px]">
+          <span className="text-muted-foreground">Lead origin:</span>
+          <span className="font-semibold text-foreground">{formatLeadOrigin(trip?.leadOrigin)}</span>
+          {maySetRates && !trip?.isArchived && (
+            <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setOriginOpen(true)}>
+              <Pencil className="size-3.5" />
+              Change
+            </Button>
+          )}
+        </div>
+      )}
 
       {f.creditApplied > 0 && <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
         <StatBox label="Credit applied (before FET)" value={`−${f.creditBeforeFet}`} />
@@ -206,6 +226,13 @@ export default function TripFinancialCard({ trip }) {
                   {row.reference}
                 </Link>{" "}
                 · {row.recipient} · {row.structure}
+                {row.raw?.managementFeePercent != null && (
+                  <span className="text-muted-foreground">
+                    {" "}· fee {formatPercent(row.raw.managementFeePercent)} kept {row.managementFee}
+                  </span>
+                )}
+                {row.raw?.leadOrigin && <span className="text-muted-foreground"> · {formatLeadOrigin(row.raw.leadOrigin)}</span>}
+                {row.raw?.overridden && <span className="text-muted-foreground"> · overridden</span>}
               </span>
               <span className="flex items-center gap-2">
                 <span className="font-bold text-foreground">{row.amount}</span>
@@ -214,6 +241,16 @@ export default function TripFinancialCard({ trip }) {
             </Line>
           ))}
         </ul>
+      )}
+
+      {maySetRates && (
+        <div className="flex flex-col gap-2">
+          <p className="font-montserrat font-semibold text-[13px] text-foreground">Commission history</p>
+          <CommissionHistoryList filters={{ tripId: trip?.id }} limit={5} emptyMessage="No rate overrides or lead-origin changes on this booking" />
+        </div>
+      )}
+      {maySetRates && (
+        <LeadOriginDialog open={originOpen} onOpenChange={setOriginOpen} tripId={trip?.id} leadOrigin={trip?.leadOrigin ?? null} />
       )}
 
       {mayInvoice && (

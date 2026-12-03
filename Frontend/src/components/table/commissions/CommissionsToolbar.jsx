@@ -19,7 +19,8 @@ import { ARCHIVE_TABS } from "@/lib/archive";
 
 const ALL_STATUS = "All Status";
 const ALL_TYPES = "All Recipients";
-const TAB_LABELS = { [ARCHIVE_TABS.LIVE]: "Commissions", [ARCHIVE_TABS.ARCHIVED]: "Archived" };
+const HISTORY_TAB = "history";
+const TAB_LABELS = { [ARCHIVE_TABS.LIVE]: "Commissions", [ARCHIVE_TABS.ARCHIVED]: "Archived", [HISTORY_TAB]: "Rate history" };
 const TAB_IDS = Object.fromEntries(Object.entries(TAB_LABELS).map(([id, label]) => [label, id]));
 
 /**
@@ -44,6 +45,8 @@ export default function CommissionsToolbar({
   mayCreate = false,
   mayArchive = false,
   mayWrite = false,
+  /** B14a: offer the Rate history tab (Commissions · Set rates & overrides). */
+  mayViewHistory = false,
 }) {
   const canCreate = mayCreate || mayWrite;
   const canArchive = mayArchive || mayWrite;
@@ -55,11 +58,12 @@ export default function CommissionsToolbar({
   return (
     <div className="relative flex flex-col gap-3 p-4 w-full bg-sidebar border-b border-border">
       <FilterTabs
-        options={Object.values(TAB_LABELS)}
+        options={Object.entries(TAB_LABELS).filter(([id]) => id !== HISTORY_TAB || mayViewHistory).map(([, label]) => label)}
         value={TAB_LABELS[tab] ?? TAB_LABELS[ARCHIVE_TABS.LIVE]}
         onValueChange={(label) => setTab?.(TAB_IDS[label] ?? ARCHIVE_TABS.LIVE)}
       />
 
+      {tab === HISTORY_TAB ? null : (
       <div className="flex flex-wrap items-center justify-between gap-3 w-full">
         <div className="flex flex-wrap items-center gap-2">
           <SearchInput
@@ -100,6 +104,7 @@ export default function CommissionsToolbar({
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }

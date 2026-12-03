@@ -17,4 +17,9 @@ export const commissionsService = {
   removeMany: (ids) => request({ url: "/commissions/bulk-delete", method: "POST", data: { ids } }),
   restore: (id) => request({ url: `/commissions/${id}/restore`, method: "POST" }),
   restoreMany: (ids) => request({ url: "/commissions/bulk-restore", method: "POST", data: { ids } }),
+
+  /** B14a: `{ current, scheduled, history }` for an administrator; `{ current }` for a broker reading their own. */
+  rates: (params) => request({ url: "/commissions/rates", method: "GET", params }),
+  createRate: (payload) => request({ url: "/commissions/rates", method: "POST", data: payload }),
+  history: (params) => requestWithMeta({ url: "/commissions/history", method: "GET", params }),
 };

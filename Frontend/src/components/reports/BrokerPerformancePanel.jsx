@@ -13,11 +13,24 @@ const columns = [
   { key: "margin", label: "Margin", align: "right" },
 ];
 
+/** B14a: shown only when the API sent them (Commissions · View). */
+const commissionColumns = [
+  { key: "commissions", label: "Commissions", align: "right" },
+  { key: "netProfit", label: "Net profit", align: "right", cellClassName: () => "text-success" },
+];
+
 export default function BrokerPerformancePanel() {
   const { window } = useReportsParams();
   const query = useReportBrokers(window);
   const rows = useMemo(() => toBrokerRows(query.data?.data), [query.data]);
+  const withCommissions = rows.some((row) => row.commissions !== null);
   return (
-    <RankingPanel title="Broker Performance" query={query} rows={rows} columns={columns} emptyMessage="No trips in this period." />
+    <RankingPanel
+      title="Broker Performance"
+      query={query}
+      rows={rows}
+      columns={withCommissions ? [...columns, ...commissionColumns] : columns}
+      emptyMessage="No trips in this period."
+    />
   );
 }

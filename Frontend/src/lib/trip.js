@@ -252,7 +252,12 @@ export function toTripDetail(trip) {
       expensesExcluded: money(trip?.expensesExcluded),
       margin: margin(trip?.marginPercentage),
       hasFinancials: trip?.grossProfit !== undefined,
+      // B14a: commissions and Tribeca's net profit, both the server's.
+      commissions: money(trip?.commissionsTotal),
+      netProfit: money(trip?.netProfit),
     },
+    /** Who generated the lead (B14a). Absent without VIEW_MONEY; null = "Not set". */
+    leadOrigin: trip?.leadOrigin,
     internalNotes: trip?.internalNotes ?? null,
     clientNotes: trip?.clientNotes ?? null,
     isArchived: Boolean(trip?.deletedAt),

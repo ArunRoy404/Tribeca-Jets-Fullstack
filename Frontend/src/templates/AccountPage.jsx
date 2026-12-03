@@ -10,6 +10,8 @@ import TwoFactorDialog from "@/components/account/TwoFactorDialog";
 import SettingsCard from "@/components/settings/SettingsCard";
 import SettingRow from "@/components/settings/SettingRow";
 import SettingsButton from "@/components/settings/SettingsButton";
+import MyCommissionRates from "@/components/commissions/rates/MyCommissionRates";
+import { BROKER_ROLES } from "@/lib/roles";
 
 /** My Account — the signed-in user's own profile, password, two-factor and devices. */
 export default function AccountPage() {
@@ -35,6 +37,8 @@ export default function AccountPage() {
       ) : (
         <div className="flex flex-col gap-5 w-full max-w-4xl">
           <ProfileCard key={user.id} user={user} />
+
+          {BROKER_ROLES.has(user.role) && <MyCommissionRates userId={user.id} />}
 
           <SettingsCard title="Sign-in & security" description="Protect your own sign-in.">
             <SettingRow
