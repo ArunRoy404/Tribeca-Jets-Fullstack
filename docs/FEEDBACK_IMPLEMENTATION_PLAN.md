@@ -260,7 +260,12 @@ A1–A3). The developer's decisions (3 Dec):
 | B14 | Commissions | A1 rates per broker + management fee + booking override; A2 change history; R2-T3 transfer split and separate client reassignment (Q8) | yes |
 | B15 | Reimbursements and Ask AI | A3 agent reimbursements; R2-B3 Ask AI on OpenAI with its own switch, off by default | yes |
 
-Briefs: `docs/codex-prompts/feedback-b08-quick-fixes.md` onward.
+Briefs: `docs/codex-prompts/feedback-b08-quick-fixes.md` onward. B12,
+B14 and B15 are each two briefs, built in order: `b12a-fet-core`,
+`b12b-fet-reports`, `b13-expenses-receipts`, `b14a-commission-rates`,
+`b14b-trip-transfer`, `b15a-reimbursements`, `b15b-ask-ai`. B13 and B14a
+change the trip profit path in turn (expenses, then commissions and net
+profit), so they go in that order; B15a and B15b depend only on B12a/B13.
 
 ### Old B8–B12 (superseded 3 Dec 2026, kept for the record)
 

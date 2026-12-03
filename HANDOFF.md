@@ -56,7 +56,34 @@ for a review, and how the owner likes to work, is in
   migrations test-applied together on a throwaway copy. Assumptions in
   `reply-to-ari.txt` for Anthony: profit is not reduced by a credit;
   trip credits are "before FET" by default.
-- **Next:** the B12 brief (FET Accounting and the Accountant role).
+- **B12 is split into two briefs, both written and committed:**
+  `docs/codex-prompts/feedback-b12a-fet-core.md` and
+  `feedback-b12b-fet-reports.md`. Codex builds B12a, then B12b; Claude
+  reviews each. B12a also adds a "Referred clients" tab to Referrals —
+  B8 missed Ari's 19 Nov "should show in the Referrals section".
+- **The B13–B15 briefs are written (3 Dec, uncommitted)**, five files in
+  `docs/codex-prompts/`: `feedback-b13-expenses-receipts.md`,
+  `feedback-b14a-commission-rates.md`, `feedback-b14b-trip-transfer.md`,
+  `feedback-b15a-reimbursements.md`, `feedback-b15b-ask-ai.md`. Build in
+  that order after B12a/B12b (B13 then B14a both change trip profit).
+  Every decision Ari left open is stated in `reply-to-ari.txt` §2, and
+  §3's notification list now includes FET, transfer and reimbursement
+  events. Key choices: expenses count towards profit by default, only
+  `EXPENSES · APPROVE` (Admin) flips them; broker rates are append-only
+  rows with an effective date (today or later), copied onto an automatic
+  commission at booking; management fee = % of profit kept before the
+  broker's %; transfers go through one `TripsService.transfer()`, the
+  commission follows on the receiver's rates (keep / split by share
+  possible); reimbursements are overhead, not trip money; Ask AI is
+  read-only, hidden while its switch is off, keyword engine deleted.
+- **Next:** Codex builds B12a → B12b → B13 → B14a → B14b → B15a → B15b;
+  Claude reviews each.
+- **The developer's standing preferences (3 Dec):** go with Claude's
+  recommendation wherever Ari's answer is partial and state it in
+  `reply-to-ari.txt`; list decisions for information, do not wait on
+  them; migrations are test-applied to a throwaway DB copy during review,
+  and the dev DB, the Postman copy, Newman and the deploy all happen once
+  at the end; commit and push only when asked, in batches by concern.
 
 ### Read this first — 2 Dec 2026: Ari answered; redo the analysis first
 

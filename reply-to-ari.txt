@@ -162,9 +162,25 @@ answer says Anthony should not see client names. We follow the later
 answer: FET reports identify each line by booking and invoice number,
 with no client names. Tell us if the emailed report should include them.
 
-Receipts (Q7). Whoever may edit a trip may upload its receipt photos, and
-whoever may see the trip may see them. You can change this per person,
-like every other permission.
+Trip expenses (Q6). Each expense on a trip (Catering, Transportation, or
+Other with a description, plus the amount) counts towards the trip's
+profit when it is added, and so lowers every commission worked out from
+that profit. An admin can include or exclude each expense, or all of a
+trip's expenses at once; brokers can add expenses but not change whether
+they count. Expenses are internal: they never appear on a quote,
+itinerary, invoice or anything the client or a referral agent sees.
+Reports show profit after expenses, and expenses by category, counted by
+the trip's departure date like all trip money.
+
+Receipts (Q7). A receipt photo (or PDF) is attached to the expense it
+belongs to, so every receipt says what it was for and which trip. Brokers
+can add expenses and receipts to their own trips and see them there;
+admins see them all. A new "Expenses & Receipts" page under Finance lists
+every expense and receipt in one place. The Legitimate / Potential /
+Non-expense labels from your 19 November list are not added for now, as
+you said no other fields are needed; including or excluding an expense is
+what changes the figures. You can change who sees and adds expenses per
+person, like every other permission.
 
 Airports in the itinerary builder (Q11). Airports will be editable in the
 builder. Changing one there also updates the trip, so the trip, the
@@ -185,11 +201,69 @@ event added, removed or sent to different people.
 Commission per broker (additional request 1). Unless you tell us
 otherwise:
   - "Broker-generated" or "Tribeca-generated" is set on each booking,
-    pre-filled from the client's lead source, and an admin can change it.
-  - The management fee is a percentage set per broker (0 = waived) and
-    is taken out before the broker's commission is worked out.
-  - Each booking keeps the rates in force when it was confirmed, so
-    changing a broker's rates later never changes past bookings.
+    pre-filled from the client's lead source, and an admin can change it
+    (with a reason). Website, both Facebook groups and Referral count as
+    Tribeca-generated; Direct, Travel Agent and Other count as
+    broker-generated. Tell us if any of these should be the other way.
+  - The management fee is a percentage of the trip's profit set per
+    broker (0 = waived). Tribeca keeps it, and the broker's percentage is
+    worked out on what is left. Example: $10,000 profit, 10% fee, 30%
+    rate: the fee is $1,000 and the broker's commission $2,700.
+  - "Profit" here is the trip's profit after the expenses that count
+    towards it (Q6).
+  - The broker's commission is created automatically when a trip is
+    booked, with the broker's rates in force that day. Changing a
+    broker's rates later never changes a booking already made.
+  - A rate change can start today or on a future date (for example, new
+    rates from 1 January). To correct a past booking, an admin overrides
+    that booking.
+  - Tribeca net profit on each trip and in Reports is the profit after
+    expenses less every commission on the trip (broker, referral agent or
+    anyone else).
+  - Only admins can change rates, lead origins and booking overrides.
+    This is a permission you can give per person. Each broker can see
+    their own current rates.
+
+Commission history (additional request 2). Every rate change, booking
+override, lead-origin change and transfer of a commission is recorded
+with the broker, the booking, the old and new figures, the reason (always
+required), the admin, the date and time and the effective date. Nobody
+can edit or delete it. Admins see it on the broker's profile, on the
+booking, and as one searchable list under Commissions.
+
+Trip transfer (Q8, and your 19 November Trips item 3). An admin
+transfers a trip directly. A broker asks for a transfer with a short note,
+and an admin approves or declines it; both sides are notified. The client
+stays with their broker. The transfer screen has a separate, unticked
+option to reassign the client permanently, shown only to people allowed
+to reassign clients. The broker's commission follows the trip by default,
+using the receiving broker's rates as they stood on the booking date. The
+admin can instead keep it with the original broker or split it between
+brokers by percentage (for example 60/40). Commissions for referral
+agents and others are never moved by a transfer.
+
+Referral agent reimbursements (additional request 3). Unless you tell us
+otherwise:
+  - Categories: Client meeting, Marketing, Entertainment, Networking and
+    Other (with a short description).
+  - No amount limit or monthly cap; every request is approved by a
+    person. The receipt (PDF, JPG or PNG) is required.
+  - "Related client or booking" is one of the agent's own referrals, as
+    agents cannot see your client list.
+  - An admin can approve a lower amount than requested, with a note the
+    agent sees. Decisions and notes appear in the agent's history; the
+    agent sees them as coming from Tribeca Jets, and your team sees which
+    admin made each one.
+  - Reimbursements are recorded and reported separately from
+    commissions, as their own entries in Transactions and their own line
+    in Reports, by payment date. They are company costs and do not
+    change any trip's profit.
+
+Ask AI (Q19). Until you approve it, Ask AI is switched off and does not
+appear in the CRM at all. The old Ask AI, which matched keywords and gave
+the poor answers you reported, has been removed rather than left running.
+When you switch it on, it can only read: it answers questions but makes
+no changes and sends no documents.
 
 
 3. ANSWERS TO YOUR QUESTIONS
@@ -218,6 +292,15 @@ Events and who is told:
   - A quote is about to expire: the quote's broker.
   - A flight's status changes: the trip's broker (unless they changed
     it themselves).
+  - FET is due in 3 days, due today, or overdue and not yet sent to the
+    accountant (daily while unsent): everyone allowed to see FET
+    Accounting.
+  - A broker asks to transfer a trip: everyone allowed to reassign trips.
+    The broker is told when it is approved or declined, and the trip's
+    previous and new brokers are told when it moves.
+  - A referral agent submits or updates an expense: everyone allowed to
+    approve reimbursements. The agent is told of every decision and when
+    it is paid.
 Each reminder has its own on/off switch and timing in Settings. Every
 one of these appears in the bell inside the CRM; the company email switch
 turns off only the email copy, and the bell always shows them.
