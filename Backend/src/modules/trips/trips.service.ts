@@ -455,7 +455,9 @@ export class TripsService {
     _mail: MailService,
     // Optional only so unit specs that build the service by hand still compile.
     @Optional() private readonly notifications?: NotificationsService,
-    @Optional() @Inject(forwardRef(() => ClientCreditsService)) private readonly credits?: ClientCreditsService,
+    // Typed as a Pick: Trips and Client Credits import each other, and a class
+    // type here is evaluated at load time, before the other file exists (ESM).
+    @Optional() @Inject(forwardRef(() => ClientCreditsService)) private readonly credits?: Pick<ClientCreditsService, 'appliedToTrips'>,
   ) {}
 
   /** Every trip price read goes through this batched owner lookup. */

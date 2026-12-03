@@ -74,10 +74,14 @@ export class ClientCreditsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
-    private readonly clients: ClientsService,
+    // Both typed as a Pick and injected by forwardRef: Clients, Trips and Client
+    // Credits import one another, and a class type here is evaluated when the
+    // file loads (ESM), before the other file exists — the API would not start.
+    @Inject(forwardRef(() => ClientsService)) private readonly clients: Pick<ClientsService, 'subjectRef'>,
     // Trips (#11)'s second pass: the trip a credit was used towards is a real
     // link now, checked by the module that owns trips.
-    @Inject(forwardRef(() => TripsService)) private readonly trips: TripsService,
+    @Inject(forwardRef(() => TripsService))
+    private readonly trips: Pick<TripsService, 'assertCreditTarget' | 'creditPricingTarget'>,
   ) {}
 
   /** Owner read for already scoped trip ids. Totals are cents; no cash payment is created. */
