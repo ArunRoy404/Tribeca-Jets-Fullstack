@@ -171,7 +171,7 @@ export function toTripRow(trip) {
     total: money(trip?.totalPrice),
     fet: money(trip?.fetAmount),
     fetRate: trip?.fetRate ?? null,
-    profit: money(trip?.grossProfit),
+    profit: money(trip?.profit),
     // The client's billing across this trip's invoices (Receivables, #16) and
     // what its operators billed and were paid (Operator Payments, #17), both
     // computed by the API — a dash for a role that may not read them.
@@ -247,6 +247,9 @@ export function toTripDetail(trip) {
       total: money(trip?.totalPrice),
       operatorCost: money(trip?.operatorCost),
       grossProfit: money(trip?.grossProfit),
+      profit: money(trip?.profit),
+      expensesIncluded: money(trip?.expensesIncluded),
+      expensesExcluded: money(trip?.expensesExcluded),
       margin: margin(trip?.marginPercentage),
       hasFinancials: trip?.grossProfit !== undefined,
     },

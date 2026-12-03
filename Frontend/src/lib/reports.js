@@ -141,7 +141,7 @@ export function toReportTiles(summary) {
   if (!summary) return [];
   return [
     { label: "TOTAL REVENUE", value: formatMoney(summary?.revenue), tone: "success" },
-    { label: "TOTAL PROFIT", value: formatMoney(summary?.profit), tone: "info" },
+    { label: "PROFIT (AFTER EXPENSES)", value: formatMoney(summary?.profit), tone: "info" },
     { label: "FET COLLECTED", value: formatMoney(summary?.collected?.fet), tone: "purple" },
     { label: "TOTAL TRIPS", value: String(summary?.tripCount ?? DASH), tone: "warning" },
   ];
@@ -154,7 +154,8 @@ export function toFinancialSummary(summary) {
     { label: "Total Revenue", value: formatMoney(summary?.revenue), tone: "success" },
     { label: "Total FET Collected", value: formatMoney(summary?.collected?.fet), tone: "info" },
     { label: "Cash Collected", value: formatMoney(summary?.collected?.cash), tone: "success" },
-    { label: "Total Profit", value: formatMoney(summary?.profit), tone: "purple" },
+    ...(summary?.expensesIncluded == null ? [] : [{label:"Expenses included",value:formatMoney(summary?.expensesIncluded),tone:"destructive"},{label:"Expenses excluded",value:formatMoney(summary?.expensesExcluded),tone:"foreground"}]),
+    { label: "Profit (after expenses)", value: formatMoney(summary?.profit), tone: "purple" },
     { label: "Profit Margin", value: percent(summary?.marginPercentage), tone: "foreground" },
     { label: "Avg Revenue / Trip", value: formatMoney(summary?.averageRevenue), tone: "foreground" },
     { label: "Avg Profit / Trip", value: formatMoney(summary?.averageProfit), tone: "foreground" },

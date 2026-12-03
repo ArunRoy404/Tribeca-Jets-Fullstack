@@ -5,6 +5,7 @@
  * invalidating `["clients"]` also clears `["clients", "detail", id]`.
  */
 export const queryKeys = {
+  expenses: { all: ["trip-expenses"], list: p => ["trip-expenses","list",p], stats: p => ["trip-expenses","stats",p], detail: id => ["trip-expenses","detail",id] },
   fet: { all: ["fet"], list: params => ["fet", "list", params], summary: params => ["fet", "summary", params], detail: id => ["fet", "detail", id], irsList: params => ["fet", "irs", params] },
   fbos: { all: ["airport-fbos"], list: params => ["airport-fbos", "list", params ?? {}], detail: id => ["airport-fbos", "detail", id] },
   auth: {

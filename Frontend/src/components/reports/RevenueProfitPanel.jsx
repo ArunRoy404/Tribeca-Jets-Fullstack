@@ -14,7 +14,7 @@ export default function RevenueProfitPanel() {
 
   return (
     <ChartPanel
-      title={`REVENUE & PROFIT BY ${SERIES_BUCKET_NOUNS[revenueBy].toUpperCase()}`}
+      title={`REVENUE & PROFIT (AFTER EXPENSES) BY ${SERIES_BUCKET_NOUNS[revenueBy].toUpperCase()}`}
       bucket={revenueBy}
       onBucketChange={setRevenueBy}
       query={query}

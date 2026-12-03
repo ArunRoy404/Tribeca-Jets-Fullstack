@@ -79,7 +79,7 @@ export default function RevenueProfitChart({ data }) {
                       label={month.label}
                       rows={[
                         { label: "Revenue", value: formatK(month.revenue), color: "var(--color-border)" },
-                        { label: "Profit", value: formatK(month.profit), color: "var(--color-primary)" },
+                        { label: "Profit (after expenses)", value: formatK(month.profit), color: "var(--color-primary)" },
                       ]}
                     />
                   </div>

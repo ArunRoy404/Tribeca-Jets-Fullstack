@@ -9,7 +9,7 @@ const columns = [
   { key: "client", label: "Client", align: "left" },
   { key: "trips", label: "Trips", align: "right" },
   { key: "revenue", label: "Revenue", align: "right", cellClassName: () => "text-success" },
-  { key: "profit", label: "Profit", align: "right", cellClassName: () => "text-purple" },
+  { key: "profit", label: "Profit (after expenses)", align: "right", cellClassName: () => "text-purple" },
 ];
 
 export default function TopClientsPanel() {

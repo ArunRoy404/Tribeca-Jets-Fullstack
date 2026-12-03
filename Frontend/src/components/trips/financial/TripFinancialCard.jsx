@@ -98,6 +98,8 @@ export default function TripFinancialCard({ trip }) {
         <StatBox label="Client Balance" value={billing.balance ?? "—"} tone={billing.rawState === "OVERDUE" ? "destructive" : "foreground"} />
         <StatBox label="Operator Cost" value={mayViewMoney ? f.operatorCost : "—"} />
         <StatBox label="Gross Profit" value={mayViewMoney ? f.grossProfit : "—"} tone="success" highlight={mayViewMoney} />
+        {canAccess(Module.EXPENSES, Action.VIEW) && <StatBox label="Expenses (included)" value={f.expensesIncluded === "—" ? "—" : `−${f.expensesIncluded}`} />}
+        <StatBox label="Profit after expenses" value={mayViewMoney ? f.profit : "—"} />
         <StatBox label="Margin" value={mayViewMoney ? f.margin : "—"} />
         <StatBox label="FET" value={f.fet} />
         <StatBox label="Commissions" value={mayViewCommissions && data ? String(data.meta?.total ?? 0) : "—"} />

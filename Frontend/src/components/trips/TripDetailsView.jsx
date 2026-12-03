@@ -14,6 +14,7 @@ import TripFlightRouteCard from "@/components/trips/tripRoute/TripFlightRouteCar
 import TripFlightInfoCard from "@/components/trips/flightInfo/TripFlightInfoCard";
 import TripClientCard from "@/components/trips/client/TripClientCard";
 import TripOperatorCard from "@/components/trips/operator/TripOperatorCard";
+import TripExpensesCard from "@/components/expenses/TripExpensesCard";
 import TripFinancialCard from "@/components/trips/financial/TripFinancialCard";
 import TripProgressCard from "@/components/trips/progress/TripProgressCard";
 import TripActionBar from "@/components/trips/actions/TripActionBar";
@@ -69,6 +70,7 @@ export default function TripDetailsView({ trip }) {
             </div>
             <div id="financial-card">
               <TripFinancialCard trip={trip} />
+              <TripExpensesCard trip={trip} />
             </div>
             <TripProgressCard trip={trip} />
             {/* Client adjustment #5's trip timeline: notes people write,

@@ -8,7 +8,7 @@ import RankingPanel from "./RankingPanel";
 const columns = [
   { key: "broker", label: "Broker", align: "left" },
   { key: "revenue", label: "Revenue", align: "right", cellClassName: () => "text-success" },
-  { key: "profit", label: "Profit", align: "right", cellClassName: () => "text-purple" },
+  { key: "profit", label: "Profit (after expenses)", align: "right", cellClassName: () => "text-purple" },
   { key: "trips", label: "Trips", align: "right" },
   { key: "margin", label: "Margin", align: "right" },
 ];

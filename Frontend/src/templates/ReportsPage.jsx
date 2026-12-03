@@ -1,3 +1,4 @@
+import ExpensesByCategory from "@/components/reports/ExpensesByCategory";
 import Reveal from "@/components/common/Reveal";
 import ReportsStats from "@/components/reports/ReportsStats";
 import ReportsToolbar from "@/components/reports/ReportsToolbar";
@@ -16,6 +17,7 @@ export default function ReportsPage() {
         <div className="flex flex-col gap-4 sm:gap-6 w-full bg-white border border-border rounded-lg p-4 sm:p-6">
           <ReportsToolbar />
           <ReportsStats />
+          <ExpensesByCategory />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 items-start">
