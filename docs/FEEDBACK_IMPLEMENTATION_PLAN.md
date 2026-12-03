@@ -231,7 +231,46 @@ the Postman copy; live-checked against a local mail server; Postman
 verified. The failed-email task from B6 is now a notification. The email
 opt-out waits on Q15.
 
-## B8 — Invoices and credit (waits on Q17, Q3)
+## Re-plan, 3 Dec 2026 — after Ari's answers
+
+Ari answered Q1–Q19 in writing on 2 Dec
+(`reviews/Tribeca_Jets_CRM_Developer_Responses.pdf`) and sent three new
+requests (`reviews/Tribeca_Jets_CRM_Additional_Developer_Notes.pdf`,
+A1–A3). The developer's decisions (3 Dec):
+
+- **Ari's answers are taken as written.** Where an answer was partial or
+  missing, Claude's recommendation is built and stated to Ari in
+  `reply-to-ari.txt` (root), which is kept current as batches land and
+  **sent once every batch below is done**.
+- **Nothing waits on Ari any more.** FET is built to Ari's stated rules,
+  with the IRS reminder date as a setting, for Anthony to check on screen
+  afterwards. The font and the jet image slot in whenever they arrive.
+  Ask AI is built behind its own switch.
+- **Codex builds, Claude briefs and reviews**, as before. The old
+  B8–B12 below are replaced by this list; their content moved into it.
+
+| Batch | Name | Covers | Migration |
+|---|---|---|---|
+| B8 | Quick fixes | R2-C2 / R2-C2b (Add Referral, Referred by — Q9, Q10), R2-C6 (Contract — Q13), R1-11 rule (minimum hours — Q14), R2-C4 (FBOs per leg — Q12), R2-C5 (airports in the builder — Q11), R2-N opt-out (company switch — Q18) | yes |
+| B9 | Invitations | #35 invite by link; admin sends or requires a reset (Q15) | yes |
+| B10 | Reminders and alerts | Follow-ups, invoices, operator bills, quote expiry, flight status — through `notify()` (scope #33) | maybe |
+| B11 | Invoices and credit | R2-F4 tripless invoices with an FET tick (Q5); R2-F1b credit before FET (Q3) | yes |
+| B12 | FET Accounting | R2-FET to Q1–Q4; `ACCOUNTANT` role (FET only, no client names) | yes |
+| B13 | Expenses and receipts | R2-F6 (Q6, per-trip include/exclude), R2-F7 (photo only, Q7) | yes |
+| B14 | Commissions | A1 rates per broker + management fee + booking override; A2 change history; R2-T3 transfer split and separate client reassignment (Q8) | yes |
+| B15 | Reimbursements and Ask AI | A3 agent reimbursements; R2-B3 Ask AI on OpenAI with its own switch, off by default | yes |
+
+Briefs: `docs/codex-prompts/feedback-b08-quick-fixes.md` onward.
+
+### Old B8–B12 (superseded 3 Dec 2026, kept for the record)
+
+Invoices and credit → B11. FET Accounting → B12 (its five-brief split
+still applies). Expenses and receipts → B13. Trips, clients, referrals,
+look → B8 (referrals, FBOs, airports, contract, minimum hours), B9 (the
+invitation), B14 (trip transfer); the font and jet image slot in on
+arrival. Ask AI → B15.
+
+#### Old B8 — Invoices and credit
 
 - **R2-F4:** `Invoice.tripId` optional; tripless invoices scoped by client;
   the ceiling applies only with a trip; reports and the portal handle both.
@@ -239,7 +278,7 @@ opt-out waits on Q15.
   `CLIENT_CREDIT` payment and the linked credit APPLICATION, with both
   balance guards, re-checked on restore.
 
-## B9 — FET Accounting (waits on Q1, Q2, Q3, Q5)
+#### Old B9 — FET Accounting
 
 Split into five briefs:
 1. `FET` permission module (locked for Broker, Assistant, Referral Agent),
@@ -253,13 +292,13 @@ Split into five briefs:
 5. FET-included pricing mode in `quotes.pricing.ts`, read by quotes,
    trips, invoices, reports and commissions; both modes pinned by tests.
 
-## B10 — Expenses and receipts (waits on Q6, Q7)
+#### Old B10 — Expenses and receipts
 
 `TripExpense` (Catering / Transportation / Other + amount, internal, in
 Reports; changes profit only if Q6 says so) and `Receipt` under Finance
 (photo, classification, the fields Q7 names).
 
-## B11 — Trips, clients, referrals, look (waits on several answers)
+#### Old B11 — Trips, clients, referrals, look
 
 R2-T3 trip transfer (Q8; uses B7), R2-C2 referred by and desk Log
 referral (Q9, Q10), R2-C4 airport FBOs (Q12), R2-C5 itinerary airports
@@ -267,7 +306,7 @@ referral (Q9, Q10), R2-C4 airport FBOs (Q12), R2-C5 itinerary airports
 Q14), R1-11 minimum-hours rule (R1 Q1), the invitation password (R1 Q2).
 Cut into briefs by what is answered first.
 
-## B12 — Ask AI on OpenAI (waits on Q19)
+#### Old B12 — Ask AI on OpenAI
 
 The in-app assistant runs on the WhatsApp assistant's OpenAI agent and read
 tools, with the caller's own permissions (D12); auto-scroll fixed. The
