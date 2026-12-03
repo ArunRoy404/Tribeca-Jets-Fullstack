@@ -2915,3 +2915,23 @@ Related modules updated in the same pass:
 - Email Templates: `FET_REPORT` category and merge fields (`report_number`, `report_period`, `report_entry_count`, `report_fet_total`, `accountant_name`); a FET report is a third recipient kind beside client and operator; CC on the sent log.
 - Mail core: `MailMessage.cc`; `MailOutcomes.sent` beside `failed`; the SMTP driver treats a send where the primary recipient was not accepted as a permanent failure, even if a CC was.
 - Settings: the Accountant section, read by Email Templates and the FET screen.
+
+## Feedback B13 — Expenses & Receipts (3 Dec 2026, built; migration and live checks deferred)
+
+Working in code (and run against a throwaway copy of the dev database in review): `EXPENSES` module (VIEW / CREATE / EDIT / APPROVE / ARCHIVE / EXPORT; APPROVE locked for Broker and Assistant; Referral Agent and Accountant locked out); trip expenses (Catering / Transportation / Other with text, amount, date, receipt), included in profit by default, include / exclude per row or all on a trip by `EXPENSES · APPROVE`; receipts uploaded through the global surface, stored by foreign key, streamed through the expense; trip card and Finance ledger with filters, Archived tab, bulk archive / restore, totals tiles and CSV / Excel export; audit on the trip's timeline.
+
+Waiting:
+
+| Removed or not built | Why | What would bring it back |
+|---|---|---|
+| Receipt classification — Legitimate / Potential / Non-expense (19 Nov) | Ari Q7: "additional receipt fields are not necessary at this stage"; the include / exclude flag is the classification that changes money | Ari asking for it |
+
+Related modules updated in the same pass:
+- Trips: `profit` (gross profit less included expenses), `expensesIncluded` / `expensesExcluded` on reads for Expenses · View holders; the money block shows Gross profit, Expenses (included), Profit after expenses; Trips stats now sum through `tallyTrips` (revenue excludes FET, as Reports always did).
+- Commissions: every percent-of-profit estimate and the amount recorded at completion read `profit` through `TripsService.profitByTrip`; no private `priceQuote` call remains.
+- Reports and Dashboard: Profit is after included expenses; Reports adds included / excluded totals and "Expenses by category" (screen, PDF, Excel sheet, CSV block), hidden without Expenses · View.
+- Client Credits: its ceiling check prices the trip through `pricedRows` with the prospective credit.
+- Settings exports: trip export "Profit (after expenses)"; commission export's effective value from `profitByTrip`.
+- WhatsApp: `get_trip` returns profit, and expense totals for Expenses · View holders.
+- Boot: fixed an import cycle (Trips ↔ Client Credits ↔ Clients) that stopped the API starting since B11 — see AGENTS.md, "This is not the Nest/Prisma you know".
+

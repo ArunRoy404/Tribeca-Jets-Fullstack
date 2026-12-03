@@ -556,3 +556,51 @@ steps; with the log driver nothing is marked reported, by design.
   and the API refuses with 403. An Accountant with Send can send a FET
   report and cannot email anything else.
 - [ ] **No auto-send.** Nothing is sent without someone pressing Send.
+
+## B13 — Expenses & Receipts (3 Dec 2026) · one migration
+
+Built by Codex, which hit its usage limit as its final checks started;
+review, checks and fixes by Claude (3 Dec). Fixed: receipts could not be
+attached at all (the dialog stored the upload object, not its URL); an
+edit that re-sent a receipt uploaded by someone else was refused;
+categories showed as CATERING on exports and the Reports PDF; the trip
+card repeated trip / client / broker columns. **Also fixed: the API had
+not been able to start since B11** (an import cycle between Trips, Client
+Credits and Clients). B8–B13 test-applied on a throwaway copy (empty
+schema diff), the API started on it, and the flow below was run there:
+profit 9,000 → 8,500 with a $500 expense included and back when excluded;
+a 10% commission's estimate 450 → 400 → 450; the receipt's bytes
+returned exactly; Reports' category block in CSV and PDF; a broker
+refused include / exclude (403); a referral agent refused the list (403).
+
+**Before testing:** an Admin whose permissions were saved before B12a/B13
+does not get FET Accounting or Expenses & Receipts automatically (stored
+sets are never rewritten). Tick them in Users & Roles → the person →
+permissions. The Super Admin always has everything.
+
+- [ ] **Add an expense.** A trip with an operator cost → Expenses card →
+  Add expense: Catering, $500, a receipt photo. Saved with a thumbnail;
+  the money block shows Gross profit, Expenses (included) −$500.00,
+  Profit after expenses $500 lower.
+- [ ] **Other needs text.** Category Other with no description: the field
+  says required and the save is refused, naming it.
+- [ ] **Receipt.** Click the thumbnail: it opens full size. A PDF receipt
+  shows a download link instead.
+- [ ] **Include / exclude.** As an admin: Exclude all → the badge says
+  Excluded, profit goes back up. Include all → down again. Tick one row →
+  Exclude selected.
+- [ ] **Broker.** As a broker: add an expense to your own trip (no
+  include / exclude controls, a note says an approver decides); edit it;
+  no Expenses card data for another broker's trip.
+- [ ] **Commission.** On a trip with a 10% of profit commission, add an
+  included $500 expense: the estimate drops by $50; exclude it: back.
+- [ ] **Finance › Expenses & Receipts.** Every expense with trip, client,
+  broker, receipt and badge; filters (trip, client, broker, category,
+  included, has receipt, departure dates) stay in the URL; two totals
+  tiles; Export CSV / Excel; remove and restore (single and bulk); the
+  Archived tab still opens receipts.
+- [ ] **Reports.** Profit is labelled "after expenses"; Expenses included
+  / excluded in the summary; "Expenses by category" below the tiles, and
+  in the Excel export as its own sheet and in the PDF.
+- [ ] **Never on client documents.** The quote, itinerary and invoice
+  PDFs and the client portal show no expense.

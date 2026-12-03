@@ -980,6 +980,28 @@ at `/portal` — its own five-item navigation in the CRM's shell, with each role
 routed to its own area — and the standard-commission inputs on the team
 member form.
 
+### 33. Expenses & Receipts ✅ *(Feedback B13, 3 December 2026)*
+
+**Ari's 19 Nov Finance items 6–7, settled by his answers Q6–Q7.** A trip's
+internal costs — Catering, Transportation, Other (with text) — each with an
+optional receipt photo or PDF. Internal only: never on a client document.
+
+**Why it sits after Trips:** every expense hangs off a trip (a real foreign
+key, Restrict), inherits the trip's row scope through
+`TripsService.visibleWhere`, and changes the trip's profit — so it could not
+exist before Trips, and Trips, Commissions, Reports and the Dashboard all
+read it back through the one price lookup (`pricedRows`).
+
+**Built:** `trip_expenses` with an include/exclude flag (default included;
+only `EXPENSES · APPROVE` changes it, one row or "include all / exclude all"
+per trip); the receipt stored by upload foreign key and streamed through the
+expense (the third `openVouched` caller); a card on the trip's page and the
+Finance › Expenses & Receipts ledger with filters, Archived tab, bulk
+archive / restore, totals and CSV / Excel export; profit after included
+expenses everywhere money is summed; Reports' "Expenses by category",
+counted by trip departure. The 19 Nov receipt classification (Legitimate /
+Potential / Non-expense) is not built — Ari Q7.
+
 ---
 
 ## The rules that apply everywhere

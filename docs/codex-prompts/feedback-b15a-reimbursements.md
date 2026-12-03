@@ -359,7 +359,7 @@ Do **not** edit any `.md` file (AGENTS.md, docs/, HANDOFF, the tracker, the chec
 
 ## Checks
 
-While working, run only the tests for the files you touch (`npx vitest run <path>`), never the full suite. Never run a formatter over a whole file — change only the lines you need (B12b reformatted five files and buried its change in the diff). Write characters such as `·`, `—` and `→` as they are, in UTF-8; B12b wrote `?` for each. Once, at the end, run:
+While working, run only the tests for the files you touch (`npx vitest run <path>`), never the full suite. Never run a formatter over a whole file — change only the lines you need (B12b reformatted five files and buried its change in the diff). Write characters such as `·`, `—` and `→` as they are, in UTF-8; B12b wrote `?` for each. A constructor parameter whose service imports yours back is typed `Pick<X, …>` and injected with `@Inject(forwardRef(() => X))` — a class type there stops the API starting (AGENTS, "This is not the Nest/Prisma you know"; B11 shipped one, found in B13's review). Once, at the end, run:
 
 ```
 cd Backend

@@ -18,8 +18,10 @@ this file is **the order and the shape** of the build.
 2. Codex builds it — always Codex, never Claude (developer, 27 Nov). One
    batch at a time, never two in flight.
 3. Claude reviews the diff against the brief and `AGENTS.md`, runs
-   `npm test`, typecheck, lint and build on both apps, and fixes what is
-   wrong.
+   `npm test`, typecheck, lint and build on both apps, test-applies the
+   migrations to a throwaway copy, **starts the API on that copy and runs
+   the batch's main flow against it** (B13, 3 Dec: the API had not started
+   since B11, invisible to every test), and fixes what is wrong.
 4. **Same pass, docs — every batch, no exceptions (developer, 27 Nov):**
    tracker status → `done`; tester reply → `final`;
    `feedback-replies/PROGRESS_FOR_ARI.md` (the batch's lines → ✅ in plain

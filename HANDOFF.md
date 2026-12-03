@@ -105,8 +105,21 @@ for a review, and how the owner likes to work, is in
   exemption, `FetReportItem`; MODULES §26 Accountant rows; status). Its
   Postman requests are listed in the brief for the final pass.
   **FET Accounting (R2-FET) is complete.**
-- **Next:** Codex builds B13 → B14a → B14b → B15a → B15b; Claude reviews
-  each.
+- **B12a and B12b committed and pushed** (5 commits, `21392d1`…`e0b0c18`).
+- **B13 (Expenses & Receipts) is built (Codex — it hit its usage limit as
+  the final checks started) and reviewed (Claude), uncommitted.** Claude
+  ran the checks and **started the API on a throwaway copy for the first
+  time since B11: it crashed on start** — an ESM import cycle (Trips ↔
+  Client Credits ↔ Clients) in constructor types, present in the pushed
+  commit too. Fixed with `Pick<>` types + `forwardRef` (rule in AGENTS,
+  "This is not the Nest/Prisma you know"); reviews now start the API.
+  Also fixed: receipts could not be attached (dialog stored the upload
+  object); re-sent receipt refused on edit; category labels on exports /
+  PDF; lint warnings; generated enum in the DTO. Live on the copy: profit,
+  commission, receipt bytes, Reports, broker and partner refusals all
+  correct. 1,559 tests, lints clean, tsc, build (50 pages). Existing
+  admins need FET / Expenses ticked in Users & Roles (stored sets).
+- **Next:** Codex builds B14a → B14b → B15a → B15b; Claude reviews each.
 - **The developer's standing preferences (3 Dec):** go with Claude's
   recommendation wherever Ari's answer is partial and state it in
   `reply-to-ari.txt`; list decisions for information, do not wait on

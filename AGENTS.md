@@ -177,6 +177,10 @@ never needs refuses the referral agent (403) by stored role, in
 **Document Vault** sensitive categories (passports, IDs) require `DOCUMENTS · VIEW_SENSITIVE` on reads.
 **Charter Rates** is the first "money" case, decided by the owner: its reads
 need Quotes · View money, and changing a rate is administrators only.
+**Expenses** (B13) is cost data, not picker data: its reads need
+`EXPENSES · VIEW` and the controller carries `@StaffOnly()`; the Accountant
+is not allowlisted. Only `EXPENSES · APPROVE` (Admin; locked for brokers
+and assistants) includes or excludes an expense from profit.
 
 **A picked airport is checked with `AirportsService.usable(id, label)`** —
 live, or a 400 naming the field ("does not exist", or "KTEB has been
@@ -341,6 +345,16 @@ exactly did the client see on the 9th?" cannot be answered by recalculating —
 a snapshot that recomputes from today's tax rate is not a snapshot. So
 `QuoteVersion` writes every computed figure out in full and never updates one.
 Redundancy is the point there; anywhere else it is the bug.
+
+A trip's **profit** is gross profit less its **included** expenses (Ari Q6,
+B13, 3 Dec 2026), computed in `priceQuote` from
+`TripExpensesService.includedByTrip`, threaded through
+`TripsService.pricedRows` with the credits — the one trip price lookup;
+`profitByTrip` is its batched form for commissions. `tallyTrips`, Reports,
+the Dashboard and every percent-of-profit commission read `profit`;
+`grossProfit` stays for the trip's own money block. A new expense is
+included by default. Expenses never appear on a client document, the
+client portal, a merge field or a partner view.
 
 A **reported** FET entry is frozen; corrections are `FetAdjustment` rows. An unreported entry is kept in step with its payment by `FetService` (Feedback B12a, 3 Dec 2026). Payment synchronization and its audit entries run in the payment transaction. Credits never create FET entries.
 
@@ -728,6 +742,7 @@ the airport's default.
 Version specifics that break habits learned from older releases:
 
 - **ESM.** `"type": "module"`, `moduleResolution: nodenext`. **Every relative import ends in `.js`**, even though the source is `.ts`. Top-level `await` is available.
+- **Two services that import each other cannot name each other's class as a constructor type.** Decorator metadata evaluates the type when the file loads, and under ESM the other class is not defined yet: `ReferenceError: Cannot access 'X' before initialization`, and the API does not start. Type the parameter `Pick<X, 'methodA' | 'methodB'>` and inject it with `@Inject(forwardRef(() => X))` (`TripsService` ↔ `ClientCreditsService` ↔ `TripExpensesService` are the pattern). Unit tests never load the app this way, so this is invisible to `npm test` — B11 shipped it and nothing started until B13's review (3 Dec 2026). **A review starts the API** (`node dist/main` against the throwaway copy) before calling a batch done.
 - **vitest + oxlint**, not jest + eslint. `npm test` runs `vitest run`.
 - **Prisma 7.** Driver adapters are mandatory (`@prisma/adapter-pg`); config lives in `prisma7.config.ts`; the generator is `prisma-client` (emits TypeScript into `src/generated/prisma/`, which is **generated — never edit it**). The schema is a **multi-file folder**, `prisma/schema/*.prisma`, one file per domain. Enums are emitted as const objects, so import from `generated/prisma/enums.js` and use `UserRole.ADMIN`, never a string literal.
 - **`@nestjs/throttler` and `nestjs-zod` do not support Nest 12.** We hand-roll `RateLimitGuard` and `createZodDto`. Do not add either package back.
@@ -1510,7 +1525,11 @@ closes a leak that permissions alone would not:
   second caller is the Document Vault (`GET /documents/:id/file`), and it
   closes the matching hole on the way in: a document may only be filed on a
   file its filer could already read, or the vouched read would publish
-  someone else's private upload to everyone who can see the folder.
+  someone else's private upload to everyone who can see the folder. The
+  third caller is an expense receipt (`GET /trip-expenses/:id/receipt`,
+  B13), with the same rule on the way in: a receipt is stored only if its
+  attacher could already read the file — checked when the receipt changes,
+  never on an edit that re-sends the stored one.
 - **A partner response never carries desk data.** `partnerView()` in the
   referrals and commissions services strips notes, the broker and every price
   input. The agent sees their commission, never the profit it was derived

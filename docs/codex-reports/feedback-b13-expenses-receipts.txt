@@ -1,0 +1,25 @@
+Started: B13 and prerequisite briefs/reports read; named rule sections read.
+1 done: EXPENSES catalogue and all role decisions; APPROVE locked for Broker/Assistant.
+Decision: no grant migration; expenses are a new power held by nobody before B13.
+2 done: expense CRUD, scoped filters/stats/export, bulk/archive/restore, include/exclude and Trip audit.
+3 done: FK receipts, readable-file validation and scoped vouched byte route; archived receipts retained.
+Profit done: pricing, batched trip lookup, tally and commission readers use post-expense profit.
+Decision: expense writes lock their Trip to serialize with completion/cancellation.
+Reports done: departure-window categories, permission-hidden expense totals and export sheet/CSV block/PDF.
+Mismatch: legacy Trip stats used client total as revenue; shared tally now excludes FET consistently.
+Decision: clientId filter added because the screen explicitly requires its picker.
+Screens done: trip card and Finance ledger, private photo/PDF upload, URL filters, mobile cards, archive/bulk controls.
+Decision: only creation refuses a cancelled trip; existing expense history remains adjustable.
+Caller Trips: list/detail/reportRows/stats/periodFigures/uninvoiced/leg amounts use pricedRows with credits and expenses.
+Caller billingTarget: pricedRows with credits/expenses; client projection explicitly removes expense/profit fields.
+Caller ClientCredits validation: pricedRows with prospective credits override and the same expense maps.
+Caller Commissions: list/detail/partner/stats/movements/totals use batched Trips.profitByTrip.
+Caller completion: both status and last-leg paths pass transaction-pricedRows callback with credits/expenses.
+Caller Settings exports: trips use pricedRows; commissions use profitByTrip; quote exports stay quote-only.
+Caller WhatsApp: get_trip reads owner profit plus permitted expense fields; assistant prices quotes only.
+Caller Quotes/QuoteVersion/client portal quote PDFs: quote-only pricing, no trip expenses.
+Gross-profit reads: Trip display keeps gross separately; stats/Reports/Settings/rankings/commissions now use profit.
+Gross-profit reads: WhatsApp retains labeled gross alongside profit; pure commission arguments now receive profit.
+Tests done: 71 focused tests passed across 6 files; scope/approval/receipt bytes/privacy/pricing/report cases covered.
+Decision: Reports expense categories follow the existing booked/flown trip population and departure window.
+Checks in progress: final one-time full commands; migration not applied.
