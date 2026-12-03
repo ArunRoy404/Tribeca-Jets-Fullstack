@@ -10,7 +10,6 @@ import {
 } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 import SettingsCard from "../SettingsCard";
-import SettingRow from "../SettingRow";
 import SettingsSelect from "../SettingsSelect";
 import SettingsButton from "../SettingsButton";
 import SettingsSectionStatus from "../SettingsSectionStatus";
@@ -121,14 +120,6 @@ export default function QuoteDefaultsSection() {
             </button>
           </div>
         </div>
-
-        <SettingRow
-          label="Apply FET by default"
-          description={`Federal Excise Tax is calculated at ${defaults?.defaultFetPercent || "—"}% unless the trip is marked Non-FET / Exempt.`}
-          checked={defaults?.applyFetByDefault}
-          onCheckedChange={set("applyFetByDefault")}
-          disabled={!canEdit}
-        />
       </SettingsCard>
 
       <SettingsCard

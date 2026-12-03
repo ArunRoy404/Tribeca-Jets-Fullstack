@@ -40,6 +40,7 @@ const initialState = {
   basePrice: "",
   operatorCost: "",
   fetEnabled: undefined,
+  fetIncluded: undefined,
   fetRate: undefined,
 
   internalNotes: "",
@@ -176,6 +177,7 @@ export const useCreateTripStore = create((set) => ({
       basePrice: str(trip?.basePrice),
       operatorCost: trip?.operatorCost === undefined ? "" : str(trip?.operatorCost),
       fetEnabled: trip?.fetEnabled,
+      fetIncluded: trip?.fetIncluded,
       fetRate: trip?.fetRate,
       internalNotes: str(trip?.internalNotes),
       clientNotes: str(trip?.clientNotes),

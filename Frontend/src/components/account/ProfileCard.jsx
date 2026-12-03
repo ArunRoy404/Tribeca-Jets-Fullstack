@@ -11,11 +11,13 @@ import { useUpdateProfile } from "@/hooks/auth";
 import { uploadUrl } from "@/services/uploads.service";
 import { formatUserRole, getFullName } from "@/lib/user";
 import { optionalText } from "@/lib/form";
+import { isAccountantRole } from "@/lib/roles";
 
 /**
  * Your own name, phone, photo and time zone. Email and role are shown, not edited —
  * the email is the sign-in identity, and a role is an administrator's call.
  * Mounted with `key={user.id}` so the draft starts from the loaded profile.
+ * The Accountant gets no photo control: the API refuses that login uploads.
  */
 export default function ProfileCard({ user }) {
   const [form, setForm] = useState({
@@ -33,6 +35,7 @@ export default function ProfileCard({ user }) {
   const savedTimeZone = user?.timeZone ?? null;
   // The browser prompt can update the profile while this card is open.
   const timeZone = form.timeZone?.before === savedTimeZone ? form.timeZone.value : savedTimeZone;
+  const mayUploadPhoto = !isAccountantRole(user?.role);
   const companyDefaultLabel = user?.companyTimeZone ? `Company default (${user.companyTimeZone})` : "Company default";
 
   return (
@@ -56,21 +59,23 @@ export default function ProfileCard({ user }) {
             name={getFullName({ firstName: form.firstName, lastName: form.lastName })}
             className="size-16 text-[18px]"
           />
-          <div className="flex flex-wrap items-start gap-2.5">
-            <FileUpload
-              kind="image"
-              visibility="PUBLIC"
-              accept="image/png,image/jpeg,image/webp"
-              buttonLabel={form.avatarUrl ? "Change Photo" : "Upload Photo"}
-              onUploaded={(data) => setForm((prev) => ({ ...prev, avatarUrl: data?.url ?? null }))}
-              className="[&_[data-slot=button]]:h-auto [&_[data-slot=button]]:py-2.5 [&_[data-slot=button]]:text-[14px]"
-            />
-            {form.avatarUrl && (
-              <SettingsButton type="button" onClick={() => setForm((prev) => ({ ...prev, avatarUrl: null }))}>
-                Remove Photo
-              </SettingsButton>
-            )}
-          </div>
+          {mayUploadPhoto && (
+            <div className="flex flex-wrap items-start gap-2.5">
+              <FileUpload
+                kind="image"
+                visibility="PUBLIC"
+                accept="image/png,image/jpeg,image/webp"
+                buttonLabel={form.avatarUrl ? "Change Photo" : "Upload Photo"}
+                onUploaded={(data) => setForm((prev) => ({ ...prev, avatarUrl: data?.url ?? null }))}
+                className="[&_[data-slot=button]]:h-auto [&_[data-slot=button]]:py-2.5 [&_[data-slot=button]]:text-[14px]"
+              />
+              {form.avatarUrl && (
+                <SettingsButton type="button" onClick={() => setForm((prev) => ({ ...prev, avatarUrl: null }))}>
+                  Remove Photo
+                </SettingsButton>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">

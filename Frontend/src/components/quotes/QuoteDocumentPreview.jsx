@@ -4,7 +4,7 @@ import { DocumentHeading, DocumentSection, DocumentGrid, DocumentRoute, Document
 
 export default function QuoteDocumentPreview({ quote, aircraft, clientEmail, broker, photos }) {
   const prices = [["Base Charter Price", quote?.basePrice], ...(quote?.lineItems?.map(item => [item.label, item.amount]) ?? [])];
-  if (quote?.fetEnabled) prices.push([`Federal Excise Tax (${quote?.fetRateLabel})`, quote?.fet]);
+  if (quote?.fetEnabled) prices.push([`${quote?.fetIncluded ? "Includes " : ""}Federal Excise Tax (${quote?.fetRateLabel})`, quote?.fet]);
   return <div className="flex flex-col gap-5 w-full min-w-0">
     <TribecaLetterhead document />
     <DocumentHeading title={`QUOTE · Charter Quotation${quote?.version ? ` · Version ${quote.version}` : ""}`} status={quote?.status} reference={quote?.reference} subtitle={`Prepared for ${quote?.client || "—"}`} date={`Valid until ${quote?.expiry || "—"}`} />

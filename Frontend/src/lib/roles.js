@@ -30,8 +30,21 @@ export function isAdministratorRole(role) {
   return role === "SUPER_ADMIN" || role === "ADMIN";
 }
 
+/**
+ * The FET-only login (B12a). The API refuses it every route outside FET
+ * Accounting, its own account and its notifications, uploads included; this
+ * only decides where it lands and what to render.
+ */
+export const ACCOUNTANT = "ACCOUNTANT";
+
+export function isAccountantRole(role) {
+  return role === ACCOUNTANT;
+}
+
 export const PORTAL_HOME = "/portal";
 export const CRM_HOME = "/dashboard";
+export const FET_HOME = "/dashboard/fet-accounting";
+const ACCOUNTANT_AREA = [FET_HOME, "/dashboard/account", "/dashboard/notifications"];
 
 /**
  * Where a signed-in user belongs: the portal for a partner, the CRM for staff.
@@ -42,13 +55,15 @@ export const CRM_HOME = "/dashboard";
  * screens.
  */
 export function homeFor(role) {
-  return isPartnerRole(role) ? PORTAL_HOME : CRM_HOME;
+  if (isPartnerRole(role)) return PORTAL_HOME;
+  return isAccountantRole(role) ? FET_HOME : CRM_HOME;
 }
 
 const inArea = (path, home) => path === home || String(path ?? "").startsWith(`${home}/`);
 
 /** Whether `path` lies inside the area `role` is allowed to use. */
 export function belongsIn(role, path) {
+  if (isAccountantRole(role)) return ACCOUNTANT_AREA.some((home) => inArea(path, home));
   return inArea(path, homeFor(role));
 }
 

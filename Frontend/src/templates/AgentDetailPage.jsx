@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useMemo, useState } from "react";
+import ReferredClients from "@/components/referrals/ReferredClients";
 import CommonCard from "@/components/common/CommonCard";
 import AgentDetailHeader from "@/components/leads-agents/AgentDetailHeader";
 import AgentDetailStats from "@/components/leads-agents/AgentDetailStats";
@@ -93,6 +94,7 @@ export default function AgentDetailPage({ params }) {
         <AgentDetailStats agent={agent} />
       </div>
 
+      <div className="p-4 sm:p-6"><ReferredClients referredByUserId={rawId} /></div>
       {/* Main Details Wrapper using CommonCard */}
       <CommonCard className="m-4 md:m-6 border border-border overflow-hidden bg-white">
         {/* Tab Navigation / Header */}

@@ -12,6 +12,7 @@
  */
 
 export const Module = {
+  FET: "FET",
   DASHBOARD: "DASHBOARD",
   TRIPS: "TRIPS",
   SCHEDULE: "SCHEDULE",

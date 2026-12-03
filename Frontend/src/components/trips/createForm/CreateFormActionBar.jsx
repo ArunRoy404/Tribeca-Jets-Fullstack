@@ -66,6 +66,7 @@ export default function CreateFormActionBar() {
       basePrice: optionalNumber(draft.basePrice, opts),
       operatorCost: optionalNumber(draft.operatorCost, opts),
       fetEnabled: draft.fetEnabled,
+      fetIncluded: draft.fetIncluded,
       internalNotes: optionalText(draft.internalNotes, opts),
       clientNotes: optionalText(draft.clientNotes, opts),
     };

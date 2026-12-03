@@ -32,7 +32,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
+import FetModeSelect from "@/components/common/FetModeSelect";
 import { Checkbox } from "@/components/ui/checkbox";
 import FormField from "@/components/trips/FormField";
 import TripRequestPicker from "@/components/trip-requests/TripRequestPicker";
@@ -113,6 +113,7 @@ const EMPTY_FORM = {
   operatorCost: "",
   depositAmount: "",
   fetEnabled: undefined,
+  fetIncluded: undefined,
   lineItems: [],
   terms: undefined,
   internalNotes: "",
@@ -140,7 +141,7 @@ export default function AddQuoteDialog() {
   const seesFinancials = canAccess(Module.QUOTES, Action.VIEW_MONEY);
 
   const [form, setForm] = useState(EMPTY_FORM);
-  const effectiveFetEnabled = form.fetEnabled ?? (!editing ? settings?.applyFetByDefault : undefined);
+  const effectiveFetEnabled = form.fetEnabled;
   const effectiveTerms = form.terms ?? (!editing ? settings?.defaultQuoteTerms : undefined) ?? "";
   const [fieldErrors, setFieldErrors] = useState({});
   const setField = (field) => (value) => {
@@ -276,7 +277,8 @@ export default function AddQuoteDialog() {
       !editing
         ? {
             ...EMPTY_FORM,
-            fetEnabled: settings?.applyFetByDefault,
+            fetEnabled: undefined,
+            fetIncluded: undefined,
             ...(draft ?? {}),
           }
         : {
@@ -298,6 +300,7 @@ export default function AddQuoteDialog() {
             operatorCost: editing.rawOperatorCost ?? "",
             depositAmount: editing.rawDeposit ?? "",
             fetEnabled: editing.fetEnabled,
+            fetIncluded: editing.fetIncluded,
             lineItems: (editing.lineItems ?? []).map((li) => ({
               key: `li-${++lineItemSeq}`,
               label: li.label === "—" ? "" : (li.label ?? ""),
@@ -358,7 +361,9 @@ export default function AddQuoteDialog() {
   // else the edited quote's rate, else the default a new quote is saved with.
   const previewInputs = {
     basePrice: Number(trimmedBase),
+    originAirportId: form.originAirportId || undefined, destinationAirportId: form.destinationAirportId || undefined,
     fetEnabled: effectiveFetEnabled,
+      fetIncluded: form.fetIncluded,
     ...(editingFetRate !== null ? { fetRate: editingFetRate } : {}),
     operatorCost: optionalNumber(form.operatorCost),
     lineItems: validLineItemsForPreview,
@@ -373,8 +378,10 @@ export default function AddQuoteDialog() {
     const handle = setTimeout(() => {
       fetchPricePreview(
         {
+          originAirportId: form.originAirportId || undefined, destinationAirportId: form.destinationAirportId || undefined,
           basePrice: Number(trimmedBase),
           fetEnabled: effectiveFetEnabled,
+      fetIncluded: form.fetIncluded,
           // An edited quote keeps the rate it was saved with; the preview
           // must price at that rate, not the default a new quote gets.
           ...(editingFetRate !== null ? { fetRate: editingFetRate } : {}),
@@ -388,7 +395,7 @@ export default function AddQuoteDialog() {
       );
     }, 400);
     return () => clearTimeout(handle);
-  }, [hasValidBase, trimmedBase, effectiveFetEnabled, editingFetRate, form.operatorCost, validLineItemsForPreview, fetchPricePreview, previewKey]);
+  }, [hasValidBase, trimmedBase, effectiveFetEnabled, form.fetIncluded, form.originAirportId, form.destinationAirportId, editingFetRate, form.operatorCost, validLineItemsForPreview, fetchPricePreview, previewKey]);
 
   // ---- The live preview document ---------------------------------------------
   // Shaped like `lib/quote.js`'s `toQuoteRow()` so the reused cards below read
@@ -438,6 +445,7 @@ export default function AddQuoteDialog() {
 
       basePrice: hasValidBase ? formatMoney(Number(trimmedBase)) : "—",
       fetEnabled: effectiveFetEnabled,
+      fetIncluded: form.fetIncluded,
       fetRateLabel: formatFetRate(fetRateShown),
       fet: effectiveFetEnabled === false ? "Not charged" : effectivePricePreview ? formatMoney(effectivePricePreview.fetAmount) : "—",
       lineItems: previewLineItems,
@@ -467,7 +475,7 @@ export default function AddQuoteDialog() {
       isArchived: editing?.isArchived ?? false,
     };
   }, [
-    editing, hasValidBase, trimmedBase, effectiveFetEnabled, fetRateShown, form.departureDate, form.returnDate,
+    editing, hasValidBase, trimmedBase, effectiveFetEnabled, form.fetIncluded, fetRateShown, form.departureDate, form.returnDate,
     form.validUntil, form.quotedAircraft, form.passengers, effectiveTerms, form.internalNotes,
     form.depositAmount, form.operatorCost, selectedClient, selectedBroker,
     selectedOperator, selectedOriginAirport, selectedDestinationAirport,
@@ -513,6 +521,7 @@ export default function AddQuoteDialog() {
       passengers: optionalNumber(form.passengers, clear),
       basePrice: optionalNumber(form.basePrice),
       fetEnabled: effectiveFetEnabled,
+      fetIncluded: form.fetIncluded,
       operatorCost: optionalNumber(form.operatorCost, clear),
       depositAmount: optionalNumber(form.depositAmount, clear),
       lineItems: validLineItemsForPreview,
@@ -771,6 +780,7 @@ export default function AddQuoteDialog() {
               <SuggestedPricePicker
                 operatorCost={form.operatorCost}
                 fetEnabled={effectiveFetEnabled}
+                fetIncluded={form.fetIncluded}
                 fetRate={editingFetRate ?? undefined}
                 lineItems={validLineItemsForPreview}
                 basePrice={form.basePrice}
@@ -787,15 +797,10 @@ export default function AddQuoteDialog() {
                   Federal Excise Tax ({formatFetRate(fetRateShown)})
                 </span>
                 <span className="font-montserrat text-[11px] text-muted-foreground">
-                  Charged on the base charter price. Turn off for an exempt
-                  international leg.
+                  Defaulted from the itinerary. Changing applicability requires FET · Edit.
                 </span>
               </div>
-              {effectiveFetEnabled === undefined ? <span className="text-muted-foreground">—</span> : <Switch
-                checked={effectiveFetEnabled}
-                onCheckedChange={setField("fetEnabled")}
-                className="data-checked:bg-warning"
-              />}
+              <FetModeSelect editing={Boolean(editing)} defaultEnabled={effectivePricePreview?.itineraryFetEnabled} enabled={form.fetEnabled} included={form.fetIncluded} onChange={mode => setForm(previous => ({ ...previous, ...mode }))} />
             </div>
 
             {/* Extras — catering, ground transportation, de-icing. Mirrors

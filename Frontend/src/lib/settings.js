@@ -1,4 +1,3 @@
-
 /**
  * The Settings sections, in the order the left-hand nav lists them.
  *
@@ -29,14 +28,24 @@ export const SETTINGS_SECTIONS = [
     label: "CRM & Quote Defaults",
     description: "Pricing, FET and workflow defaults",
     title: "CRM & Quote Defaults",
-    subtitle: "Set pricing, tax, quote, trip and client workflow defaults used by brokers.",
+    subtitle:
+      "Set pricing, tax, quote, trip and client workflow defaults used by brokers.",
+  },
+  {
+    id: "accountant",
+    label: "Accountant",
+    title: "Accountant",
+    description: "FET report recipient and defaults",
+    subtitle:
+      "Prepare reports for your accountant. Emails are sent only when you click Send.",
   },
   {
     id: "security",
     label: "Security & Session",
     description: "2FA, inactivity logout and sessions",
     title: "Security & Session",
-    subtitle: "Configure account protection, inactivity logout and signed-in sessions.",
+    subtitle:
+      "Configure account protection, inactivity logout and signed-in sessions.",
   },
   {
     // Owner's decision, 15 Oct 2026: only failed sign-ins and emailed codes
@@ -54,14 +63,16 @@ export const SETTINGS_SECTIONS = [
     label: "Notifications & Automation",
     description: "Alerts, reminders and automation",
     title: "Notifications & Automation",
-    subtitle: "Control alerts, reminders, automated messages and who receives them.",
+    subtitle:
+      "Control alerts, reminders, automated messages and who receives them.",
   },
   {
     id: "whatsapp",
     label: "WhatsApp & AI",
     description: "Assistant credentials and linked phone",
     title: "WhatsApp & AI",
-    subtitle: "Configure the WhatsApp assistant and verify the phone it answers.",
+    subtitle:
+      "Configure the WhatsApp assistant and verify the phone it answers.",
     superAdminOnly: true,
   },
   {
@@ -74,11 +85,14 @@ export const SETTINGS_SECTIONS = [
   },
 ];
 
-export const SETTINGS_SECTION_IDS = SETTINGS_SECTIONS.map((section) => section.id);
+export const SETTINGS_SECTION_IDS = SETTINGS_SECTIONS.map(
+  (section) => section.id,
+);
 export const DEFAULT_SETTINGS_SECTION = SETTINGS_SECTION_IDS[0];
 
 export const sectionById = (id) =>
-  SETTINGS_SECTIONS.find((section) => section.id === id) ?? SETTINGS_SECTIONS[0];
+  SETTINGS_SECTIONS.find((section) => section.id === id) ??
+  SETTINGS_SECTIONS[0];
 
 /** Markup presets offered beside the default markup field, in percent. */
 export const MARKUP_PRESETS = [10, 15, 20, 25];
@@ -153,7 +167,8 @@ export const FAILED_SIGN_IN_SCOPE_OPTIONS = [
 
 /** What each scope means, shown under the choice. */
 export const FAILED_SIGN_IN_SCOPE_HINTS = {
-  ACCOUNT_AND_IP: "Recommended. A colleague's typing mistakes never pause anyone else, even in the same office.",
+  ACCOUNT_AND_IP:
+    "Recommended. A colleague's typing mistakes never pause anyone else, even in the same office.",
   ACCOUNT:
     "Also stops guessing spread over many networks — but anyone who knows an email address can pause that person.",
   IP: "Everyone in one office shares one count, whichever account they type.",
@@ -228,8 +243,20 @@ export const IMPORT_MAX_MB = 25;
 
 /** The destination fields a source column can map onto, per import type. */
 export const IMPORT_TARGET_FIELDS = {
-  CLIENTS: ["Client Name", "Primary Email", "Primary Phone", "Lead Source", "Preferred Airports"],
-  OPERATORS: ["Operator Name", "Email", "Phone", "Certification", "Base Airport"],
+  CLIENTS: [
+    "Client Name",
+    "Primary Email",
+    "Primary Phone",
+    "Lead Source",
+    "Preferred Airports",
+  ],
+  OPERATORS: [
+    "Operator Name",
+    "Email",
+    "Phone",
+    "Certification",
+    "Base Airport",
+  ],
   AIRCRAFT: ["Tail Number", "Model", "Category", "Seats", "Operator"],
   AIRPORTS: ["ICAO", "IATA", "Name", "City", "Country"],
 };
@@ -238,7 +265,8 @@ export const IMPORT_TARGET_FIELDS = {
  * The backup schedule the server runs (docs/DEPLOYMENT-VPS.md). A fact about
  * the deployment, not a setting — so it is stated, never offered as a control.
  */
-export const BACKUP_POLICY = "Daily at 03:00 UTC to Cloudflare R2, kept for 30 days.";
+export const BACKUP_POLICY =
+  "Daily at 03:00 UTC to Cloudflare R2, kept for 30 days.";
 
 /** Quick links the Integrations tab opens in a new tab. */
 export const QUICK_LINKS = [
@@ -277,6 +305,14 @@ export const QUICK_LINKS = [
  * - `bool`, `enum` — the same either side.
  */
 export const SETTINGS_FIELDS = {
+  accountant: {
+    accountantName: "nullableText",
+    accountantEmail: "nullableText",
+    accountantCc: "emails",
+    fetReportSubject: "nullableText",
+    fetReportBody: "nullableText",
+    fetReportPeriod: "enum",
+  },
   company: {
     companyName: "text",
     companyTimeZone: "text",
@@ -303,7 +339,6 @@ export const SETTINGS_FIELDS = {
     defaultMarkupPercent: "number",
     quoteValidityHours: "number",
     defaultFetPercent: "number",
-    applyFetByDefault: "bool",
     followUpIntervalDays: "number",
     defaultLeadStage: "enum",
     defaultQuoteTerms: "text",
@@ -325,6 +360,9 @@ export const SETTINGS_FIELDS = {
     codeAttemptLimit: "limit",
   },
   notifications: {
+    fetDueDays: "number",
+    fetWarningDays: "number",
+    fetReminders: "bool",
     notificationEmailsEnabled: "bool",
     flightAlertsToBrokers: "bool",
     followUpReminders: "bool",
@@ -342,8 +380,18 @@ export function settingsToForm(section, values) {
   return Object.fromEntries(
     Object.entries(fields).map(([key, kind]) => {
       const value = values?.[key];
-      if (kind === "number") return [key, value === null || value === undefined ? "" : String(value)];
-      if (kind === "limit") return [key, value === null ? NEVER : value === undefined ? "" : String(value)];
+      if (kind === "number")
+        return [
+          key,
+          value === null || value === undefined ? "" : String(value),
+        ];
+      if (kind === "limit")
+        return [
+          key,
+          value === null ? NEVER : value === undefined ? "" : String(value),
+        ];
+      if (kind === "emails") return [key, (value ?? []).join(", ")];
+      if (kind === "nullableText") return [key, value ?? ""];
       if (kind === "text" || kind === "upload") return [key, value ?? ""];
       if (kind === "bool") return [key, Boolean(value)];
       return [key, value ?? ""];
@@ -357,14 +405,27 @@ export function settingsToForm(section, values) {
  */
 export function settingsPayload(section, form, saved) {
   const fields = SETTINGS_FIELDS[section] ?? {};
-  const changed = Object.entries(fields).filter(([key]) => form?.[key] !== saved?.[key]);
+  const changed = Object.entries(fields).filter(
+    ([key]) => form?.[key] !== saved?.[key],
+  );
   if (changed.length === 0) return null;
   return {
     [section]: Object.fromEntries(
       changed.map(([key, kind]) => {
         const value = form[key];
-        if (kind === "number") return [key, value === "" ? null : Number(value)];
-        if (kind === "limit") return [key, value === NEVER || value === "" ? null : Number(value)];
+        if (kind === "number")
+          return [key, value === "" ? null : Number(value)];
+        if (kind === "limit")
+          return [key, value === NEVER || value === "" ? null : Number(value)];
+        if (kind === "emails")
+          return [
+            key,
+            value
+              .split(",")
+              .map((v) => v.trim())
+              .filter(Boolean),
+          ];
+        if (kind === "nullableText") return [key, value.trim() || null];
         if (kind === "text") return [key, value.trim()];
         if (kind === "upload") return [key, value || null];
         return [key, value];

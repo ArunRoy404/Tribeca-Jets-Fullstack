@@ -7,6 +7,7 @@ import { useUnsavedChangesGuard } from "@/hooks/common/useUnsavedChangesGuard";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import { DEFAULT_SETTINGS_SECTION, sectionById } from "@/lib/settings";
 import SettingsNav from "@/components/settings/SettingsNav";
+import AccountantSection from "@/components/settings/sections/AccountantSection";
 import CompanyBrandingSection from "@/components/settings/sections/CompanyBrandingSection";
 import QuoteDefaultsSection from "@/components/settings/sections/QuoteDefaultsSection";
 import SecuritySection from "@/components/settings/sections/SecuritySection";
@@ -20,6 +21,7 @@ const SECTIONS = {
   defaults: QuoteDefaultsSection,
   security: SecuritySection,
   rateLimits: RateLimitsSection,
+  accountant: AccountantSection,
   notifications: NotificationsSection,
   // Integrations is hidden (7 Oct 2026) — see SETTINGS_SECTIONS.
   data: DataSection,
@@ -31,7 +33,10 @@ export default function SettingsPage() {
   const { data: me } = useCurrentUser();
   const isSuperAdmin = me?.role === "SUPER_ADMIN";
   const requested = sectionById(section);
-  const current = requested.superAdminOnly && !isSuperAdmin ? sectionById(DEFAULT_SETTINGS_SECTION) : requested;
+  const current =
+    requested.superAdminOnly && !isSuperAdmin
+      ? sectionById(DEFAULT_SETTINGS_SECTION)
+      : requested;
   const Section = SECTIONS[current.id];
   const [whatsappDirty, setWhatsappDirty] = useState(false);
   const isWhatsapp = current.id === "whatsapp";
@@ -48,13 +53,29 @@ export default function SettingsPage() {
         <h2 className="font-montserrat font-bold text-[22px] sm:text-[28px] leading-normal text-foreground">
           {current.title}
         </h2>
-        <p className="font-montserrat text-[13px] leading-normal text-muted-foreground">{current.subtitle}</p>
+        <p className="font-montserrat text-[13px] leading-normal text-muted-foreground">
+          {current.subtitle}
+        </p>
       </div>
 
       <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 items-start w-full">
-        <SettingsNav value={current.id} onChange={changeSection} isSuperAdmin={isSuperAdmin} />
-        <div key={current.id} className="flex flex-1 flex-col gap-5 min-w-0 w-full">
-          {isWhatsapp ? <WhatsappSettingsSection onDirtyChange={setWhatsappDirty} requestLeave={guard.requestLeave} /> : <Section />}
+        <SettingsNav
+          value={current.id}
+          onChange={changeSection}
+          isSuperAdmin={isSuperAdmin}
+        />
+        <div
+          key={current.id}
+          className="flex flex-1 flex-col gap-5 min-w-0 w-full"
+        >
+          {isWhatsapp ? (
+            <WhatsappSettingsSection
+              onDirtyChange={setWhatsappDirty}
+              requestLeave={guard.requestLeave}
+            />
+          ) : (
+            <Section />
+          )}
         </div>
       </div>
       <ConfirmDialog {...guard.dialog} />

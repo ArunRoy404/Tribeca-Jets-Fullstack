@@ -12,6 +12,7 @@ export function useCreateItinerary() {
   return useMutation({
     mutationFn: (payload) => itinerariesService.create(payload),
     onSuccess: (data) => {
+      if (data?.fetOverrideRetained) toastSuccess("The itinerary default changed; the existing FET override was retained.");
       invalidate(queryKeys.itineraries.all, queryKeys.trips.all);
       toastSuccess(`Itinerary built for ${data?.tripReference}`);
     },

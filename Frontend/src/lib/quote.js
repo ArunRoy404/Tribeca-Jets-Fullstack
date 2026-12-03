@@ -154,6 +154,7 @@ export function toQuoteRow(quote) {
     basePrice: formatMoney(quote?.basePrice),
     rawBasePrice: quote?.basePrice ?? null,
     fetEnabled: quote?.fetEnabled,
+    fetIncluded: quote?.fetIncluded,
     fetRate: quote?.fetRate ?? null,
     fetRateLabel: formatFetRate(quote?.fetRate),
     fet: quote?.fetEnabled ? formatMoney(quote?.fetAmount) : "Not charged",

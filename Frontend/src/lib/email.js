@@ -21,6 +21,7 @@ export const EMAIL_TEMPLATE_CATEGORIES = [
   "EMPTY_LEG",
   "PAYMENT",
   "TRAVEL_AGENT",
+  "FET_REPORT",
   "GENERAL",
 ];
 const CATEGORY_LABELS = {
@@ -31,23 +32,34 @@ const CATEGORY_LABELS = {
   EMPTY_LEG: "Empty Leg",
   PAYMENT: "Payment",
   TRAVEL_AGENT: "Travel Agent",
+  FET_REPORT: "FET Report",
   GENERAL: "General",
 };
-export const formatEmailCategory = (value) => (value ? (CATEGORY_LABELS[value] ?? value) : DASH);
+export const formatEmailCategory = (value) =>
+  value ? (CATEGORY_LABELS[value] ?? value) : DASH;
 
 /** Offered when composing, or switched off — the filter's wire values are the API's booleans. */
 export const TEMPLATE_ACTIVITY = ["true", "false"];
-export const formatTemplateActivity = (value) => (value === "true" ? "Active" : value === "false" ? "Inactive" : DASH);
+export const formatTemplateActivity = (value) =>
+  value === "true" ? "Active" : value === "false" ? "Inactive" : DASH;
 
 export const EMAIL_STATUSES = ["QUEUED", "SENT", "LOGGED", "FAILED"];
-const STATUS_LABELS = { QUEUED: "Sending", SENT: "Sent", LOGGED: "Not delivered", FAILED: "Failed" };
-export const formatEmailStatus = (value) => (value ? (STATUS_LABELS[value] ?? value) : DASH);
+const STATUS_LABELS = {
+  QUEUED: "Sending",
+  SENT: "Sent",
+  LOGGED: "Not delivered",
+  FAILED: "Failed",
+};
+export const formatEmailStatus = (value) =>
+  value ? (STATUS_LABELS[value] ?? value) : DASH;
 
 /** What each status means, for the tooltip and the detail sheet. */
 export const EMAIL_STATUS_HINTS = {
-  QUEUED: "Accepted and waiting for the mail server — this usually takes a few seconds.",
+  QUEUED:
+    "Accepted and waiting for the mail server — this usually takes a few seconds.",
   SENT: "The mail server accepted it.",
-  LOGGED: "No mail server is configured, so it was recorded and delivered to nobody.",
+  LOGGED:
+    "No mail server is configured, so it was recorded and delivered to nobody.",
   FAILED: "The mail server refused it. Nothing was delivered.",
 };
 
@@ -58,7 +70,8 @@ export const EMAIL_STATUS_HINTS = {
  * nobody, and the record must not claim otherwise.
  */
 export const emailWillReachRecipient = (email) =>
-  email?.status === "SENT" || (email?.status === "QUEUED" && email?.willDeliver === true);
+  email?.status === "SENT" ||
+  (email?.status === "QUEUED" && email?.willDeliver === true);
 
 /** The tabs: the live library, the sent log, and the archived library. */
 export const EMAIL_TABS = { LIVE: "live", SENT: "sent", ARCHIVED: "archived" };
@@ -93,7 +106,11 @@ export function toSentEmail(email) {
     sentAt: formatTimestamp(email?.createdAt),
     to: email?.toName || DASH,
     toEmail: email?.toEmail || DASH,
-    recipientKind: email?.clientId ? "Client" : email?.operatorId ? "Operator" : DASH,
+    recipientKind: email?.clientId
+      ? "Client"
+      : email?.operatorId
+        ? "Operator"
+        : DASH,
     clientId: email?.clientId ?? null,
     client: email?.client ? displayName(email.client) : null,
     operator: email?.operator?.name ?? null,
@@ -113,7 +130,31 @@ export function toSentEmail(email) {
  * What the compose form sends: exactly one recipient, and only the records
  * that were actually named. Empty ids are dropped, never sent as "".
  */
-export function emailContext({ clientId, operatorId, tripId, quoteId, invoiceId, itineraryId, tripRequestId, operatorQuoteId, templateId } = {}) {
-  const context = { clientId, operatorId, tripId, quoteId, invoiceId, itineraryId, tripRequestId, operatorQuoteId, templateId };
-  return Object.fromEntries(Object.entries(context).filter(([, value]) => Boolean(value)));
+export function emailContext({
+  clientId,
+  operatorId,
+  tripId,
+  quoteId,
+  invoiceId,
+  itineraryId,
+  tripRequestId,
+  operatorQuoteId,
+  fetReportId,
+  templateId,
+} = {}) {
+  const context = {
+    clientId,
+    operatorId,
+    tripId,
+    quoteId,
+    invoiceId,
+    itineraryId,
+    tripRequestId,
+    operatorQuoteId,
+    fetReportId,
+    templateId,
+  };
+  return Object.fromEntries(
+    Object.entries(context).filter(([, value]) => Boolean(value)),
+  );
 }

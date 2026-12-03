@@ -10,6 +10,7 @@ export function useUpdateTrip() {
   return useMutation({
     mutationFn: (payload) => tripsService.update(payload),
     onSuccess: (data) => {
+      if (data?.fetOverrideRetained) toastSuccess("The itinerary default changed; the existing FET override was retained.");
       invalidate(queryKeys.trips.all, queryKeys.notes.all, queryKeys.clients.all);
       toastSuccess(`TJ-${data?.reference} saved`);
     },

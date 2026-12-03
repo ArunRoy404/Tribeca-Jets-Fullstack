@@ -16,6 +16,7 @@ export function useUpdateQuote() {
   return useMutation({
     mutationFn: (payload) => quotesService.update(payload),
     onSuccess: (data) => {
+      if (data?.fetOverrideRetained) toastSuccess("The itinerary default changed; the existing FET override was retained.");
       invalidate(queryKeys.quotes.all);
       toastSuccess(
         data?.version > 1

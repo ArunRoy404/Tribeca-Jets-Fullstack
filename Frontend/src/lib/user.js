@@ -9,6 +9,7 @@ import { uploadUrl } from "@/services/uploads.service";
  */
 
 const ROLE_LABELS = {
+  ACCOUNTANT: "Accountant",
   SUPER_ADMIN: "Super Admin",
   ADMIN: "Admin",
   BROKER: "Broker",
@@ -30,6 +31,7 @@ const STATUS_LABELS = {
  * `ASSIGNABLE_ROLES` on the backend.
  */
 export const ASSIGNABLE_ROLES = [
+  "ACCOUNTANT",
   "ADMIN",
   "BROKER",
   "ASSISTANT",

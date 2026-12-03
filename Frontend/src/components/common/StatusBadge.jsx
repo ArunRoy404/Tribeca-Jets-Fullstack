@@ -64,6 +64,11 @@ const STATUS_TONES = {
   Draft: "outline",
   "In Progress": "info",
   Upcoming: "warning",
+  // FET Accounting (B12a): a stage is computed by the API from the due date
+  "Ready to Send": "destructive",
+  "Sent to Accountant": "success",
+  Exempt: "outline",
+  "Paid to IRS": "success",
   High: "destructive",
   Medium: "warning",
   Low: "info",

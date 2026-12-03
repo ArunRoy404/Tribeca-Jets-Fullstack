@@ -1,4 +1,5 @@
 "use client";
+import CommonInput from "@/components/common/CommonInput";
 
 import { useSettingsSection } from "@/hooks/settings";
 import {
@@ -92,6 +93,11 @@ export default function NotificationsSection() {
         />
       </SettingsCard>
 
+      <SettingsCard title="FET deadlines" description="FET deadlines run from the client payment date; overdue reminders repeat daily while unsent.">
+        <SettingRow label="FET reminders" checked={notifications?.fetReminders} onCheckedChange={set("fetReminders")} disabled={!canEdit} />
+        <CommonInput type="number" label="FET due after payment (days)" min="0" max="365" value={notifications?.fetDueDays ?? ""} onChange={e => set("fetDueDays")(Number(e.target.value))} disabled={!canEdit} />
+        <CommonInput type="number" label="FET warning before due (days)" min="0" max="365" value={notifications?.fetWarningDays ?? ""} onChange={e => set("fetWarningDays")(Number(e.target.value))} disabled={!canEdit} />
+      </SettingsCard>
       <SettingsCard
         title="Timing"
         description="Reminders are checked every five minutes. Unpaid overdue invoices and bills repeat weekly."

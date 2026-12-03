@@ -5,7 +5,7 @@ import DetailCard from "@/components/trips/DetailCard";
 import FormField from "@/components/trips/FormField";
 import SuggestedPricePicker from "@/components/quotes/pricing/SuggestedPricePicker";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
+import FetModeSelect from "@/components/common/FetModeSelect";
 import { useCreateTripStore } from "@/store/useCreateTripStore";
 import { useQuotePricePreview } from "@/hooks/quotes";
 import { usePermissions } from "@/hooks/common/usePermissions";
@@ -26,9 +26,9 @@ import { useDeskDefaults } from "@/hooks/settings";
  * Receivables (#16). Fields for either here would be stored nowhere.
  */
 export default function CreateFinancialsCard() {
-  const { basePrice, operatorCost, fetEnabled: chosenFet, fetRate: savedFetRate, editingId, setField } = useCreateTripStore();
+  const { legs, basePrice, operatorCost, fetIncluded, fetEnabled: chosenFet, fetRate: savedFetRate, editingId, setField } = useCreateTripStore();
   const { data: defaults } = useDeskDefaults();
-  const fetEnabled = chosenFet ?? (!editingId ? defaults?.applyFetByDefault : undefined);
+  const fetEnabled = chosenFet;
   const fetRate = savedFetRate ?? (!editingId && defaults?.defaultFetPercent !== undefined ? defaults.defaultFetPercent / 100 : undefined);
   const { canAccess } = usePermissions();
   const seesFinancials = canAccess(Module.TRIPS, Action.VIEW_MONEY);
@@ -37,24 +37,25 @@ export default function CreateFinancialsCard() {
   const [priced, setPriced] = useState(null);
   const base = optionalNumber(basePrice);
 
+  const previewKey = JSON.stringify({ legs, base, operatorCost, fetEnabled, fetIncluded, fetRate });
   useEffect(() => {
     if (base === undefined) return undefined;
     const handle = setTimeout(() => {
       preview(
-        { basePrice: base, fetEnabled, fetRate, operatorCost: optionalNumber(operatorCost) },
-        { onSuccess: (data) => setPriced({ ...data, forBase: base }), onError: () => setPriced(null) },
+        { legs: legs?.map(leg => ({ originAirportId: leg?.originAirportId || undefined, destinationAirportId: leg?.destinationAirportId || undefined })), basePrice: base, fetEnabled, fetIncluded, fetRate, operatorCost: optionalNumber(operatorCost) },
+        { onSuccess: (data) => setPriced({ ...data, forKey: previewKey }), onError: () => setPriced(null) },
       );
     }, 400);
     return () => clearTimeout(handle);
-  }, [base, operatorCost, fetEnabled, fetRate, preview]);
+  }, [previewKey, legs, base, operatorCost, fetEnabled, fetIncluded, fetRate, preview]);
 
-  const current = base !== undefined && priced?.forBase === base ? priced : null;
+  const current = base !== undefined && priced?.forKey === previewKey ? priced : null;
 
   return (
     <DetailCard title="Financials" description="The client's price and the operator's cost. FET and profit are worked out by the server.">
       <div className="flex items-center justify-between rounded-sm bg-warning/10 px-3 py-2">
         <p className="font-montserrat font-semibold text-[13px] text-warning">FET applies{fetRate !== undefined ? ` (${formatFetRate(fetRate)})` : ""}</p>
-        {fetEnabled === undefined ? <span className="text-muted-foreground">—</span> : <Switch checked={fetEnabled} onCheckedChange={(v) => setField?.("fetEnabled", v)} />}
+        <FetModeSelect editing={Boolean(editingId)} defaultEnabled={current?.itineraryFetEnabled} enabled={fetEnabled} included={fetIncluded} onChange={mode => { setField?.("fetEnabled", mode?.fetEnabled); setField?.("fetIncluded", mode?.fetIncluded); }} />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -72,6 +73,7 @@ export default function CreateFinancialsCard() {
         <SuggestedPricePicker
           operatorCost={operatorCost}
           fetEnabled={fetEnabled}
+          fetIncluded={fetIncluded}
           fetRate={fetRate}
           lineItems={[]}
           basePrice={basePrice}
