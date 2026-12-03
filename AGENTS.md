@@ -82,6 +82,7 @@ permission is a **module** — one per sidebar screen — and an **action** in i
 - **Roles are Super Admin, Admin, Broker, Assistant** (the signed scope, §4)
   **and Referral Agent** (client adjustment #11). `SENIOR_BROKER` was
   withdrawn on 7 Oct 2026; its accounts became brokers.
+- **The Accountant** (Q4, 3 Dec 2026) holds only FET and reaches only routes marked `@OpenToAccountant()`; it never sees client names. FET reads require `FET · VIEW`, a deliberate financial-ledger exception to open picker reads.
 - **Each user stores their own set**, `users.permissions` =
   `{ MODULE: [ACTION] }`, seeded from the role's defaults at invitation and
   adjusted for that one person. Changing the role defaults later does not
@@ -340,6 +341,23 @@ exactly did the client see on the 9th?" cannot be answered by recalculating —
 a snapshot that recomputes from today's tax rate is not a snapshot. So
 `QuoteVersion` writes every computed figure out in full and never updates one.
 Redundancy is the point there; anywhere else it is the bug.
+
+A **reported** FET entry is frozen; corrections are `FetAdjustment` rows. An unreported entry is kept in step with its payment by `FetService` (Feedback B12a, 3 Dec 2026). Payment synchronization and its audit entries run in the payment transaction. Credits never create FET entries.
+
+**A FET report is a snapshot** (Feedback B12b, 3 Dec 2026): `FetReport`
+stores its lines, totals and entry count as generated and never recomputes
+them — the same exception as `QuoteVersion`; only sends are added. Its
+entries and corrections are marked reported **only when the mail server
+accepts the email** (`MailOutcomes.sent`, after the worker writes SENT) —
+stricter than `markSent`: LOGGED or FAILED marks nothing, and a resend
+never moves an earlier date. A report already sent, or with an email
+queued, cannot be archived. **FET reports carry no client names** (Ari
+Q4): trip and invoice numbers identify each line. **Nothing sends to the
+accountant automatically** (Ari, 19 Nov item 13); `FetService.generate`
+is callable by a future job, which would still go through the compose
+form's send.
+
+**FET has three modes** (Feedback B12a): added (`fetEnabled=true`, `fetIncluded=false`), included (`true/true`) and not applicable (`false/false`). Itinerary countries determine applicability on creation; unknown country is domestic. Domestic added/included is presentation; an applicability override needs `FET · EDIT`. Included FET is extracted in `priceQuote` and is never revenue or profit.
 
 A corollary for stats: when the total is derived, the database cannot `SUM` it.
 Count in the service rather than summing the nearest column — summing
@@ -815,7 +833,7 @@ updatedBy   User?    @relation("<Model>UpdatedBy", fields: [updatedById], refere
   `20260915142333_add_created_by_updated_by_audit_columns`, which carries the
   old invitedBy values across rather than losing them.
 
-**Five models are exempt, and these five only** — each is a record that is
+**Six models are exempt, and these six only** — each is a record that is
 written once and never edited, so an `updatedBy` would have nothing to say:
 
 - `AuditLog` — it *is* the audit trail; its actor is `actorId`.
@@ -829,8 +847,11 @@ written once and never edited, so an `updatedBy` would have nothing to say:
   QUEUED, which is the system reporting delivery, not a person's edit.
   `markedSent` (B6) is written once, in the send, as the receipt of what
   the email marked sent — still not a person's edit.
+- `FetReportItem` (B12b) — which entry or correction a FET report
+  contained; written once with the report, never edited, and kept when the
+  report is archived. `createdAt`/`createdById` only.
 
-A sixth exception needs a line here, with its reason, in the same pass.
+A seventh exception needs a line here, with its reason, in the same pass.
 
 ## Account status is administrative, and `INVITED` is not a decision
 
@@ -1711,7 +1732,7 @@ never builds its own dialog, its own preview or its own merge.
   without a second email to someone just emailed about the same event (an
   approver who got "approval required" is not also sent "trip booked").
   A new kind is a `NotificationKind` value and a `notify()` call.
-  - Reminders run every five minutes from `modules/reminders/` (BullMQ, one scheduler, concurrency 1); each carries a `dedupeKey` so it is sent once; nothing older than 24 hours is caught up; overdue repeats weekly.
+  - Reminders run every five minutes from `modules/reminders/` (BullMQ, one scheduler, concurrency 1); each carries a `dedupeKey` so it is sent once; nothing older than 24 hours is caught up; overdue repeats weekly. FET is the tax-deadline exception: one digest per stage per company day, overdue every day while unsent, excluded when exempt or reported; `fetReminders` controls it.
   - **Who is told is decided where the event happens.** Every booking
     (`create` and `bookFromQuote`) tells every active Admin and Super Admin
     except the booker — the stored role, as Ari asked (R2-T5); approval

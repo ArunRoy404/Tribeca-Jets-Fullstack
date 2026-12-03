@@ -468,3 +468,91 @@ diff. **Not yet applied to the dev database or the Postman copy.**
   limits apply.
 - [ ] **No payment.** The credit does not appear as a payment on any
   invoice or in Transactions' cash, and starts no reminder.
+
+## B12a — FET Accounting core and the Accountant (3 Dec 2026) · one migration
+
+Built by Codex; review and fixes by Claude (3 Dec): the migration was
+missing the three FET reminder kinds; "Apply FET by default" removed from
+Settings (and its column dropped) because the itinerary now decides; the
+FET screen rebuilt on the shared stat tiles, tabs, toolbar and table/card
+pattern; the Accountant's My Account photo control hidden. Migrations
+B8–B12a test-applied together to a throwaway copy: clean, empty schema
+diff. **Not yet applied to the dev database or the Postman copy.** The dev
+data had no FET payments, so allocation is checked by unit tests only —
+the steps below are the first run on real records.
+
+- [ ] **FET mode from the itinerary.** New quote KTEB → KMIA: FET shows
+  "Added". Change the destination to EGLL: it becomes "Not applicable".
+  As a broker, try to force "Added" on the EGLL quote: refused, naming
+  FET · Edit. As an admin it saves, and moving the route back keeps the
+  override with a notice.
+- [ ] **FET included.** A domestic quote at $10,750, mode "Included" (a
+  broker may choose this): FET $750.00, total $10,750.00, revenue
+  $10,000.00. The PDF reads "Includes Federal Excise Tax (7.5%): $750.00".
+- [ ] **Settings.** Settings › Defaults no longer offers "Apply FET by
+  default". Settings › Notifications shows FET due days (14), warning
+  days (3) and the FET reminders switch.
+- [ ] **Entries per payment.** Invoice $10,000 + $750 FET. Record $5,375:
+  FET Accounting shows one entry, FET $375.00, due 14 days after the
+  payment date. Record the second $5,375: second entry $375.00.
+- [ ] **Follows the payment until reported.** Edit the first payment's
+  date: the entry's dates move. Withdraw it: the entry moves to Archived;
+  restore it: it comes back.
+- [ ] **Frozen once reported.** Open an entry → Mark reported (with a
+  note). Now change that payment's amount on the invoice: the entry keeps
+  its figures and shows a "[Payment sync]" correction instead.
+- [ ] **Paid to IRS.** Tick two entries → Mark Paid to IRS, enter a
+  slightly different amount: the toast says how much more or less than
+  the entries' FET. IRS Payments tab: the payment, its difference; Undo
+  unlinks the entries, Undone → Restore relinks them.
+- [ ] **Totals.** The tiles show the newest month; "By Quarter" switches;
+  earlier periods are listed below. Exempt entries count nowhere.
+- [ ] **Accountant.** Invite an Accountant. Signing in lands on FET
+  Accounting; the sidebar shows only that. Entries show trip, airports,
+  dates and amounts, and no client or broker name or filter. Typing
+  /dashboard/clients goes back to FET Accounting. My Account has no photo
+  upload. (The API refuses every other module with a 403.)
+- [ ] **Brokers and assistants** see no FET Accounting in the sidebar and
+  get the no-access page on its URL.
+- [ ] **Reminders.** With an entry due in 3 days, today, and overdue, the
+  bell shows one notice per stage ("1 FET entry due today"), each linking
+  to the filtered list. Turning FET reminders off stops them.
+- [ ] **Referred clients.** Referrals → Referred clients lists clients
+  whose source is Referral with a referrer; an agent's page lists theirs.
+
+## B12b — FET reports and Send to Accountant (3 Dec 2026) · one migration
+
+Built by Codex on the trimmed brief; review by Claude (3 Dec): broken
+"·" characters on the report screen and in an error message fixed, "?"
+placeholders replaced with "—", the rate shown as 7.5%, PDF totals
+formatted as money. B8–B12b test-applied together to a throwaway copy:
+clean, empty schema diff. **Not yet applied to the dev database or the
+Postman copy.** Needs a mail server (or the log driver) for the send
+steps; with the log driver nothing is marked reported, by design.
+
+- [ ] **Settings › Accountant.** Enter a name, an email, one CC, and
+  leave subject and body blank. Saved and shown again on reload.
+- [ ] **Generate.** FET Accounting → tick two entries → Generate report →
+  Selected entries. The report opens: number FET-2026-0001, the two
+  lines with trip, invoice, route and dates, totals. No client name
+  anywhere — on screen, in the PDF, the Excel or the CSV.
+- [ ] **Periods.** Generate by month (the default is last full month),
+  quarter, a date range, and All outstanding. A period with nothing
+  unreported says so instead of making an empty report.
+- [ ] **Downloads.** PDF opens in the shared design with page numbers;
+  Excel keeps money as numbers; CSV opens cleanly.
+- [ ] **Frozen.** After generating, correct one of its entries: the report
+  still shows the old figures.
+- [ ] **Send.** Send to accountant: the compose form opens with the
+  accountant and the CC filled, the starter subject and body, the PDF
+  attached. Send. With a mail server: the entries become "Sent to
+  Accountant" and the report shows "First accepted …". With the log
+  driver: the email says not delivered and nothing is marked.
+- [ ] **Resend.** Resend the same report: a second line in its send
+  history; the entries' reported date does not change.
+- [ ] **Archive.** An unsent report can be archived and restored; a sent
+  one refuses.
+- [ ] **Permissions.** An admin without FET · Send sees no Send button,
+  and the API refuses with 403. An Accountant with Send can send a FET
+  report and cannot email anything else.
+- [ ] **No auto-send.** Nothing is sent without someone pressing Send.

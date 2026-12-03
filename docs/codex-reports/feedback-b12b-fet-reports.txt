@@ -1,0 +1,28 @@
+Started: B12a brief/report and named rule sections read; no database access.
+Decision: report number uses a dedicated sequence; gaps are allowed.
+Decision: CC is snapshotted on email_messages and passed through the existing queue.
+1 done: five generation selections, frozen lines/totals, PDF/Excel/CSV, toolbar dialog.
+2 done: one compose form and POST /emails; FET SEND gate; attachment, merge and CC.
+3 done: paginated report history, mobile cards, send history, resend, archive/restore.
+4 done: Accountant settings fields and readers; no-email notice links to Settings.
+5 done: generate(actor, selection) callable; no automatic send.
+Decision: payment period uses B12a effective payment date, including date corrections.
+Decision: queued reports cannot be archived while delivery is pending.
+Mismatch: later Q4 overrides earlier client-name request; report rows omit client names.
+MailOutcomes.sent: MailProcessor.settle, immediately after status write, before timeline audit.
+Decision: outstanding corrections include exempt/withdrawn parent entries; base lines remain live/non-exempt.
+Decision: email insertion locks its report, preventing a queue/archive race.
+Tests done: 71 focused tests passed across 4 files.
+Decision: SMTP verifies primary-recipient acceptance even if CC alone was accepted.
+Docs/Postman: 0 files edited by this batch; documentation additions deferred to review.
+Migration done: 1 hand-written file; enum extension committed before starter-template use.
+Mismatch: trip leg dates are nullable; reports show Not on file when absent.
+Send audit done: accepted resends append audit history without changing report/item stamps.
+Final checks: Prisma generate 1 passed; backend lint 1 passed; frontend lint 1 passed.
+Final full tests: 141 files passed; 1521 tests passed; 0 failures.
+Final frontend build: 49 pages built; 0 failures.
+Final types: 3 initial errors corrected; affected-file recheck 0 diagnostics; full command not repeated.
+Post-fix checks: 71 focused tests passed; final resend audit check 32 tests passed; 0 failures.
+Post-fix lint: 2 affected files passed; 0 errors.
+Limits: 0 live SMTP/browser/database checks; migration SQL read, not applied or drift-checked.
+Confirmation: nothing committed/pushed; 1 migration not applied; no database or .env touched.

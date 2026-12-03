@@ -718,8 +718,8 @@ Quotes · View money, rather than published in these defaults.
 | Show contact block / logo on PDFs / broker contact (Company) | Every PDF (`documentBranding()`), the letterhead and previews, and the email contact footer — all or nothing — since B5 (29 Nov) | — | ✅ |
 | Default markup (Defaults) | Quotes — `quoteDefaults` on cost-only create; `suggestPrice` when markupRates is absent; Instant Estimate draft | — | ✅ |
 | Quote validity (Defaults) | Quotes — server `quoteDefaults`; new-quote form through `useDeskDefaults()` | — | ✅ |
-| Default FET % (Defaults) | Quotes / Trips create through shared `fetDefaults`; quote preview / suggestions; tripless invoices copy the rate when FET is ticked; staff forms through `useDeskDefaults()` | — | ✅ |
-| Apply FET by default (Defaults) | Quotes / Trips create, quote preview / suggestions and staff forms | — | ✅ |
+| Default FET % (Defaults) | Quotes / Trips create through shared `fetDefaults`; quote preview / suggestions; tripless invoices copy the rate when FET is ticked; staff forms through `useDeskDefaults()`; FET entries copy the invoice/trip rate | — | ✅ |
+| ~~Apply FET by default~~ (removed in B12a) | Nobody — whether FET applies comes from the itinerary (`defaultFetMode`); a suggested price, which has no itinerary, assumes FET added. The column is dropped in `20261203130000_b12a_fet_core`. | — | Removed B12a |
 | Default follow-up interval (Defaults) | ClientsService.create for new leads; Add Client / Add Lead through `useDeskDefaults()` | — | ✅ |
 | Default lead stage (Defaults) | ClientsService.create and Add Client / Add Lead through `useDeskDefaults()` | — | ✅ |
 | Default quote terms (Defaults) | Quotes — server `quoteDefaults`; new-quote form through `useDeskDefaults()` | — | ✅ |
@@ -736,6 +736,12 @@ Quotes · View money, rather than published in these defaults.
 | Codes per address + window, wrong guesses per code (Rate Limiting, 15 Oct) | Auth — reset codes and two-factor resends; code verification | `@RateLimit` 3 / 15 min per IP on resends; `VERIFICATION_MAX_ATTEMPTS` env var — both removed | ✅ |
 | Email channel; bell always on (Notifications) | `NotificationsService.notify()` reads `notificationEmailsEnabled`; the bell is always on. Account security and composed emails are unaffected | email default on; one company switch (B8) | ✅ |
 | Flight alerts to brokers (Notifications) | `FlightTrackingService.update()` after the status write commits, through `notify()` | — | ✅ B10 |
+| `fetDueDays` (Notifications) | `FetService.forPayment()` seeds due date on new entries; existing payment-date edits preserve the original interval | 14 days, range 0–365 | ✅ B12a |
+| `fetWarningDays` (Notifications) | `FetService` stage/filter/summary; `RemindersService` exact warning digest | 3 days, range 0–365 | ✅ B12a |
+| Accountant name, email, CC list (Accountant, B12b) | `EmailsService` preview/send for a FET report: the recipient and CC prefill; the compose form may change them per send | none — the form says "add the accountant in Settings" | ✅ B12b |
+| FET report subject and body (Accountant, B12b) | `EmailsService.preview()` for a FET report, ahead of the `FET_REPORT` starter template | blank → the template | ✅ B12b |
+| Default report period (Accountant, B12b) | Generate report dialog's default (last full month or quarter) | MONTH | ✅ B12b |
+| `fetReminders` (Notifications) | `RemindersService` fifth kind, daily digests to actual `FET · VIEW` holders | on; overdue repeats daily while unsent | ✅ B12a |
 | Follow-up / payment / quote-expiry reminders + timing (Notifications) | `RemindersService` reads the owning services every five minutes (BullMQ), delivering through `notify()` with per-recipient dedupe | company-zone days; overdue weekly | ✅ B10 |
 | Import type, export scope and dates (Data) | Import / Export API (#31) — Import hidden until then | — | ⬜ not settings; screen state |
 | Backup line (Data) | — (states the server's schedule) | `BACKUP_POLICY` in `lib/settings.js` | ✅ static by design |

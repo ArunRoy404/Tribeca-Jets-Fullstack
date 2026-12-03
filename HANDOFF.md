@@ -1,6 +1,6 @@
 # Handoff — where the project is, and how to pick it up
 
-**Last updated: 2 December 2026.** Update the "Where we are" section in the
+**Last updated: 3 December 2026.** Update the "Where we are" section in the
 same pass as any session that ships, reviews or commits something. A stale
 handoff is worse than none: the next session trusts it.
 
@@ -76,8 +76,37 @@ for a review, and how the owner likes to work, is in
   commission follows on the receiver's rates (keep / split by share
   possible); reimbursements are overhead, not trip money; Ask AI is
   read-only, hidden while its switch is off, keyword engine deleted.
-- **Next:** Codex builds B12a → B12b → B13 → B14a → B14b → B15a → B15b;
-  Claude reviews each.
+- **B12a (FET core, Accountant role) is built (Codex) and reviewed (Claude),
+  uncommitted.** Claude's fixes: the migration lacked the three
+  `FET_*` notification kinds (would have failed every FET reminder);
+  "Apply FET by default" removed — screen, API, seed, and its column
+  dropped in the B12a migration — since the itinerary decides; the FET
+  screen rebuilt on the shared tiles / tabs / toolbar / table-card
+  pattern (`components/table/fet/`, `lib/fet.js`, `PayIrsDialog`);
+  Accountant's photo upload hidden (uploads refuse that login); duplicate
+  invoice touch after each payment transaction removed. 1,486 tests, both
+  lints, tsc, build (49 pages). B8–B12a test-applied on a throwaway copy:
+  empty schema diff. Dev data has no FET payments: allocation is
+  unit-tested only. Screen checks → `DEVELOPER_TEST_CHECKLIST.md` → B12a.
+  B12a used over half of a day's Codex budget, so the six remaining
+  briefs were trimmed (3 Dec): Codex reads only the named AGENTS.md
+  sections, writes no docs and no Postman builders (Claude does, in
+  review / the final Postman pass), runs touched tests only until one
+  final check, and reports in under 80 lines. Rule in
+  `FEEDBACK_IMPLEMENTATION_PLAN.md` → "How every batch runs".
+- **B12b (FET reports, Send to Accountant) is built (Codex, on the
+  trimmed brief) and reviewed (Claude), uncommitted.** Fixes: "·"
+  written as "?" in the report screen and an error message, "?"
+  placeholders → "—", rate as a percentage, PDF totals as money. Codex
+  reformatted whole files in email-templates / settings / mail core
+  (noise in the diff, no behaviour). 1,521 tests, lints, full tsc, build.
+  B8–B12b test-applied on a throwaway copy: empty diff. B12b's docs
+  written by Claude (AGENTS: the report snapshot rule and the sixth audit
+  exemption, `FetReportItem`; MODULES §26 Accountant rows; status). Its
+  Postman requests are listed in the brief for the final pass.
+  **FET Accounting (R2-FET) is complete.**
+- **Next:** Codex builds B13 → B14a → B14b → B15a → B15b; Claude reviews
+  each.
 - **The developer's standing preferences (3 Dec):** go with Claude's
   recommendation wherever Ari's answer is partial and state it in
   `reply-to-ari.txt`; list decisions for information, do not wait on

@@ -1,0 +1,602 @@
+Feedback B12a — progress log (3 December 2026)
+Finished: read AGENTS.md in full and B12a brief; baseline git status clean; restrictions recorded.
+Finished: FET catalogue, Accountant role policy and route allowlist; Prisma models and one hand-written SQL migration (not applied).
+Finished: FET ledger/controller, allocation/stages/tally, payment synchronization transaction, IRS payments/corrections, reminder digests, included pricing and itinerary mode integration.
+Finished: API-backed FET dashboard/detail/corrections/IRS controls, URL filters, mobile cards, role labels/navigation, settings controls, three-mode quote/trip controls and included PDF label; client referred query filters.
+Finished: pure/allocation/access/payment snapshot/IRS/referred-client tests; idempotent bounded fet:backfill command; FET Postman builder and settings capture extensions (written, not run); IRS history and itinerary-builder FET recheck.
+Finished: AGENTS snapshot/Accountant/pricing rules and MODULES settings reader map; feature-status updates for FET and all dependent modules. Forbidden documentation files left untouched.
+Finished: dependency pricing audit carries fetIncluded into portal documents, commission profit/completion and exports; retained overrides are shown by mutation hooks. Archived IRS history recovers original links for its difference.
+Finished: effective payment-date corrections drive dates, stages, filters, summaries and reminders without modifying reported snapshots; snapshot dates remain available in entry detail. Manual corrections survive payment synchronization.
+Finished checks: final Prisma generate, backend lint and TypeScript, frontend lint and production build all exited 0. Final full backend test run in progress. Postman builder Python syntax parsed only; no builder executed.
+
+Finished checks: all six requested checks passed; 139 backend test files / 1,486 tests; frontend generated 49/49 static pages. Scratch helpers removed.
+
+
+1. Files changed (one line each)
+AGENTS.md ? durable Accountant, FET pricing and snapshot rules
+Backend/package.json ? explicit fet:backfill command (not executed)
+Backend/postman/build_fet_folder.py ? new 34 ? FET Accounting live-capture builder, setup and teardown; not run
+Backend/postman/build_settings_folder.py ? capture/write new FET settings and restore original company values; not run
+Backend/postman/recapture_clients_examples.py ? referred-client query descriptions and live-capture example; not run
+Backend/prisma/fet-backfill.ts ? bounded, idempotent historical-payment backfill through FetService
+Backend/prisma/migrations/20261203130000_b12a_fet_core/migration.sql ? one hand-written B12a migration, not applied
+Backend/prisma/schema/client.prisma ? Accountant/FET columns and relation back-references
+Backend/prisma/schema/fet.prisma ? FET entries, corrections and IRS payments with audit/archive relations
+Backend/prisma/schema/notification.prisma ? Accountant/FET columns and relation back-references
+Backend/prisma/schema/quote.prisma ? Accountant/FET columns and relation back-references
+Backend/prisma/schema/receivable.prisma ? Accountant/FET columns and relation back-references
+Backend/prisma/schema/settings.prisma ? Accountant/FET columns and relation back-references
+Backend/prisma/schema/trip.prisma ? Accountant/FET columns and relation back-references
+Backend/prisma/schema/user.prisma ? Accountant/FET columns and relation back-references
+Backend/src/app.module.ts ? B12a application wiring
+Backend/src/common/authorization/access.catalogue.ts ? per-person FET actions, roles, defaults and identity labels
+Backend/src/common/authorization/access.roles.ts ? per-person FET actions, roles, defaults and identity labels
+Backend/src/common/authorization/access.ts ? per-person FET actions, roles, defaults and identity labels
+Backend/src/common/authorization/roles.brokers.spec.ts ? B12a rule coverage or updated existing contract fixture
+Backend/src/common/authorization/roles.ts ? per-person FET actions, roles, defaults and identity labels
+Backend/src/common/constants/auth.constants.ts ? fail-closed Accountant route allowlist
+Backend/src/common/decorators/access.decorator.ts ? fail-closed Accountant route allowlist
+Backend/src/common/guards/access.guard.ts ? fail-closed Accountant route allowlist
+Backend/src/common/money/fet-defaults.ts ? B12a application wiring
+Backend/src/common/openapi/describe-responses.ts ? derive controller-level permission metadata consistently
+Backend/src/common/pdf/pdf.templates.ts ? included FET wording on client quote PDF
+Backend/src/modules/airports/b08.spec.ts ? B12a rule coverage or updated existing contract fixture
+Backend/src/modules/assistant/assistant.service.ts ? existing quote reader uses correct included-mode totals
+Backend/src/modules/auth/auth.controller.ts ? allow Accountant on its own account/session routes
+Backend/src/modules/client-portal/client-portal.service.ts ? preserve included pricing and included-PDF label in client projections
+Backend/src/modules/clients/clients.referred.spec.ts ? B12a rule coverage or updated existing contract fixture
+Backend/src/modules/clients/clients.service.ts ? referred/referrer filters preserving client reach
+Backend/src/modules/clients/dto/client.dto.ts ? referred/referrer filters preserving client reach
+Backend/src/modules/commissions/commissions.completion.ts ? commission profit/completion reads included FET inputs
+Backend/src/modules/commissions/commissions.service.ts ? commission profit/completion reads included FET inputs
+Backend/src/modules/fet/fet.access.spec.ts ? B12a rule coverage or updated existing contract fixture
+Backend/src/modules/fet/fet.amounts.spec.ts ? B12a rule coverage or updated existing contract fixture
+Backend/src/modules/fet/fet.amounts.ts ? pure proportional allocation, net money, effective dates, stages, buckets and digests
+Backend/src/modules/fet/fet.controller.ts ? FET permission routes and Accountant allowlist
+Backend/src/modules/fet/fet.dto.ts ? validated FET corrections, filters, paging and IRS contracts
+Backend/src/modules/fet/fet.module.ts ? FET dependency injection module
+Backend/src/modules/fet/fet.service.spec.ts ? B12a rule coverage or updated existing contract fixture
+Backend/src/modules/fet/fet.service.ts ? transactional ledger owner, snapshots/corrections, filters, totals and IRS lifecycle
+Backend/src/modules/itineraries/itineraries.service.ts ? leg edits recheck FET; retained override reported to the caller
+Backend/src/modules/notifications/notifications.controller.ts ? Accountant access, FET viewers and notification kind labels
+Backend/src/modules/notifications/notifications.service.ts ? Accountant access, FET viewers and notification kind labels
+Backend/src/modules/quotes/dto/quote.dto.ts ? FET mode DTO/select/preview/version/document integration
+Backend/src/modules/quotes/quotes.defaults.spec.ts ? B12a rule coverage or updated existing contract fixture
+Backend/src/modules/quotes/quotes.money.spec.ts ? B12a rule coverage or updated existing contract fixture
+Backend/src/modules/quotes/quotes.pricing.ts ? included-tax extraction and revenue/profit excluding FET
+Backend/src/modules/quotes/quotes.service.ts ? FET mode DTO/select/preview/version/document integration
+Backend/src/modules/receivables/receivables.b11.spec.ts ? B12a rule coverage or updated existing contract fixture
+Backend/src/modules/receivables/receivables.module.ts ? payment/FET transaction integration and cache invalidation
+Backend/src/modules/receivables/receivables.payment-audit.spec.ts ? B12a rule coverage or updated existing contract fixture
+Backend/src/modules/receivables/receivables.service.ts ? payment/FET transaction integration and cache invalidation
+Backend/src/modules/receivables/receivables.uninvoiced.spec.ts ? B12a rule coverage or updated existing contract fixture
+Backend/src/modules/reminders/reminders.module.ts ? fifth reminder kind with its own setting and daily stage digest
+Backend/src/modules/reminders/reminders.service.spec.ts ? B12a rule coverage or updated existing contract fixture
+Backend/src/modules/reminders/reminders.service.ts ? fifth reminder kind with its own setting and daily stage digest
+Backend/src/modules/settings/dto/settings.dto.ts ? live FET settings, readers or included pricing in exports
+Backend/src/modules/settings/settings.service.ts ? live FET settings, readers or included pricing in exports
+Backend/src/modules/settings/settings.spec.ts ? B12a rule coverage or updated existing contract fixture
+Backend/src/modules/settings/settings.view.ts ? live FET settings, readers or included pricing in exports
+Backend/src/modules/trips/dto/trip.dto.ts ? FET mode/default/override/revenue integration
+Backend/src/modules/trips/trips.defaults.spec.ts ? B12a rule coverage or updated existing contract fixture
+Backend/src/modules/trips/trips.fet.spec.ts ? B12a rule coverage or updated existing contract fixture
+Backend/src/modules/trips/trips.fet.ts ? pure itinerary applicability and permission-checked mode transitions
+Backend/src/modules/trips/trips.figures.ts ? FET mode/default/override/revenue integration
+Backend/src/modules/trips/trips.service.ts ? FET mode/default/override/revenue integration
+Backend/src/modules/users/dto/user.dto.ts ? Accountant accepted by invitation/edit role schema
+Backend/src/modules/whatsapp/whatsapp.tools.spec.ts ? B12a rule coverage or updated existing contract fixture
+Frontend/src/app/dashboard/fet-accounting/page.js ? FET route registration
+Frontend/src/components/common/FetModeSelect.jsx ? shared three-mode selector and permission-aware override display
+Frontend/src/components/dashboard/nav/crmNav.js ? FET role labels, navigation, cache keys or settings vocabulary
+Frontend/src/components/fet/FetEntrySheet.jsx ? entry details, statuses, corrections, reporting and audit
+Frontend/src/components/fet/IrsPayments.jsx ? paged IRS history with amount differences and confirmed undo/restore
+Frontend/src/components/quotes/AddQuoteDialog.jsx ? FET mode DTO/select/preview/version/document integration
+Frontend/src/components/quotes/QuoteDocumentPreview.jsx ? FET mode DTO/select/preview/version/document integration
+Frontend/src/components/quotes/pricing/SuggestedPricePicker.jsx ? FET mode DTO/select/preview/version/document integration
+Frontend/src/components/referrals/ReferredClients.jsx ? scoped referred-client table/cards with search and paging
+Frontend/src/components/settings/sections/NotificationsSection.jsx ? live FET settings, readers or included pricing in exports
+Frontend/src/components/trips/createForm/CreateFinancialsCard.jsx ? FET mode/default/override/revenue integration
+Frontend/src/components/trips/createForm/CreateFormActionBar.jsx ? FET mode/default/override/revenue integration
+Frontend/src/hooks/fet/index.js ? named FET API hook, shared keys/effects and URL state
+Frontend/src/hooks/fet/useAdjustFetEntry.js ? named FET API hook, shared keys/effects and URL state
+Frontend/src/hooks/fet/useArchiveIrsPayment.js ? named FET API hook, shared keys/effects and URL state
+Frontend/src/hooks/fet/useCorrectFetEntry.js ? named FET API hook, shared keys/effects and URL state
+Frontend/src/hooks/fet/useFetAction.js ? named FET API hook, shared keys/effects and URL state
+Frontend/src/hooks/fet/useFetEntries.js ? named FET API hook, shared keys/effects and URL state
+Frontend/src/hooks/fet/useFetEntry.js ? named FET API hook, shared keys/effects and URL state
+Frontend/src/hooks/fet/useFetSummary.js ? named FET API hook, shared keys/effects and URL state
+Frontend/src/hooks/fet/useFetTableParams.js ? named FET API hook, shared keys/effects and URL state
+Frontend/src/hooks/fet/useIrsPayments.js ? named FET API hook, shared keys/effects and URL state
+Frontend/src/hooks/fet/usePayFet.js ? named FET API hook, shared keys/effects and URL state
+Frontend/src/hooks/fet/useReportFetEntry.js ? named FET API hook, shared keys/effects and URL state
+Frontend/src/hooks/fet/useRestoreIrsPayment.js ? named FET API hook, shared keys/effects and URL state
+Frontend/src/hooks/itineraries/useCreateItinerary.js ? leg edits recheck FET; retained override reported to the caller
+Frontend/src/hooks/itineraries/useUpdateItinerary.js ? leg edits recheck FET; retained override reported to the caller
+Frontend/src/hooks/quotes/useUpdateQuote.js ? FET mode DTO/select/preview/version/document integration
+Frontend/src/hooks/receivables/invalidateReceivables.js ? payment/FET transaction integration and cache invalidation
+Frontend/src/hooks/trips/useUpdateTrip.js ? FET mode/default/override/revenue integration
+Frontend/src/lib/access.js ? FET role labels, navigation, cache keys or settings vocabulary
+Frontend/src/lib/queryKeys.js ? FET role labels, navigation, cache keys or settings vocabulary
+Frontend/src/lib/quote.js ? FET role labels, navigation, cache keys or settings vocabulary
+Frontend/src/lib/roles.js ? FET role labels, navigation, cache keys or settings vocabulary
+Frontend/src/lib/settings.js ? FET role labels, navigation, cache keys or settings vocabulary
+Frontend/src/lib/user.js ? FET role labels, navigation, cache keys or settings vocabulary
+Frontend/src/services/fet.service.js ? thin FET API service
+Frontend/src/store/useCreateTripStore.js ? trip draft includes mode without a prefilled applicability assumption
+Frontend/src/templates/AgentDetailPage.jsx ? referred-client integration in Referrals and agent detail
+Frontend/src/templates/FetAccountingPage.jsx ? live dashboard, URL filters, mobile cards, statistics and IRS payment selection
+Frontend/src/templates/ReferralsPage.jsx ? referred-client integration in Referrals and agent detail
+docs/MODULES.md ? FET setting readers and itinerary-default map
+docs/MODULE_FEATURE_STATUS.md ? FET implementation, dependencies and explicitly deferred live verification/B12b work
+docs/codex-reports/feedback-b12a-fet-core.txt ? incremental progress ledger and final eight-section report
+
+2. Per brief item and mismatches
+1 DONE (code): FET VIEW/EDIT/PAY/EXPORT/SEND catalogue and Accountant role. Admin defaults include all five; Accountant defaults VIEW/PAY/EXPORT, optional EDIT/SEND; Broker/Assistant/Referral Agent locked. Every other module is locked for Accountant. No grant migration: FET is a new power, not the replacement of an existing one. Existing stored sets are not rewritten.
+2 DONE (code): added/included/not-applicable inputs, itinerary defaults, applicability permission check, recheck on route edits including itinerary-builder writes, included pricing/PDF/preview and downstream profit/export/portal propagation. Domestic added/included remains presentation. A full form resending the old default follows the new itinerary default rather than gaining an unauthorized override. An authorized existing override is retained with an explicit response flag and UI notice.
+3 DONE (code): one unique entry per qualifying payment; proportional allocation in cents and final settling remainder; same payment transaction; unreported sync/archive/restore, reported frozen deltas, no credit entries; privacy projection excludes client/broker relations without CLIENTS VIEW.
+4 DONE (code): collected/reported/paid-to-IRS remain independent. Required manual reporting note. Actual IRS amount independent of entry FET; signed difference shown. IRS archive unlinks, restore recovers/relinks original ids transactionally from the audited membership, refusing conflicting links.
+5 DONE (code): notes/exemption for unreported entries; AMOUNT/REFUND/PAYMENT_DATE/EXEMPT/REOPEN/NOTE append-only corrections for frozen entries. Net amounts computed; manual corrections survive unrelated payment synchronization; exemption reversal supported with EXEMPT + exempt=false. Snapshot fields remain frozen after reopen.
+6 DONE (code): permission-gated dashboard/sidebar, paginated entry table/cards, URL date/client/broker/stage/status/exemption/archive/sort filters, month/quarter net statistics, selection payment form, entry detail and paginated IRS history. Export/report/send controls wait explicitly for B12b.
+7 DONE (code): fetDueDays/fetWarningDays/fetReminders settings and readers, active actual FET VIEW recipients, one digest key per stage/company day; overdue daily until reported; exempt/reported excluded.
+8 DONE (code): clients referred/referrer filters keep client scope, Referrals ?Referred clients? tab, agent detail uses the same query; portal workflow unchanged.
+All code items above passed automated checks. Migration application, SQL drift/live API capture, Newman/backfill and browser/device verification are intentionally NOT done in this run.
+Mismatch: the signed scope?s original role list has no Accountant; the explicit B12a role takes precedence. Frontend remains JavaScript, backend TypeScript.
+Mismatch: company applyFetByDefault previously governed creates. B12a itinerary defaults now govern quote/trip creation and live previews; the old setting remains for legacy suggested-price calls. The rate still comes from Settings, never a new literal.
+Mismatch: QuoteVersion has no fetIncluded column and the brief specifies only trips/quotes alterations. Its frozen figures remain exact; included mode is recorded in the version note, avoiding an extra migration column.
+Mismatch: linked invoices have no stored fetRate of their own (unlike tripless invoices). FetService copies their trip relation?s rate at entry creation; tripless invoices use their copied invoice rate. Allocation always uses the actual invoice amount/fetAmount snapshot.
+Mismatch: there is no separate stored membership relation for archived IRS payments in the three-table brief. Original entry ids are recovered from fet.irs_payment_archived audit events; no fourth table or mutable ids array was added.
+
+
+3. Migration SQL in full (NOT APPLIED)
+-- Feedback B12a. Hand-written; no data backfill and no permission grant migration (new power).
+ALTER TYPE "UserRole" ADD VALUE 'ACCOUNTANT';
+ALTER TABLE "trips" ADD COLUMN "fetIncluded" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "quotes" ADD COLUMN "fetIncluded" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "company_settings" ADD COLUMN "fetDueDays" INTEGER NOT NULL DEFAULT 14, ADD COLUMN "fetWarningDays" INTEGER NOT NULL DEFAULT 3, ADD COLUMN "fetReminders" BOOLEAN NOT NULL DEFAULT true;
+CREATE TYPE "FetAdjustmentKind" AS ENUM ('AMOUNT', 'REFUND', 'PAYMENT_DATE', 'EXEMPT', 'REOPEN', 'NOTE');
+CREATE TABLE "fet_irs_payments" (
+  "id" UUID NOT NULL,
+  "paidAt" DATE NOT NULL,
+  "amount" DECIMAL(12,2) NOT NULL,
+  "reference" VARCHAR(100),
+  "notes" TEXT,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "createdById" UUID,
+  "updatedAt" TIMESTAMP(3) NOT NULL,
+  "updatedById" UUID,
+  "deletedAt" TIMESTAMP(3),
+  "deletedById" UUID,
+  "restoredAt" TIMESTAMP(3),
+  "restoredById" UUID,
+  CONSTRAINT "fet_irs_payments_pkey" PRIMARY KEY ("id")
+);
+ALTER TABLE "fet_irs_payments" ADD CONSTRAINT "fet_irs_payments_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "fet_irs_payments" ADD CONSTRAINT "fet_irs_payments_updatedById_fkey" FOREIGN KEY ("updatedById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "fet_irs_payments" ADD CONSTRAINT "fet_irs_payments_deletedById_fkey" FOREIGN KEY ("deletedById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "fet_irs_payments" ADD CONSTRAINT "fet_irs_payments_restoredById_fkey" FOREIGN KEY ("restoredById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+CREATE TABLE "fet_entries" (
+  "id" UUID NOT NULL,
+  "paymentId" UUID NOT NULL,
+  "invoiceId" UUID NOT NULL,
+  "tripId" UUID,
+  "clientId" UUID NOT NULL,
+  "paidAt" DATE NOT NULL,
+  "dueDate" DATE NOT NULL,
+  "paymentAmount" DECIMAL(12,2) NOT NULL,
+  "taxableAmount" DECIMAL(12,2) NOT NULL,
+  "fetAmount" DECIMAL(12,2) NOT NULL,
+  "fetRate" DECIMAL(6,5) NOT NULL,
+  "exempt" BOOLEAN NOT NULL DEFAULT false,
+  "exemptReason" VARCHAR(300),
+  "reportedAt" TIMESTAMPTZ,
+  "reportedById" UUID,
+  "irsPaymentId" UUID,
+  "notes" TEXT,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "createdById" UUID,
+  "updatedAt" TIMESTAMP(3) NOT NULL,
+  "updatedById" UUID,
+  "deletedAt" TIMESTAMP(3),
+  "deletedById" UUID,
+  "restoredAt" TIMESTAMP(3),
+  "restoredById" UUID,
+  CONSTRAINT "fet_entries_pkey" PRIMARY KEY ("id")
+);
+ALTER TABLE "fet_entries" ADD CONSTRAINT "fet_entries_paymentId_fkey" FOREIGN KEY ("paymentId") REFERENCES "invoice_payments"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "fet_entries" ADD CONSTRAINT "fet_entries_invoiceId_fkey" FOREIGN KEY ("invoiceId") REFERENCES "invoices"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "fet_entries" ADD CONSTRAINT "fet_entries_tripId_fkey" FOREIGN KEY ("tripId") REFERENCES "trips"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "fet_entries" ADD CONSTRAINT "fet_entries_clientId_fkey" FOREIGN KEY ("clientId") REFERENCES "clients"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "fet_entries" ADD CONSTRAINT "fet_entries_reportedById_fkey" FOREIGN KEY ("reportedById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "fet_entries" ADD CONSTRAINT "fet_entries_irsPaymentId_fkey" FOREIGN KEY ("irsPaymentId") REFERENCES "fet_irs_payments"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "fet_entries" ADD CONSTRAINT "fet_entries_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "fet_entries" ADD CONSTRAINT "fet_entries_updatedById_fkey" FOREIGN KEY ("updatedById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "fet_entries" ADD CONSTRAINT "fet_entries_deletedById_fkey" FOREIGN KEY ("deletedById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "fet_entries" ADD CONSTRAINT "fet_entries_restoredById_fkey" FOREIGN KEY ("restoredById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+CREATE INDEX "fet_entries_dueDate_idx" ON "fet_entries"("dueDate");
+CREATE INDEX "fet_entries_reportedAt_idx" ON "fet_entries"("reportedAt");
+CREATE INDEX "fet_entries_irsPaymentId_idx" ON "fet_entries"("irsPaymentId");
+CREATE INDEX "fet_entries_tripId_idx" ON "fet_entries"("tripId");
+CREATE INDEX "fet_entries_clientId_idx" ON "fet_entries"("clientId");
+CREATE UNIQUE INDEX "fet_entries_paymentId_key" ON "fet_entries"("paymentId");
+CREATE TABLE "fet_adjustments" (
+  "id" UUID NOT NULL,
+  "entryId" UUID NOT NULL,
+  "kind" "FetAdjustmentKind" NOT NULL,
+  "fetDelta" DECIMAL(12,2) NOT NULL DEFAULT 0,
+  "taxableDelta" DECIMAL(12,2) NOT NULL DEFAULT 0,
+  "effectiveDate" DATE NOT NULL,
+  "reason" VARCHAR(500) NOT NULL,
+  "reportedAt" TIMESTAMPTZ,
+  "reportedById" UUID,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "createdById" UUID,
+  "updatedAt" TIMESTAMP(3) NOT NULL,
+  "updatedById" UUID,
+  "deletedAt" TIMESTAMP(3),
+  "deletedById" UUID,
+  "restoredAt" TIMESTAMP(3),
+  "restoredById" UUID,
+  CONSTRAINT "fet_adjustments_pkey" PRIMARY KEY ("id")
+);
+ALTER TABLE "fet_adjustments" ADD CONSTRAINT "fet_adjustments_entryId_fkey" FOREIGN KEY ("entryId") REFERENCES "fet_entries"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "fet_adjustments" ADD CONSTRAINT "fet_adjustments_reportedById_fkey" FOREIGN KEY ("reportedById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "fet_adjustments" ADD CONSTRAINT "fet_adjustments_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "fet_adjustments" ADD CONSTRAINT "fet_adjustments_updatedById_fkey" FOREIGN KEY ("updatedById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "fet_adjustments" ADD CONSTRAINT "fet_adjustments_deletedById_fkey" FOREIGN KEY ("deletedById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "fet_adjustments" ADD CONSTRAINT "fet_adjustments_restoredById_fkey" FOREIGN KEY ("restoredById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+CREATE INDEX "fet_adjustments_entryId_idx" ON "fet_adjustments"("entryId");
+
+
+4. Airport.country storage and US detection
+Airport.country is a free-text string, not a country enum. Seed values include USA and United Kingdom. The pure defaultFetMode reads every leg?s origin and destination country, trimming and uppercasing. US, USA, U.S., U.S.A., UNITED STATES and UNITED STATES OF AMERICA are domestic. Missing/null/blank and the literal UNKNOWN are domestic by the brief?s explicit unknown-country assumption. Any other nonblank country makes the itinerary not applicable. Existing airport usability validation remains with AirportsService.usable; countries are read through AirportsService, not a new FET airport query.
+
+
+5. Every route covered by @OpenToAccountant()
+Class-level annotations cover the FET, Auth and Notifications controllers. Public auth routes remain governed by their existing public/authentication rules; this decorator grants no capability and does not bypass FET permissions. No upload route was opened.
+
+POST /api/auth/set-password/check
+
+POST /api/auth/set-password
+
+POST /api/auth/login
+
+POST /api/auth/two-factor/verify
+
+POST /api/auth/two-factor/resend
+
+POST /api/auth/refresh
+
+POST /api/auth/activity
+
+POST /api/auth/logout
+
+GET /api/auth/me
+
+PATCH /api/auth/me
+
+POST /api/auth/change-password
+
+PATCH /api/auth/two-factor
+
+GET /api/auth/sessions
+
+POST /api/auth/sessions/revoke-others
+
+DELETE /api/auth/sessions/:id
+
+POST /api/auth/forgot-password
+
+POST /api/auth/forgot-password/verify
+
+POST /api/auth/forgot-password/resend
+
+POST /api/auth/reset-password
+
+GET /api/notifications
+
+GET /api/notifications/unread-count
+
+POST /api/notifications/read-all
+
+POST /api/notifications/:id/read
+
+GET /api/fet/entries
+
+GET /api/fet/summary
+
+GET /api/fet/entries/:id
+
+PATCH /api/fet/entries/:id
+
+POST /api/fet/entries/:id/reported
+
+POST /api/fet/entries/:id/adjustments
+
+POST /api/fet/irs-payments
+
+GET /api/fet/irs-payments/:id
+
+GET /api/fet/irs-payments
+
+DELETE /api/fet/irs-payments/:id
+
+POST /api/fet/irs-payments/:id/restore
+
+
+6. Decisions, assumptions and limits
+- Client and assigned-broker names both require CLIENTS VIEW. Accountant selects neither relation; audit responses do not add staff names. Free-text notes/reasons are FET-owned commentary, not synthesized client identity.
+- A quote booking copies its saved FET selection, preserving the offer already priced/authorized; new quotes and direct/request-converted trips default from their itinerary. Historical quote modes are not silently rewritten.
+- Monetary corrections restate the entry?s effective payment period. PAYMENT_DATE uses effectiveDate as the corrected payment date and shifts the effective due date by the snapshot?s original deadline interval; original dates remain as snapshotPaidAt/snapshotDueDate. Date/stage filters compute candidates before paging. Settings changes seed new entries, not old deadlines.
+- Automatic corrections reserve the [Payment sync] reason prefix; manual reasons cannot impersonate it. Exemption reasons stored on entries are capped at 300 characters. Reopen clears reporting status but never makes the old financial snapshot mutable.
+- Previewing a price writes nothing; permission enforcement belongs to actual create/update. Existing broker-readable authorized overrides can therefore still be previewed. UI hides applicability override choices without FET EDIT.
+- IRS payment may cover reported or unreported entries, explicitly stated on screen. Archived payment history recovers the original entries for the computed difference; restore refuses a conflicting payment link.
+- FET entry archiving/restoring is owned by the client payment lifecycle; there is no independent destructive bulk-delete control or new ARCHIVE permission. Selection is for IRS payment batching. B12b report/export/send remain deferred, named in feature status.
+- One-off backfill is bounded/idempotent and uses the same allocation owner; it progresses past legitimate zero-cent allocations. It was not run. Reported zero-net snapshots survive teardown/payment withdrawal as financial history.
+- The existing general Reports cash/FET read remains its existing payment-based metric; this batch adds the requested dedicated corrected FET ledger/dashboard. B12b supplies dedicated FET report/export/send flows.
+- Windows PowerShell blocks npm.ps1/npx.ps1; equivalent npm.cmd/npx.cmd commands were used without changing execution policy. The existing declared sharp dependency was missing locally; npm install --ignore-scripts --no-audit --no-fund restored three local packages without a tracked lockfile change.
+- No live API/browser checks or screenshots: pending migrations deliberately remain unapplied, and no database was contacted for verification. Automated tests use mocks/pure functions. SQL has not been test-applied or drift-checked; Postman examples are not yet captured.
+
+7. Run output (final checks)
+Backend: npx prisma generate ? exit 0 (npm pretest also generates the same client).
+
+Loaded Prisma config from prisma7.config.ts.
+
+Prisma schema loaded from prisma\schema.
+
+✔ Generated Prisma Client (7.10.0) to .\src\generated\prisma in 1.79s
+
+
+
+Backend: npm run lint ? exit 0, no warnings/errors.
+
+> tribeca-jets-api@0.0.1 lint
+> oxlint --type-aware src/ test/
+
+
+
+Backend: npx tsc --noEmit ? exit 0; no output.
+
+
+Backend: npm test ? exit 0. Expected negative-path logger messages occurred in existing tests. Final summary:
+ Test Files  139 passed (139)
+      Tests  1486 passed (1486)
+   Start at  20:21:57
+   Duration  36.66s (import 89%, transform 6%, tests 4%, worker 1%)
+
+     Import  419 modules were evaluated 2938 times · 306.73s total, 89% of tracked time
+             ~11.47s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+
+
+Frontend: npm run lint ? exit 0; no warnings/errors.
+
+> tribeca-jets@0.1.0 lint
+> eslint
+
+
+
+Frontend: npm run build ? exit 0; 49/49 static pages. Existing multiple-lockfile workspace-root warning retained. Output:
+
+> tribeca-jets@0.1.0 build
+> next build
+
+▲ Next.js 16.3.1 (Turbopack)
+- Environments: .env.local
+⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of C:\Users\ROY\Desktop\works\Tribeca-Jets-Fullstack\package-lock.json as the root directory.
+ To silence this warning, set `turbopack.root` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack#root-directory for more information.
+ Detected additional lockfiles: 
+   * C:\Users\ROY\Desktop\works\Tribeca-Jets-Fullstack\Frontend\package-lock.json
+
+✓ Running next.config.mjs took 42ms
+- Experiments (use with caution):
+  · proxyClientMaxBodySize: "26mb"
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 5.0s
+  Running TypeScript ...
+  Finished TypeScript in 8ms ...
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/49) ...
+  Generating static pages using 11 workers (12/49) 
+  Generating static pages using 11 workers (24/49) 
+  Generating static pages using 11 workers (36/49) 
+✓ Generating static pages using 11 workers (49/49) in 2.2s
+  Finalizing page optimization ...
+
+Route (app)                                 Revalidate  Expire
+┌ ○ /                                               5m      1y
+├ ○ /_not-found                                     5m      1y
+├ ○ /change-password                                5m      1y
+├ ƒ /client-portal/[token]
+├ ○ /dashboard                                      5m      1y
+├ ○ /dashboard/account                              5m      1y
+├ ○ /dashboard/aircraft                             5m      1y
+├ ƒ /dashboard/aircraft/[aircraftId]
+├ ○ /dashboard/airports                             5m      1y
+├ ○ /dashboard/clients                              5m      1y
+├ ƒ /dashboard/clients/[clientId]
+├ ○ /dashboard/commissions                          5m      1y
+├ ○ /dashboard/documents                            5m      1y
+├ ○ /dashboard/email-templates                      5m      1y
+├ ○ /dashboard/empty-legs                           5m      1y
+├ ○ /dashboard/fet-accounting                       5m      1y
+├ ○ /dashboard/flight-tracking                      5m      1y
+├ ○ /dashboard/invoices                             5m      1y
+├ ƒ /dashboard/invoices/[invoiceId]
+├ ○ /dashboard/itineraries                          5m      1y
+├ ○ /dashboard/leads-agents                         5m      1y
+├ ƒ /dashboard/leads-agents/[agentId]
+├ ƒ /dashboard/leads-agents/leads/[leadId]
+├ ƒ /dashboard/no-access
+├ ○ /dashboard/notifications                        5m      1y
+├ ○ /dashboard/operator-payments                    5m      1y
+├ ○ /dashboard/operator-sourcing                    5m      1y
+├ ○ /dashboard/operators                            5m      1y
+├ ƒ /dashboard/operators/[operatorId]
+├ ○ /dashboard/quotes                               5m      1y
+├ ƒ /dashboard/quotes/[quoteId]
+├ ○ /dashboard/referrals                            5m      1y
+├ ○ /dashboard/reports                              5m      1y
+├ ○ /dashboard/schedule                             5m      1y
+├ ○ /dashboard/settings                             5m      1y
+├ ○ /dashboard/tasks-board                          5m      1y
+├ ○ /dashboard/transactions                         5m      1y
+├ ○ /dashboard/trip-requests                        5m      1y
+├ ○ /dashboard/trips                                5m      1y
+├ ƒ /dashboard/trips/[tripId]
+├ ƒ /dashboard/trips/[tripId]/edit
+├ ƒ /dashboard/trips/new
+├ ○ /dashboard/users-roles                          5m      1y
+├ ƒ /dashboard/users-roles/[userId]/edit
+├ ○ /dashboard/users-roles/invite                   5m      1y
+├ ○ /forgot-password                                5m      1y
+├ ○ /forgot-password/verify                         5m      1y
+├ ○ /portal                                         5m      1y
+├ ○ /portal/commissions                             5m      1y
+├ ○ /portal/referrals                               5m      1y
+├ ○ /portal/resources                               5m      1y
+├ ○ /portal/submit                                  5m      1y
+├ ○ /reset-password                                 5m      1y
+├ ○ /reset-password/success                         5m      1y
+├ ○ /set-password                                   5m      1y
+├ ○ /sign-in                                        5m      1y
+├ ○ /sign-in/complete                               5m      1y
+└ ○ /sign-in/two-factor                             5m      1y
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+
+
+Additional static checks: all three touched Postman builders parse as Python syntax without execution; git diff --check passed.
+
+
+8. Confirmation and git status
+Nothing committed or pushed. All B12a work is deliberately uncommitted under the working agreement and this run?s explicit instruction.
+Exactly one hand-written migration was added: Backend/prisma/migrations/20261203130000_b12a_fet_core/migration.sql. It was NOT applied. No database was queried, changed, seeded, copied or migrated by this run. No .env/.env.local file was edited. Prisma generation and framework commands may read their existing environment as normal; they were not modified.
+Postman builders were written/syntax-parsed only; builders, Newman and fet:backfill were NOT run. The collection was not live-captured. No real email was sent.
+HANDOFF.md, docs/FEEDBACK_TRACKER.md, docs/DEVELOPER_TEST_CHECKLIST.md, docs/feedback-replies/ and reply-to-ari.txt are untouched.
+Scratch edit helpers/log files created by this run were removed after their useful output was copied here. Generated Prisma files were generated by Prisma, not hand-edited.
+Final git status --short --untracked-files=all:
+ M AGENTS.md
+ M Backend/package.json
+ M Backend/postman/build_settings_folder.py
+ M Backend/postman/recapture_clients_examples.py
+ M Backend/prisma/schema/client.prisma
+ M Backend/prisma/schema/notification.prisma
+ M Backend/prisma/schema/quote.prisma
+ M Backend/prisma/schema/receivable.prisma
+ M Backend/prisma/schema/settings.prisma
+ M Backend/prisma/schema/trip.prisma
+ M Backend/prisma/schema/user.prisma
+ M Backend/src/app.module.ts
+ M Backend/src/common/authorization/access.catalogue.ts
+ M Backend/src/common/authorization/access.roles.ts
+ M Backend/src/common/authorization/access.ts
+ M Backend/src/common/authorization/roles.brokers.spec.ts
+ M Backend/src/common/authorization/roles.ts
+ M Backend/src/common/constants/auth.constants.ts
+ M Backend/src/common/decorators/access.decorator.ts
+ M Backend/src/common/guards/access.guard.ts
+ M Backend/src/common/money/fet-defaults.ts
+ M Backend/src/common/openapi/describe-responses.ts
+ M Backend/src/common/pdf/pdf.templates.ts
+ M Backend/src/modules/airports/b08.spec.ts
+ M Backend/src/modules/assistant/assistant.service.ts
+ M Backend/src/modules/auth/auth.controller.ts
+ M Backend/src/modules/client-portal/client-portal.service.ts
+ M Backend/src/modules/clients/clients.service.ts
+ M Backend/src/modules/clients/dto/client.dto.ts
+ M Backend/src/modules/commissions/commissions.completion.ts
+ M Backend/src/modules/commissions/commissions.service.ts
+ M Backend/src/modules/itineraries/itineraries.service.ts
+ M Backend/src/modules/notifications/notifications.controller.ts
+ M Backend/src/modules/notifications/notifications.service.ts
+ M Backend/src/modules/quotes/dto/quote.dto.ts
+ M Backend/src/modules/quotes/quotes.defaults.spec.ts
+ M Backend/src/modules/quotes/quotes.money.spec.ts
+ M Backend/src/modules/quotes/quotes.pricing.ts
+ M Backend/src/modules/quotes/quotes.service.ts
+ M Backend/src/modules/receivables/receivables.b11.spec.ts
+ M Backend/src/modules/receivables/receivables.module.ts
+ M Backend/src/modules/receivables/receivables.payment-audit.spec.ts
+ M Backend/src/modules/receivables/receivables.service.ts
+ M Backend/src/modules/receivables/receivables.uninvoiced.spec.ts
+ M Backend/src/modules/reminders/reminders.module.ts
+ M Backend/src/modules/reminders/reminders.service.spec.ts
+ M Backend/src/modules/reminders/reminders.service.ts
+ M Backend/src/modules/settings/dto/settings.dto.ts
+ M Backend/src/modules/settings/settings.service.ts
+ M Backend/src/modules/settings/settings.spec.ts
+ M Backend/src/modules/settings/settings.view.ts
+ M Backend/src/modules/trips/dto/trip.dto.ts
+ M Backend/src/modules/trips/trips.defaults.spec.ts
+ M Backend/src/modules/trips/trips.figures.ts
+ M Backend/src/modules/trips/trips.service.ts
+ M Backend/src/modules/users/dto/user.dto.ts
+ M Backend/src/modules/whatsapp/whatsapp.tools.spec.ts
+ M Frontend/src/components/dashboard/nav/crmNav.js
+ M Frontend/src/components/quotes/AddQuoteDialog.jsx
+ M Frontend/src/components/quotes/QuoteDocumentPreview.jsx
+ M Frontend/src/components/quotes/pricing/SuggestedPricePicker.jsx
+ M Frontend/src/components/settings/sections/NotificationsSection.jsx
+ M Frontend/src/components/trips/createForm/CreateFinancialsCard.jsx
+ M Frontend/src/components/trips/createForm/CreateFormActionBar.jsx
+ M Frontend/src/hooks/itineraries/useCreateItinerary.js
+ M Frontend/src/hooks/itineraries/useUpdateItinerary.js
+ M Frontend/src/hooks/quotes/useUpdateQuote.js
+ M Frontend/src/hooks/receivables/invalidateReceivables.js
+ M Frontend/src/hooks/trips/useUpdateTrip.js
+ M Frontend/src/lib/access.js
+ M Frontend/src/lib/queryKeys.js
+ M Frontend/src/lib/quote.js
+ M Frontend/src/lib/roles.js
+ M Frontend/src/lib/settings.js
+ M Frontend/src/lib/user.js
+ M Frontend/src/store/useCreateTripStore.js
+ M Frontend/src/templates/AgentDetailPage.jsx
+ M Frontend/src/templates/ReferralsPage.jsx
+ M docs/MODULES.md
+ M docs/MODULE_FEATURE_STATUS.md
+?? Backend/postman/build_fet_folder.py
+?? Backend/prisma/fet-backfill.ts
+?? Backend/prisma/migrations/20261203130000_b12a_fet_core/migration.sql
+?? Backend/prisma/schema/fet.prisma
+?? Backend/src/modules/clients/clients.referred.spec.ts
+?? Backend/src/modules/fet/fet.access.spec.ts
+?? Backend/src/modules/fet/fet.amounts.spec.ts
+?? Backend/src/modules/fet/fet.amounts.ts
+?? Backend/src/modules/fet/fet.controller.ts
+?? Backend/src/modules/fet/fet.dto.ts
+?? Backend/src/modules/fet/fet.module.ts
+?? Backend/src/modules/fet/fet.service.spec.ts
+?? Backend/src/modules/fet/fet.service.ts
+?? Backend/src/modules/trips/trips.fet.spec.ts
+?? Backend/src/modules/trips/trips.fet.ts
+?? Frontend/src/app/dashboard/fet-accounting/page.js
+?? Frontend/src/components/common/FetModeSelect.jsx
+?? Frontend/src/components/fet/FetEntrySheet.jsx
+?? Frontend/src/components/fet/IrsPayments.jsx
+?? Frontend/src/components/referrals/ReferredClients.jsx
+?? Frontend/src/hooks/fet/index.js
+?? Frontend/src/hooks/fet/useAdjustFetEntry.js
+?? Frontend/src/hooks/fet/useArchiveIrsPayment.js
+?? Frontend/src/hooks/fet/useCorrectFetEntry.js
+?? Frontend/src/hooks/fet/useFetAction.js
+?? Frontend/src/hooks/fet/useFetEntries.js
+?? Frontend/src/hooks/fet/useFetEntry.js
+?? Frontend/src/hooks/fet/useFetSummary.js
+?? Frontend/src/hooks/fet/useFetTableParams.js
+?? Frontend/src/hooks/fet/useIrsPayments.js
+?? Frontend/src/hooks/fet/usePayFet.js
+?? Frontend/src/hooks/fet/useReportFetEntry.js
+?? Frontend/src/hooks/fet/useRestoreIrsPayment.js
+?? Frontend/src/services/fet.service.js
+?? Frontend/src/templates/FetAccountingPage.jsx
+?? docs/codex-reports/feedback-b12a-fet-core.txt

@@ -994,7 +994,7 @@ operator bills, where a bill is recorded and paid. Absent for a role without
 - **Airport validation with `AirportsService.usable`:**
   - Trips module imports `AirportsModule`; all leg departure and arrival airports are checked with `AirportsService.usable(id, 'airport')` returning named 400s if non-existent or archived.
 - **Settings integration:**
-  - `create()` pulls default FET percent and toggle from `CompanySettings` (`settings.applyFetByDefault`, `settings.defaultFetPercent / 100`).
+  - `create()` pulls the default FET percent from `CompanySettings` (`settings.defaultFetPercent / 100`). Whether FET applies comes from the itinerary since B12a; the "Apply FET by default" switch was removed.
 - **Frontend form upgrades & UI consistency:**
   - Replaced legacy `useTripFormOptions` and raw `PickerSelect` with shared searchable pickers (`ClientPicker`, `BrokerPicker`, `AirportPicker`, `OperatorPicker`, `AircraftPicker`, `CommonSelect`).
   - **Client auto-assignment & home base prefill**: Selecting a client in `ClientPicker` automatically defaults `Broker` to `client.assignedBrokerId` and Leg 1 departure to `client.homeAirportId` (if empty).
@@ -2110,7 +2110,7 @@ has five sections, the open one in the URL (`?section=`).
 
 | Setting | Module that will read it |
 |---|---|
-| ✅ Markup, quote validity, FET %, apply FET, quote terms | Quotes / Trips server defaults; staff forms via six-field desk-defaults (markup stays server-side) |
+| ✅ Markup, quote validity, FET %, quote terms | Quotes / Trips server defaults; staff forms via five-field desk-defaults (markup stays server-side). "Apply FET by default" removed in B12a — the itinerary decides |
 | ✅ Follow-up interval, lead stage | ClientsService.create; Add Client / Add Lead use desk-defaults and omit blank create follow-ups |
 | Company name, contact, logo on documents, broker contact | Email Templates (#27), Itineraries (#17), the letterhead, the PDF generator |
 | ✅ Notification email switch, flight alerts, reminders and timing | `NotificationsService.notify`, `RemindersService` and `FlightTrackingService.update` (B10; migration/live verification deferred) |
@@ -2884,5 +2884,34 @@ their modules are finished.
 | What | Waiting on |
 |---|---|
 | Notification email switch | Built B8; migration/live verification deferred by request |
-| FET reminders (−3 days, due, overdue until sent) | FET Accounting (B9) — will call `notify()` |
+| FET reminders (warning days, due, daily overdue until sent) | ✅ B12a `RemindersService` through FET owner, own setting and daily dedupe |
 | Trip transfer requests and approvals | Trip transfer (B11, Ari's Q8) — will call `notify()` |
+
+
+## Feedback B12a — FET Accounting (3 Dec 2026, built; migration and live checks deferred)
+
+Working in code: FET-only Accountant role and fail-closed route allowlist; FET VIEW/EDIT/PAY/EXPORT/SEND catalogue (EXPORT/SEND reserved for B12b); added/included/not-applicable pricing, itinerary defaults and per-person overrides; one payment-owned FET snapshot; proportional cents allocation and final-payment remainder; independent collected/reported/IRS-paid states; manual report, exemptions, append-only corrections and reopen; independent actual IRS amount with computed difference; IRS archive/unlink/restore; paginated entry dashboard and IRS history, mobile cards, filters and month/quarter net totals; daily FET reminder digests. Backend tests exercise the rules without a database.
+
+B12b (3 Dec) filled what was waiting — see the next section. No fake controls are shown. One hand-written B12a migration and the explicit `fet:backfill` command are provided but NOT run. Postman builders are written but NOT captured or run; browser verification awaits deployment of the pending migrations.
+
+Related modules updated in the same pass:
+- Quotes: three FET modes, extracted included tax, included-PDF/preview label, included pricing version note; frozen version figures retained.
+- Trips: itinerary-country default across all legs, applicability override permission, included tax excluded by the shared revenue/profit figures; itinerary builder rechecks applicability too.
+- Invoices: every payment create/edit/withdraw/restore calls the FET owner in the same transaction; tripless invoices supported; credits remain outside payments/FET entries.
+- Referrals: Referred clients view beside portal referrals; server-scoped referred/referrer filters and agent-detail list. Partner portal unchanged.
+- Users & Roles: Accountant invite/edit label and server role schema; FET only, optional correction/send grants, no client/broker relations without Clients VIEW.
+- Settings: fetDueDays, fetWarningDays and fetReminders in Notifications, read by FET/reminders; itinerary applicability replaces the company apply-FET switch for quote/trip creation.
+- Notifications: FET_DUE_SOON / FET_DUE / FET_OVERDUE digests with per-recipient daily deduplication; exemptions/reported entries excluded.
+
+Corrections preserve the reported snapshot. Payment-driven adjustments use a reserved `[Payment sync]` reason prefix, rejected on manual corrections, so a later synchronization never erases a manual adjustment. Totals are net and counted by the effective payment date; a PAYMENT_DATE correction moves its month/quarter and its effective deadline without altering the stored snapshot. The original snapshot dates remain in detail responses and corrections stay explicit for B12b reporting. The immutable QuoteVersion schema has no included-mode column: its note states included mode while its monetary figures remain frozen.
+
+## Feedback B12b — FET reports and Send to Accountant (3 Dec 2026, built; migration and live checks deferred)
+
+Working in code: Generate report from the FET toolbar (selected entries, month, quarter, date range, all outstanding; the default period from Settings) into a frozen `FetReport` (number `FET-2026-0001`, lines, totals, items); PDF in the shared design, Excel and CSV through `tabular.ts`; Reports tab with history and mobile cards, each report's lines and send history; Send / Resend to accountant through the one compose form and `POST /emails` (`fetReportId`, the PDF attached, CC), gated by `FET · SEND`; entries and corrections marked reported only on SENT; archive / restore only for a report never sent and with nothing queued; Settings › Accountant (name, email, CC, subject, body, default period); `FET_REPORT` starter template shipped in the migration. The Accountant may send when granted SEND, and only FET reports.
+
+Waiting: nothing for B12. Not done on purpose: automatic sending (Ari item 13). One hand-written migration (enum value committed before the starter template uses it) is test-applied with B8–B12a on a throwaway copy, NOT applied to the dev database. Postman: FET Accounting folder's report requests and Settings › Accountant are listed in the B12b brief for the final pass; not written yet.
+
+Related modules updated in the same pass:
+- Email Templates: `FET_REPORT` category and merge fields (`report_number`, `report_period`, `report_entry_count`, `report_fet_total`, `accountant_name`); a FET report is a third recipient kind beside client and operator; CC on the sent log.
+- Mail core: `MailMessage.cc`; `MailOutcomes.sent` beside `failed`; the SMTP driver treats a send where the primary recipient was not accepted as a permanent failure, even if a CC was.
+- Settings: the Accountant section, read by Email Templates and the FET screen.
