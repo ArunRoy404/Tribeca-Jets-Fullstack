@@ -9,6 +9,12 @@ this file is **the order and the shape** of the build.
 1. Claude writes the brief: `docs/codex-prompts/feedback-bNN-<name>.md`,
    with the tracker IDs, files to touch, rules from `AGENTS.md` that apply,
    migrations, tests to add, and the definition of done.
+   **Keep Codex's budget for code (developer, 3 Dec — B12a used over half
+   a day's allowance):** the brief names the AGENTS.md sections to read
+   (never "read it in full"); Codex writes no `.md` file and no Postman
+   builder — the brief lists them and Claude writes them in review or the
+   final Postman pass; Codex runs only the touched tests while working and
+   the full checks once; its report is under 80 lines, counts not output. No formatter over whole files; non-ASCII characters written as they are (B12b).
 2. Codex builds it — always Codex, never Claude (developer, 27 Nov). One
    batch at a time, never two in flight.
 3. Claude reviews the diff against the brief and `AGENTS.md`, runs

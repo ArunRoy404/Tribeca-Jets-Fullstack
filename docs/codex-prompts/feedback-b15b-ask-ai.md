@@ -54,7 +54,7 @@ tells Ari exactly this; build it to match that text.
 Plan: `docs/FEEDBACK_IMPLEMENTATION_PLAN.md` → "Re-plan" → B15.
 **One migration** (one column).
 
-Read AGENTS.md in full first — above all **"The WhatsApp assistant is one
+Do **not** read AGENTS.md in full — it is long and every batch paid for it. Read only the sections named here (search by heading), plus any section a file you change points you to — above all **"The WhatsApp assistant is one
 Super Admin with verified phones, signed by Meta"**: every rule there
 about tools (explicit field allowlists, `canDo` re-checked in the
 dispatcher, "an open picker read still needs the screen's VIEW in the
@@ -260,8 +260,9 @@ pass"):
   tool set.
 - Frontend: lint/build; no `dangerouslySetInnerHTML` in the panel.
 
-## Postman (write the builders; do not run them)
+## Postman — not yours (Claude, in the final Postman pass)
 
+Do not touch `Backend/postman/`. Kept so the final pass knows what to cover:
 Folder **Assistant**: suggestions, status, ask while off (409), the
 switch on/off (password, Super Admin only; 403 for an admin), reset.
 **Never run a real question through OpenAI from Postman** — with the
@@ -270,8 +271,9 @@ captured against a fake client only if the builder can inject one,
 otherwise it is omitted and the report says so. The folder leaves the
 switch **off** in its teardown. Do not run builders or Newman.
 
-## Docs (same pass)
+## Docs — not yours (Claude, in review)
 
+Do **not** edit any `.md` file (AGENTS.md, docs/, HANDOFF, the tracker, the checklist, reply-to-ari). Kept so the review knows what to write:
 - `AGENTS.md`: under the WhatsApp section, a paragraph **"Ask AI runs on
   the same engine"** (B15b, 3 Dec 2026): `modules/ai/` holds the client,
   the loop and the memory; Ask AI answers as the person asking with read
@@ -282,11 +284,10 @@ switch **off** in its teardown. Do not run builders or Newman.
 - `docs/MODULES.md` §26: the `askAiEnabled` row.
 - `docs/MODULE_FEATURE_STATUS.md`: Assistant (working / waiting: actions
   and documents in Ask AI wait on a decision), Settings.
-- Do **not** edit `HANDOFF.md`, `docs/FEEDBACK_TRACKER.md`,
-  `docs/DEVELOPER_TEST_CHECKLIST.md`, `docs/feedback-replies/` or
-  `reply-to-ari.txt`.
 
-Then run and paste:
+## Checks
+
+While working, run only the tests for the files you touch (`npx vitest run <path>`), never the full suite. Never run a formatter over a whole file — change only the lines you need (B12b reformatted five files and buried its change in the diff). Write characters such as `·`, `—` and `→` as they are, in UTF-8; B12b wrote `?` for each. Once, at the end, run:
 
 ```
 cd Backend
@@ -299,18 +300,15 @@ npm run lint
 npm run build
 ```
 
+Report the counts only; do not paste the output.
+
 ## Report
 
-Write it to `docs/codex-reports/feedback-b15b-ask-ai.txt` **as you go**,
-with a short summary in chat:
+Write `docs/codex-reports/feedback-b15b-ask-ai.txt` **as you go** — one line per finished item, so a stop part-way leaves a record. Keep it under 80 lines; give a three-line summary in chat.
 
-1. Files changed, one line each (moves shown as moves).
-2. Per item: done / partly / not done, and any mismatch with the code.
-3. The migration SQL.
-4. The exact tool list Ask AI receives.
-5. Every WhatsApp test touched, and why (should be none beyond imports).
-6. Decisions left to you, and anything the brief did not cover.
-7. Run output (counts).
-8. Confirmation: nothing committed, migration not applied, no database or
-   `.env` touched, no request sent to OpenAI, builders and Newman not run
-   (`git status`).
+1. Per item: done / partly / not done, and any mismatch with the code or this brief.
+2. Decisions you made that this brief did not settle.
+3. The exact tool list Ask AI receives.
+4. Every WhatsApp test touched, and why (should be none beyond imports).
+5. Check results as counts (tests, pages built). **No** command output, file list, migration SQL or `git status` — Claude reads the diff.
+6. One line: nothing committed, migration not applied, no database or `.env` touched.

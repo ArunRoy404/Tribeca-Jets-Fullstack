@@ -30,7 +30,7 @@ see "FET records and trip dates, but no client names". **The later answer
 wins: reports carry no client names** — booking (trip) numbers and invoice
 numbers identify each line. It is stated to Ari in `reply-to-ari.txt`.
 
-Read AGENTS.md in full first. Most in play: "An email's record says what
+Do **not** read AGENTS.md in full — it is long and every batch paid for it. Read only the sections named here (search by heading), plus any section a file you change points you to. Most in play: "An email's record says what
 actually happened to it" (one compose form, `POST /emails`, the queue,
 `SENT` means a mail server accepted it, `markSent`, `MailOutcomes`, "Core
 mail never imports a business module"), "Emails and PDFs share one design
@@ -99,7 +99,12 @@ document-number helper (`common/database/document-number.ts`).
   number, period, generated date, lines table, adjustments table, grand
   totals, `Page x of y`), times on a 24-hour clock. XLSX/CSV through
   `tabular.ts` (money as numbers).
-- Dashboard (B12a's page): **Generate report** opens a dialog — Selected
+- Dashboard (B12a's page, rebuilt in review on the shared pattern: the
+  toolbar is `components/table/fet/FetToolbar.jsx`, the ledger
+  `FetEntriesContainer.jsx`, display helpers `lib/fet.js`, and "Mark paid to
+  IRS" is `components/fet/PayIrsDialog.jsx` — follow that shape). A
+  **Generate report** button in the toolbar (for `FET · EXPORT`, beside
+  "Mark Paid to IRS") opens a dialog — Selected
   entries (from the table's checkboxes) / Month / Quarter / Date range /
   All outstanding, with the default period from
   `settings.fetReportPeriod` (the last full month or quarter) — then shows
@@ -150,7 +155,9 @@ email path.
   second SENT adds a send to the history and changes no entry.
 - Archive / restore a report (`FET · EXPORT`) — only one never sent;
   a sent report is a record and stays (400).
-- Dashboard tab **Reports** with the table (card view below `lg`).
+- A **Reports** tab in `FetToolbar`'s `FET_TABS` (beside FET Entries /
+  Archived / IRS Payments), with the table and a card view below `lg`, as
+  `IrsPayments.jsx` does.
 
 ## 4. Accountant settings (item 12)
 
@@ -182,8 +189,9 @@ call; add a one-line comment that auto-sending is deliberately absent
 - Archive refused for a sent report.
 - Settings fields round-trip; compose prefill without an accountant email.
 
-## Postman (write the builders; do not run them)
+## Postman — not yours (Claude, in the final Postman pass)
 
+Do not touch `Backend/postman/`. Kept so the final pass knows what to cover:
 FET Accounting folder (B12a's builder): generate (each selection kind),
 files (check the PDF/CSV bytes are not a JSON body — AGENTS: a streamed
 file must be compared, not its headers), the 400s, history, send through
@@ -191,8 +199,9 @@ file must be compared, not its headers), the 400s, history, send through
 nothing reported), archive. Settings: the Accountant section. Do not run
 builders or Newman.
 
-## Docs (same pass)
+## Docs — not yours (Claude, in review)
 
+Do **not** edit any `.md` file (AGENTS.md, docs/, HANDOFF, the tracker, the checklist, reply-to-ari). Kept so the review knows what to write:
 - `AGENTS.md`: `FetReport` is a snapshot (lines and totals frozen; only
   sends are added); `FetReportItem` joins the exempt list with its reason;
   "FET entries are reported only when the mail server accepts the report
@@ -202,11 +211,10 @@ builders or Newman.
 - `docs/MODULES.md` §26 (the Accountant rows) and
   `docs/MODULE_FEATURE_STATUS.md` (FET Accounting, Email Templates,
   Settings).
-- Do **not** edit `HANDOFF.md`, `docs/FEEDBACK_TRACKER.md`,
-  `docs/DEVELOPER_TEST_CHECKLIST.md`, `docs/feedback-replies/` or
-  `reply-to-ari.txt`.
 
-Then run and paste:
+## Checks
+
+While working, run only the tests for the files you touch (`npx vitest run <path>`), never the full suite. Once, at the end, run:
 
 ```
 cd Backend
@@ -219,16 +227,14 @@ npm run lint
 npm run build
 ```
 
+Report the counts only; do not paste the output.
+
 ## Report
 
-Write it to `docs/codex-reports/feedback-b12b-fet-reports.txt` **as you
-go** (a line per finished item), with a short summary in chat:
+Write `docs/codex-reports/feedback-b12b-fet-reports.txt` **as you go** — one line per finished item, so a stop part-way leaves a record. Keep it under 80 lines; give a three-line summary in chat.
 
-1. Files changed, one line each.
-2. Per item: done / partly / not done, and any mismatch with the code.
-3. The migration SQL in full.
-4. Where `MailOutcomes.sent` is called in the worker.
-5. Decisions left to you, and anything the brief did not cover.
-6. Run output (counts).
-7. Confirmation: nothing committed, migration not applied, no database or
-   `.env` touched, builders and Newman not run (`git status`).
+1. Per item: done / partly / not done, and any mismatch with the code or this brief.
+2. Decisions you made that this brief did not settle.
+3. Where `MailOutcomes.sent` is called in the worker.
+4. Check results as counts (tests, pages built). **No** command output, file list, migration SQL or `git status` — Claude reads the diff.
+5. One line: nothing committed, migration not applied, no database or `.env` touched.

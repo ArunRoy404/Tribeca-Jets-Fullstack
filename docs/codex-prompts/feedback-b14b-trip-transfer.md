@@ -49,7 +49,7 @@ Two pieces of Ari's feedback about handing a trip to another broker:
 Plan: `docs/FEEDBACK_IMPLEMENTATION_PLAN.md` → "Re-plan" → B14. **One
 migration.**
 
-Read AGENTS.md in full first. Most in play: "Permissions are per person"
+Do **not** read AGENTS.md in full — it is long and every batch paid for it. Read only the sections named here (search by heading), plus any section a file you change points you to. Most in play: "Permissions are per person"
 (`TRIPS · ASSIGN` is the B10-Nov example of a narrower control mirrored
 exactly — the form omits the field it may not send), "A write re-checks
 what was picked", the notification bullets ("Who is told is decided where
@@ -272,8 +272,9 @@ says so.
 - Broker reach after transfer: the previous broker gets 404 on the trip,
   still sees a KEEP commission on their list.
 
-## Postman (write the builders; do not run them)
+## Postman — not yours (Claude, in the final Postman pass)
 
+Do not touch `Backend/postman/`. Kept so the final pass knows what to cover:
 Folder **Trips** (or a new **Trip Transfers** folder after it, placed with
 `place_folder()`): direct transfer (each commission mode), request,
 approve, decline, withdraw, list; errors — 400 (same broker, missing note,
@@ -284,8 +285,9 @@ creates itself**, transfer the trip back and archive the probes in a
 `Teardown` request; never move a seeded trip. Do not run builders or
 Newman.
 
-## Docs (same pass)
+## Docs — not yours (Claude, in review)
 
+Do **not** edit any `.md` file (AGENTS.md, docs/, HANDOFF, the tracker, the checklist, reply-to-ari). Kept so the review knows what to write:
 - `AGENTS.md`:
   - "**A trip changes broker in one place**" (B14b, 3 Dec 2026):
     `TripsService.transfer()`; a holder of `TRIPS · ASSIGN` transfers
@@ -302,11 +304,10 @@ Newman.
   updates it.
 - `docs/MODULE_FEATURE_STATUS.md`: Trips, Commissions, Clients,
   Notifications.
-- Do **not** edit `HANDOFF.md`, `docs/FEEDBACK_TRACKER.md`,
-  `docs/DEVELOPER_TEST_CHECKLIST.md`, `docs/feedback-replies/` or
-  `reply-to-ari.txt`.
 
-Then run and paste:
+## Checks
+
+While working, run only the tests for the files you touch (`npx vitest run <path>`), never the full suite. Never run a formatter over a whole file — change only the lines you need (B12b reformatted five files and buried its change in the diff). Write characters such as `·`, `—` and `→` as they are, in UTF-8; B12b wrote `?` for each. Once, at the end, run:
 
 ```
 cd Backend
@@ -319,18 +320,15 @@ npm run lint
 npm run build
 ```
 
+Report the counts only; do not paste the output.
+
 ## Report
 
-Write it to `docs/codex-reports/feedback-b14b-trip-transfer.txt` **as you
-go**, with a short summary in chat:
+Write `docs/codex-reports/feedback-b14b-trip-transfer.txt` **as you go** — one line per finished item, so a stop part-way leaves a record. Keep it under 80 lines; give a three-line summary in chat.
 
-1. Files changed, one line each.
-2. Per item: done / partly / not done, and any mismatch with the code.
-3. The migration SQL in full.
-4. Every code path that wrote `assignedBrokerId` before, and what it calls
-   now.
-5. The notification events added (kind, recipients, when).
-6. Decisions left to you, and anything the brief did not cover.
-7. Run output (counts).
-8. Confirmation: nothing committed, migration not applied, no database or
-   `.env` touched, builders and Newman not run (`git status`).
+1. Per item: done / partly / not done, and any mismatch with the code or this brief.
+2. Decisions you made that this brief did not settle.
+3. Every code path that wrote `assignedBrokerId` before, and what it calls now.
+4. The notification events added (kind, recipients, when).
+5. Check results as counts (tests, pages built). **No** command output, file list, migration SQL or `git status` — Claude reads the diff.
+6. One line: nothing committed, migration not applied, no database or `.env` touched.

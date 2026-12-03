@@ -65,7 +65,7 @@ in two: **B15a (this brief)** is reimbursements; **B15b** is Ask AI.
 Plan: `docs/FEEDBACK_IMPLEMENTATION_PLAN.md` → "Re-plan" → B15. **One
 migration.**
 
-Read AGENTS.md in full first. Most in play: **"The referral agent is a
+Do **not** read AGENTS.md in full — it is long and every batch paid for it. Read only the sections named here (search by heading), plus any section a file you change points you to. Most in play: **"The referral agent is a
 partner, not staff"** (partner uploads forced PRIVATE, attachments
 streamed through the record with `openVouched`, `partnerView` never
 carries desk data, the portal at `/portal` with `portalNav.js`),
@@ -325,8 +325,9 @@ title in `TITLES`):
   commissions.
 - `ReimbursementEvent` is never updated or deleted by the module.
 
-## Postman (write the builders; do not run them)
+## Postman — not yours (Claude, in the final Postman pass)
 
+Do not touch `Backend/postman/`. Kept so the final pass knows what to cover:
 New folder **Reimbursements** on `builder_common`, placed with
 `place_folder()`: the seed's referral agent (`agent@example.com`)
 uploads a fixture receipt and
@@ -338,8 +339,9 @@ type, OTHER without description, lower without note, wrong status), 403
 Teardown: unpay, decline, archive the probe. Do not run builders or
 Newman.
 
-## Docs (same pass)
+## Docs — not yours (Claude, in review)
 
+Do **not** edit any `.md` file (AGENTS.md, docs/, HANDOFF, the tracker, the checklist, reply-to-ari). Kept so the review knows what to write:
 - `AGENTS.md`:
   - "The referral agent is a partner": the agent's fifth permission
     (`REIMBURSEMENTS` VIEW/CREATE, OWN) and **the fourth `openVouched`
@@ -354,11 +356,10 @@ Newman.
 - `docs/MODULES.md`: a new module entry.
 - `docs/MODULE_FEATURE_STATUS.md`: Reimbursements; Transactions, Reports,
   Referral Portal, Leads & Agents, Notifications.
-- Do **not** edit `HANDOFF.md`, `docs/FEEDBACK_TRACKER.md`,
-  `docs/DEVELOPER_TEST_CHECKLIST.md`, `docs/feedback-replies/` or
-  `reply-to-ari.txt`.
 
-Then run and paste:
+## Checks
+
+While working, run only the tests for the files you touch (`npx vitest run <path>`), never the full suite. Never run a formatter over a whole file — change only the lines you need (B12b reformatted five files and buried its change in the diff). Write characters such as `·`, `—` and `→` as they are, in UTF-8; B12b wrote `?` for each. Once, at the end, run:
 
 ```
 cd Backend
@@ -371,18 +372,15 @@ npm run lint
 npm run build
 ```
 
+Report the counts only; do not paste the output.
+
 ## Report
 
-Write it to `docs/codex-reports/feedback-b15a-reimbursements.txt` **as you
-go**, with a short summary in chat:
+Write `docs/codex-reports/feedback-b15a-reimbursements.txt` **as you go** — one line per finished item, so a stop part-way leaves a record. Keep it under 80 lines; give a three-line summary in chat.
 
-1. Files changed, one line each.
-2. Per item: done / partly / not done, and any mismatch with the code.
-3. The migration SQL in full.
-4. The status machine as implemented (every transition, its route, its
-   permission).
-5. The notification events added (kind, recipients, when).
-6. Decisions left to you, and anything the brief did not cover.
-7. Run output (counts).
-8. Confirmation: nothing committed, migration not applied, no database or
-   `.env` touched, builders and Newman not run (`git status`).
+1. Per item: done / partly / not done, and any mismatch with the code or this brief.
+2. Decisions you made that this brief did not settle.
+3. The status machine as implemented (every transition, its route, its permission).
+4. The notification events added (kind, recipients, when).
+5. Check results as counts (tests, pages built). **No** command output, file list, migration SQL or `git status` — Claude reads the diff.
+6. One line: nothing committed, migration not applied, no database or `.env` touched.

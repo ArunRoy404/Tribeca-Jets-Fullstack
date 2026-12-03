@@ -73,7 +73,7 @@ as written here):**
 Plan: `docs/FEEDBACK_IMPLEMENTATION_PLAN.md` → "Re-plan" → B14. **One
 migration.**
 
-Read AGENTS.md in full first. Most in play: "Authority is never a role
+Do **not** read AGENTS.md in full — it is long and every batch paid for it. Read only the sections named here (search by heading), plus any section a file you change points you to. Most in play: "Authority is never a role
 check in a service" and **its grant-migration rule** (a new action that
 takes over an existing power ships with a migration that grants it to
 everyone who held that power), "Never store a figure beside the parts it
@@ -346,8 +346,9 @@ broker's rate" = an override back to the copied figures, with a reason;
 - Partners: `/commissions/rates` and `/commissions/history` → 403;
   `partnerView` unchanged.
 
-## Postman (write the builders; do not run them)
+## Postman — not yours (Claude, in the final Postman pass)
 
+Do not touch `Backend/postman/`. Kept so the final pass knows what to cover:
 Folder **Commissions** gains: rates read (admin, own broker), rate create
 (and the back-dated 400, missing reason 400, broker 403), history list and
 search, override with reason (and without → 400, by a broker → 403),
@@ -358,8 +359,9 @@ its rate change for a **probe broker it invites itself** — never
 probe trip, archived in a `Teardown` request. Do not run builders or
 Newman.
 
-## Docs (same pass)
+## Docs — not yours (Claude, in review)
 
+Do **not** edit any `.md` file (AGENTS.md, docs/, HANDOFF, the tracker, the checklist, reply-to-ari). Kept so the review knows what to write:
 - `AGENTS.md`:
   - "Five models are exempt": `BrokerCommissionRate` and
     `CommissionChange`, each with its reason (A2: permanent, never edited).
@@ -374,11 +376,10 @@ Newman.
 - `docs/MODULE_FEATURE_STATUS.md`: Commissions, Trips, Users & Roles,
   Reports.
 - `docs/MODULES.md`: the Commissions entry gains broker rates.
-- Do **not** edit `HANDOFF.md`, `docs/FEEDBACK_TRACKER.md`,
-  `docs/DEVELOPER_TEST_CHECKLIST.md`, `docs/feedback-replies/` or
-  `reply-to-ari.txt`.
 
-Then run and paste:
+## Checks
+
+While working, run only the tests for the files you touch (`npx vitest run <path>`), never the full suite. Never run a formatter over a whole file — change only the lines you need (B12b reformatted five files and buried its change in the diff). Write characters such as `·`, `—` and `→` as they are, in UTF-8; B12b wrote `?` for each. Once, at the end, run:
 
 ```
 cd Backend
@@ -391,18 +392,15 @@ npm run lint
 npm run build
 ```
 
+Report the counts only; do not paste the output.
+
 ## Report
 
-Write it to `docs/codex-reports/feedback-b14a-commission-rates.txt` **as
-you go**, with a short summary in chat:
+Write `docs/codex-reports/feedback-b14a-commission-rates.txt` **as you go** — one line per finished item, so a stop part-way leaves a record. Keep it under 80 lines; give a three-line summary in chat.
 
-1. Files changed, one line each.
-2. Per item: done / partly / not done, and any mismatch with the code.
-3. The migration SQL in full, including the grant.
-4. Every trip-insert path and where `raiseForBooking` is called in it.
-5. Every route that changes commission terms and which action it now
-   checks.
-6. Decisions left to you, and anything the brief did not cover.
-7. Run output (counts).
-8. Confirmation: nothing committed, migration not applied, no database or
-   `.env` touched, builders and Newman not run (`git status`).
+1. Per item: done / partly / not done, and any mismatch with the code or this brief.
+2. Decisions you made that this brief did not settle.
+3. Every trip-insert path and where `raiseForBooking` is called in it.
+4. Every route that changes commission terms and which action it now checks.
+5. Check results as counts (tests, pages built). **No** command output, file list, migration SQL or `git status` — Claude reads the diff.
+6. One line: nothing committed, migration not applied, no database or `.env` touched.
