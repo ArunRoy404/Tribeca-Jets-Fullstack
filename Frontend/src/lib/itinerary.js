@@ -9,7 +9,7 @@ import { formatTripStatus } from "@/lib/trip";
  *
  * Aircraft, operator, tail, route and the passenger manifest all arrive
  * already read from the trip — nothing here recomputes them. `exteriorImageUrl`
- * / `interiorImageUrl` and `departureFbo` / `arrivalFbo` are the API's
+ * / `interiorImageUrl` are the API's
  * computed *effective* values (a document override, or the trip's aircraft /
  * the airport's assigned default); the raw override rides along separately
  * for the edit form, under the `*Override` keys.
@@ -30,13 +30,20 @@ const code = (airport) => airport?.icao ?? DASH;
 
 /** "N780EX · Gulfstream G550", the free-text description, or a dash. */
 function aircraftLabel(item) {
-  if (item?.aircraft) return [item.aircraft.tailNumber, item.aircraft.model].filter(Boolean).join(" · ") || DASH;
+  if (item?.aircraft)
+    return (
+      [item.aircraft.tailNumber, item.aircraft.model]
+        .filter(Boolean)
+        .join(" · ") || DASH
+    );
   return item?.aircraftDescription || DASH;
 }
 
 /** A row on the board, a card, or the detail/preview panel — one shape for all three. */
 export function toItineraryRow(item) {
-  const dateLabel = item?.departureDate ? formatCalendarDate(item.departureDate) : null;
+  const dateLabel = item?.departureDate
+    ? formatCalendarDate(item.departureDate)
+    : null;
 
   return {
     id: item?.id,
@@ -50,7 +57,9 @@ export function toItineraryRow(item) {
     destinationCode: code(item?.destinationAirport),
     route: `${code(item?.originAirport)} → ${code(item?.destinationAirport)}`,
 
-    departure: dateLabel ? `${dateLabel}${item?.departureTime ? ` · ${item.departureTime}` : ""}` : DASH,
+    departure: dateLabel
+      ? `${dateLabel}${item?.departureTime ? ` · ${item.departureTime}` : ""}`
+      : DASH,
     departureDateLabel: dateLabel ?? DASH,
     departureTime: item?.departureTime ?? null,
     arrivalTime: item?.arrivalTime ?? null,
@@ -68,12 +77,6 @@ export function toItineraryRow(item) {
 
     catering: item?.catering || DASH,
     groundTransport: item?.groundTransport || DASH,
-
-    departureFbo: item?.departureFbo || DASH,
-    arrivalFbo: item?.arrivalFbo || DASH,
-    /** Raw stored override, for the edit form — "" (not DASH) so the input binds cleanly. */
-    departureFboOverride: item?.departureFboOverride ?? "",
-    arrivalFboOverride: item?.arrivalFboOverride ?? "",
 
     operatorItineraryUrl: item?.operatorItineraryUrl ?? null,
     operatorItineraryText: item?.operatorItineraryText || "",

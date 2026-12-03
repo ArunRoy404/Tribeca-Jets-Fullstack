@@ -41,6 +41,7 @@ export default function ReferralResourcesCard() {
   return (
     <CommonCard variant="default" className="p-0 rounded-md overflow-hidden border-border w-full">
       <SectionHeader title="Portal Resources" />
+      <p className="px-4 sm:px-6 text-xs text-muted-foreground">Files your referral agents can open from their portal — brochures, the aircraft guide, programme terms.</p>
       <div className="flex flex-col gap-4 p-4 w-full">
         {curator && <FilterTabs options={TABS} value={tab} onValueChange={setTab} />}
         {curator && !archived && <NewResourceForm />}

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import CommonSelect from "@/components/common/CommonSelect";
+import CommonInput from "@/components/common/CommonInput";
 import { Loader2 } from "lucide-react";
 import {
   Dialog,
@@ -46,7 +48,8 @@ const FIELD_CLASS = "h-10 text-[13px]";
 export default function InstantEstimateDialog({ mayStartQuote = true }) {
   const open = useQuotesStore((s) => s.estimateModalOpen);
   const close = useQuotesStore((s) => s.closeEstimateModal);
-  const { mutate: openQuote, isPending: startingQuote } = useStartEstimateQuote();
+  const { mutate: openQuote, isPending: startingQuote } =
+    useStartEstimateQuote();
 
   const [tab, setTab] = useState("Estimate");
   const [originAirportId, setOrigin] = useState("");
@@ -56,10 +59,20 @@ export default function InstantEstimateDialog({ mayStartQuote = true }) {
   const [result, setResult] = useState(null);
   const [selected, setSelected] = useState(null);
   const [basePrice, setBasePrice] = useState("");
+  const [minimumMode, setMinimumMode] = useState("NONE");
+  const [minimumHours, setMinimumHours] = useState("");
+  const [minimumDays, setMinimumDays] = useState("");
+  const hours = optionalNumber(minimumHours);
+  const days = optionalNumber(minimumDays);
+  const minimumKey = JSON.stringify({ mode: minimumMode, hours, days });
 
   const { mutate: estimate, isPending, error } = useCharterEstimate();
   const party = optionalNumber(passengers);
-  const ready = Boolean(originAirportId && destinationAirportId && originAirportId !== destinationAirportId);
+  const ready = Boolean(
+    originAirportId &&
+    destinationAirportId &&
+    originAirportId !== destinationAirportId,
+  );
 
   // Re-estimate as the inputs settle, and on returning from the Rates tab —
   // a rate an administrator just saved must show in the next estimate. The
@@ -69,19 +82,43 @@ export default function InstantEstimateDialog({ mayStartQuote = true }) {
     if (!open || !ready || tab !== "Estimate") return undefined;
     const handle = setTimeout(() => {
       estimate(
-        { originAirportId, destinationAirportId, passengers: party, roundTrip },
-        { onSuccess: (data) => setResult(data) },
+        {
+          originAirportId,
+          destinationAirportId,
+          passengers: party,
+          roundTrip,
+          minimum: {
+            mode: minimumMode,
+            hours,
+            ...(minimumMode === "PER_DAY" ? { days } : {}),
+          },
+        },
+        { onSuccess: (data) => setResult({ ...data, minimumKey }) },
       );
     }, 300);
     return () => clearTimeout(handle);
-  }, [open, ready, tab, originAirportId, destinationAirportId, party, roundTrip, estimate]);
+  }, [
+    open,
+    ready,
+    tab,
+    originAirportId,
+    destinationAirportId,
+    party,
+    roundTrip,
+    estimate,
+    minimumMode,
+    hours,
+    days,
+    minimumKey,
+  ]);
 
   const current =
     ready &&
     result?.origin?.id === originAirportId &&
     result?.destination?.id === destinationAirportId &&
     result?.legs === (roundTrip ? 2 : 1) &&
-    (result?.passengers ?? undefined) === party
+    (result?.passengers ?? undefined) === party &&
+    result?.minimumKey === minimumKey
       ? result
       : null;
   // While the next estimate for the same route is on its way — passengers or
@@ -89,10 +126,13 @@ export default function InstantEstimateDialog({ mayStartQuote = true }) {
   // keeps its height instead of collapsing and growing back. A new route has
   // no figures worth showing, so it gets the skeleton instead.
   const sameRoute =
-    result?.origin?.id === originAirportId && result?.destination?.id === destinationAirportId;
+    result?.origin?.id === originAirportId &&
+    result?.destination?.id === destinationAirportId;
   const shown = current ?? (ready && sameRoute && !error ? result : null);
   const refreshing = Boolean(shown) && !current;
-  const chosen = shown?.options?.find((o) => o?.category === selected && o?.estimate) ?? null;
+  const chosen =
+    shown?.options?.find((o) => o?.category === selected && o?.estimate) ??
+    null;
 
   const handleClose = () => {
     setTab("Estimate");
@@ -100,6 +140,9 @@ export default function InstantEstimateDialog({ mayStartQuote = true }) {
     setDestination("");
     setPassengers("");
     setRoundTrip(false);
+    setMinimumMode("NONE");
+    setMinimumHours("");
+    setMinimumDays("");
     setResult(null);
     setSelected(null);
     setBasePrice("");
@@ -107,14 +150,21 @@ export default function InstantEstimateDialog({ mayStartQuote = true }) {
   };
 
   const startQuote = () => {
-    openQuote({
-      originAirportId,
-      destinationAirportId,
-      ...(party !== undefined ? { passengers: String(party) } : {}),
-      ...(selected ? { quotedAircraft: formatAircraftCategory(selected) } : {}),
-      basePrice,
-      ...(chosen?.estimate?.estimatedCost != null ? { operatorCost: String(chosen.estimate.estimatedCost) } : {}),
-    }, { onSuccess: handleClose });
+    openQuote(
+      {
+        originAirportId,
+        destinationAirportId,
+        ...(party !== undefined ? { passengers: String(party) } : {}),
+        ...(selected
+          ? { quotedAircraft: formatAircraftCategory(selected) }
+          : {}),
+        basePrice,
+        ...(chosen?.estimate?.estimatedCost != null
+          ? { operatorCost: String(chosen.estimate.estimatedCost) }
+          : {}),
+      },
+      { onSuccess: handleClose },
+    );
   };
 
   return (
@@ -125,7 +175,8 @@ export default function InstantEstimateDialog({ mayStartQuote = true }) {
             Instant Estimate
           </DialogTitle>
           <DialogDescription className="font-montserrat text-[13px] text-muted-foreground">
-            What a route could cost by aircraft size, from the desk&apos;s own rates.
+            What a route could cost by aircraft size, from the desk&apos;s own
+            rates.
           </DialogDescription>
         </DialogHeader>
 
@@ -180,24 +231,92 @@ export default function InstantEstimateDialog({ mayStartQuote = true }) {
               </label>
             </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <label className="flex flex-col gap-1 text-xs">
+                Minimum hours
+                <CommonSelect
+                  value={minimumMode}
+                  options={[
+                    { value: "NONE", label: "None" },
+                    { value: "PER_LEG", label: "Per leg" },
+                    { value: "PER_DAY", label: "Per day" },
+                    { value: "PER_TRIP", label: "Per trip" },
+                  ]}
+                  onChange={(mode) => {
+                    setMinimumMode(mode);
+                    setMinimumHours(
+                      chosen?.minimumHours > 0
+                        ? String(chosen.minimumHours)
+                        : "",
+                    );
+                    setBasePrice("");
+                  }}
+                />
+              </label>
+              {minimumMode !== "NONE" && (
+                <label className="flex flex-col gap-1 text-xs">
+                  Hours (Optional)
+                  <CommonInput
+                    type="number"
+                    min="0.1"
+                    max="24"
+                    step="0.1"
+                    value={minimumHours}
+                    onChange={(event) => {
+                      setMinimumHours(event.target.value);
+                      setBasePrice("");
+                    }}
+                    placeholder="Use category rate when on file"
+                  />
+                </label>
+              )}
+              {minimumMode === "PER_DAY" && (
+                <label className="flex flex-col gap-1 text-xs">
+                  Days *
+                  <CommonInput
+                    required
+                    type="number"
+                    min="1"
+                    max="60"
+                    step="1"
+                    value={minimumDays}
+                    onChange={(event) => {
+                      setMinimumDays(event.target.value);
+                      setBasePrice("");
+                    }}
+                  />
+                </label>
+              )}
+            </div>
+
             {originAirportId && originAirportId === destinationAirportId && (
-              <p className="font-montserrat text-[12px] text-destructive">Choose two different airports.</p>
+              <p className="font-montserrat text-[12px] text-destructive">
+                Choose two different airports.
+              </p>
             )}
 
+            {error && shown && (
+              <p className="text-sm text-destructive">{error.message}</p>
+            )}
             {!ready ? (
               <p className="font-montserrat text-[13px] text-muted-foreground py-4">
                 Choose where the trip starts and where it goes.
               </p>
             ) : !shown ? (
               error ? (
-                <p className="py-4 font-montserrat text-[13px] text-destructive">{error.message}</p>
+                <p className="py-4 font-montserrat text-[13px] text-destructive">
+                  {error.message}
+                </p>
               ) : (
                 <EstimateSkeleton count={result?.options?.length} />
               )
             ) : (
               <div
                 aria-busy={refreshing}
-                className={cn("flex flex-col gap-4 transition-opacity", refreshing && "opacity-60 pointer-events-none")}
+                className={cn(
+                  "flex flex-col gap-4 transition-opacity",
+                  refreshing && "opacity-60 pointer-events-none",
+                )}
               >
                 <p className="font-montserrat text-[13px] text-foreground">
                   <span className="font-semibold">
@@ -205,7 +324,9 @@ export default function InstantEstimateDialog({ mayStartQuote = true }) {
                   </span>{" "}
                   · {shown.distanceNm?.toLocaleString()} nm great-circle
                   {shown.legs === 2 ? " · round trip, 2 legs" : " · one way"}
-                  {refreshing ? <Loader2 className="inline size-3.5 ml-2 animate-spin text-muted-foreground" /> : null}
+                  {refreshing ? (
+                    <Loader2 className="inline size-3.5 ml-2 animate-spin text-muted-foreground" />
+                  ) : null}
                   <span className="block text-[11px] text-muted-foreground">
                     Winds, routing and positioning legs are not included.
                   </span>
@@ -220,6 +341,13 @@ export default function InstantEstimateDialog({ mayStartQuote = true }) {
                       selected={selected === option?.category}
                       onSelect={() => {
                         setSelected(option?.category);
+                        if (minimumMode !== "NONE")
+                          setMinimumHours(
+                            option?.minimumHours == null ||
+                              option.minimumHours === 0
+                              ? ""
+                              : String(option.minimumHours),
+                          );
                         setBasePrice("");
                       }}
                     />
@@ -229,11 +357,16 @@ export default function InstantEstimateDialog({ mayStartQuote = true }) {
                 {chosen && (
                   <div className="flex flex-col gap-3 pt-2 border-t border-border">
                     <p className="font-montserrat text-[13px] text-foreground">
-                      {formatAircraftCategory(chosen.category)} · estimated operator cost{" "}
-                      <span className="font-semibold">{formatMoney(chosen.estimate?.estimatedCost)}</span>
+                      {formatAircraftCategory(chosen.category)} · estimated
+                      operator cost{" "}
+                      <span className="font-semibold">
+                        {formatMoney(chosen.estimate?.estimatedCost)}
+                      </span>
                     </p>
                     <SuggestedPricePicker
-                      operatorCost={String(chosen.estimate?.estimatedCost ?? "")}
+                      operatorCost={String(
+                        chosen.estimate?.estimatedCost ?? "",
+                      )}
                       lineItems={[]}
                       basePrice={basePrice}
                       onPick={(price) => setBasePrice(String(price))}
@@ -244,11 +377,17 @@ export default function InstantEstimateDialog({ mayStartQuote = true }) {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-2 pt-2 border-t border-border">
                   {mayStartQuote ? (
                     <span className="font-montserrat text-[11px] text-muted-foreground sm:mr-auto">
-                      The quote opens with the route, the estimated operator cost and the chosen or default-markup price.
+                      The quote opens with the route, the estimated operator
+                      cost and the chosen or default-markup price.
                     </span>
                   ) : null}
                   {mayStartQuote ? (
-                    <Button type="button" onClick={startQuote} disabled={startingQuote || refreshing} className="h-10 px-4 text-[13px]">
+                    <Button
+                      type="button"
+                      onClick={startQuote}
+                      disabled={startingQuote || refreshing}
+                      className="h-10 px-4 text-[13px]"
+                    >
                       {startingQuote ? "Preparing quote…" : "Start a quote"}
                     </Button>
                   ) : null}
@@ -272,7 +411,10 @@ function EstimateSkeleton({ count = 7 }) {
       <Skeleton className="h-4 w-3/5" />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {Array.from({ length: count }, (_, index) => (
-          <div key={index} className="flex flex-col gap-2 p-3 rounded-md border border-input">
+          <div
+            key={index}
+            className="flex flex-col gap-2 p-3 rounded-md border border-input"
+          >
             <Skeleton className="h-4 w-28" />
             <Skeleton className="h-5 w-20" />
             <Skeleton className="h-3 w-32" />
@@ -299,7 +441,9 @@ function EstimateOption({ option, party, selected, onSelect }) {
       aria-pressed={selected}
       className={cn(
         "flex flex-col items-start gap-1 p-3 rounded-md border text-left transition-colors",
-        est ? "cursor-pointer hover:border-purple" : "cursor-default bg-secondary/30",
+        est
+          ? "cursor-pointer hover:border-purple"
+          : "cursor-default bg-secondary/30",
         selected ? "border-purple bg-purple/10" : "border-input",
       )}
     >
@@ -311,7 +455,11 @@ function EstimateOption({ option, party, selected, onSelect }) {
           <span
             className={cn(
               "font-montserrat text-[11px] font-medium",
-              fits === true ? "text-success" : fits === false ? "text-destructive" : "text-muted-foreground",
+              fits === true
+                ? "text-success"
+                : fits === false
+                  ? "text-destructive"
+                  : "text-muted-foreground",
             )}
           >
             {fits === true
@@ -332,7 +480,9 @@ function EstimateOption({ option, party, selected, onSelect }) {
           </span>
         </>
       ) : (
-        <span className="font-montserrat text-[12px] text-muted-foreground">No rate on file</span>
+        <span className="font-montserrat text-[12px] text-muted-foreground">
+          No rate on file
+        </span>
       )}
     </button>
   );

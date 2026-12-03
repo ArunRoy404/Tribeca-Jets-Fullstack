@@ -325,6 +325,7 @@ export const SETTINGS_FIELDS = {
     codeAttemptLimit: "limit",
   },
   notifications: {
+    notificationEmailsEnabled: "bool",
     emailNotifications: "bool",
     inAppNotifications: "bool",
     flightAlertsToBrokers: "bool",

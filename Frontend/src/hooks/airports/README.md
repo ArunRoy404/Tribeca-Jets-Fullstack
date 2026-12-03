@@ -49,7 +49,7 @@ Restore, the bulk button and the checkbox column — through
   are required when an airport is added, so an edit refuses an empty value.
 - **The country filter's options come from the data.** The UI used to hardcode
   five countries, so a sixth airport was unfilterable.
-- **`assignedFbo` renders as an em dash when absent.** The table used to fall
+- **`defaultFbo` renders as an em dash when absent.** The table used to fall
   back to "Signature Flight Support", which stated a fact that was not one.
 - **`longestRunwayFt` is new.** The table has had a "Longest Runway" column all
   along with no field behind it, so it rendered blank for every airport.

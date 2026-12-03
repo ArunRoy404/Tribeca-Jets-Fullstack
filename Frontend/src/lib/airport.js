@@ -54,7 +54,8 @@ export function toAirportRow(airport) {
     // An em dash, never an invented FBO name. The row used to default to
     // "Signature Flight Support" for any airport without one, which reads as
     // fact and is not.
-    assignedFbo: airport?.assignedFbo || DASH,
+    defaultFboId: airport?.defaultFboId ?? null,
+    defaultFboName: airport?.defaultFbo?.name || DASH,
     notes: airport?.notes ?? "",
 
     // Detail only: live, uncancelled trips with a leg here — `{ total,

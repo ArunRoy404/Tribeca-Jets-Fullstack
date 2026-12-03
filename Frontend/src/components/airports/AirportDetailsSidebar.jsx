@@ -1,5 +1,6 @@
 "use client";
 
+import AirportFbos from "./AirportFbos";
 import { Edit, Trash2, Send, RotateCcw } from "lucide-react";
 import { useAirportsStore } from "@/store/useAirportsStore";
 import { useAirport, useRestoreAirport } from "@/hooks/airports";
@@ -15,7 +16,9 @@ const DASH = "—";
 function Field({ label, children, accent = false }) {
   return (
     <div className="flex flex-col gap-1 w-full min-w-0">
-      <span className="font-montserrat text-[12px] text-muted-foreground">{label}</span>
+      <span className="font-montserrat text-[12px] text-muted-foreground">
+        {label}
+      </span>
       <span
         className={`font-montserrat font-bold text-[14px] break-words ${accent ? "text-purple" : "text-foreground"}`}
       >
@@ -71,7 +74,11 @@ export default function AirportDetailsSidebar() {
   // `restoredAt`. Read directly rather than through `isRestored`, which is
   // false while a record is archived.
   const removedLine = airport?.isArchived
-    ? archiveEventLabel("Removed", airport?.deletedAtLabel, airport?.deletedByName)
+    ? archiveEventLabel(
+        "Removed",
+        airport?.deletedAtLabel,
+        airport?.deletedByName,
+      )
     : null;
   const restoredLine = airport?.restoredAt
     ? archiveEventLabel(
@@ -81,9 +88,7 @@ export default function AirportDetailsSidebar() {
       )
     : null;
 
-  const actions = airport?.isArchived
-    ? mayArchive
-    : mayEdit || mayArchive;
+  const actions = airport?.isArchived ? mayArchive : mayEdit || mayArchive;
 
   return (
     <DetailSheet
@@ -95,7 +100,9 @@ export default function AirportDetailsSidebar() {
       {airport && (
         <>
           <div className="border-b border-secondary flex items-start justify-between pb-4 w-full">
-            <p className="font-montserrat font-bold text-[20px] text-black-text">Airport Details</p>
+            <p className="font-montserrat font-bold text-[20px] text-black-text">
+              Airport Details
+            </p>
           </div>
 
           <div className="flex items-center gap-3 p-3.5 rounded-lg bg-purple/5 border border-purple/20 w-full">
@@ -103,7 +110,9 @@ export default function AirportDetailsSidebar() {
               <Send className="size-4" />
             </div>
             <div className="flex flex-col">
-              <span className="font-montserrat font-bold text-[14px] text-purple">{airport.icao}</span>
+              <span className="font-montserrat font-bold text-[14px] text-purple">
+                {airport.icao}
+              </span>
               <span className="font-montserrat font-medium text-[11px] text-muted-foreground">
                 IATA {airport.iata || DASH}
               </span>
@@ -115,10 +124,14 @@ export default function AirportDetailsSidebar() {
           {removedLine || restoredLine ? (
             <div className="flex flex-col gap-0.5 w-full">
               {removedLine ? (
-                <span className="font-montserrat text-[12px] text-destructive">{removedLine}</span>
+                <span className="font-montserrat text-[12px] text-destructive">
+                  {removedLine}
+                </span>
               ) : null}
               {restoredLine ? (
-                <span className="font-montserrat text-[12px] text-muted-foreground">{restoredLine}</span>
+                <span className="font-montserrat text-[12px] text-muted-foreground">
+                  {restoredLine}
+                </span>
               ) : null}
             </div>
           ) : null}
@@ -134,7 +147,9 @@ export default function AirportDetailsSidebar() {
             <div className="grid grid-cols-2 gap-4 w-full pt-1">
               <Field label="Country">{airport.country}</Field>
               {/* The mapper already renders a missing FBO as an em dash. */}
-              <Field label="FBO" accent>{airport.assignedFbo}</Field>
+              <Field label="FBO" accent>
+                {airport.defaultFboName}
+              </Field>
             </div>
 
             <div className="grid grid-cols-2 gap-4 w-full pt-1">
@@ -147,22 +162,35 @@ export default function AirportDetailsSidebar() {
             </div>
 
             <div className="pt-1">
-              <Field label="Trips Through Here">{tripsLabel(airport.trips, detail?.isPending)}</Field>
+              <Field label="Trips Through Here">
+                {tripsLabel(airport.trips, detail?.isPending)}
+              </Field>
             </div>
 
             <div className="pt-1 flex flex-col gap-1 w-full">
-              <span className="font-montserrat text-[12px] text-muted-foreground">Notes</span>
+              <span className="font-montserrat text-[12px] text-muted-foreground">
+                Notes
+              </span>
               <span className="font-montserrat font-bold text-[13px] text-foreground whitespace-pre-line">
                 {airport.notes || "No notes on file."}
               </span>
             </div>
           </div>
 
+          <AirportFbos
+            key={airport?.id}
+            airport={airport}
+            mayEdit={mayEdit && !airport?.isArchived}
+          />
           {/* Only the actions this person's Airports permissions allow. */}
           {actions ? (
             <div className="border-t border-secondary flex items-center justify-between gap-3 pt-4 w-full mt-auto">
               {airport?.isArchived ? (
-                <Button type="button" className="h-10 px-5 gap-2 font-medium text-[13px] rounded-lg" onClick={handleRestore}>
+                <Button
+                  type="button"
+                  className="h-10 px-5 gap-2 font-medium text-[13px] rounded-lg"
+                  onClick={handleRestore}
+                >
                   <RotateCcw className="size-3.5" />
                   Restore Airport
                 </Button>

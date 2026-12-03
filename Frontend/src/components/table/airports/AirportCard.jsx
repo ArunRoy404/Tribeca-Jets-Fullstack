@@ -66,10 +66,10 @@ export default function AirportCard({
             <span className="font-semibold text-foreground">{airport?.runwayLabel}</span>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-muted-foreground">Assigned FBO</span>
+            <span className="text-muted-foreground">Default FBO</span>
             <div className="flex items-center gap-1.5 font-bold text-purple min-w-0">
               <Building2 className="size-3.5 shrink-0" />
-              <span className="truncate">{airport?.assignedFbo}</span>
+              <span className="truncate">{airport?.defaultFboName}</span>
             </div>
           </div>
         </div>

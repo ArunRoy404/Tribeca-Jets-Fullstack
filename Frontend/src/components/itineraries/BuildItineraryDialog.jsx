@@ -1,5 +1,10 @@
 "use client";
 
+import { useAirportDetails } from "@/hooks/airports";
+import AirportPicker from "@/components/airports/AirportPicker";
+import FboPicker from "@/components/airports/FboPicker";
+import { usePermissions } from "@/hooks/common/usePermissions";
+import { Module, Action } from "@/lib/access";
 import { useMemo, useState } from "react";
 import { FileText, X } from "lucide-react";
 import { useItinerariesStore } from "@/store/useItinerariesStore";
@@ -33,11 +38,12 @@ function FieldWrapper({ label, children }) {
   );
 }
 
-function TimeField({ label, value, onChange }) {
+function TimeField({ label, value, onChange, disabled }) {
   return (
     <FieldWrapper label={label}>
       <CommonTimePicker
         value={value}
+        disabled={disabled}
         onChange={onChange}
         placeholder="Choose arrival time"
         className="h-11"
@@ -53,7 +59,12 @@ const TABS = [
 
 /** "N780EX · Gulfstream G550", the free-text description, or a dash. */
 function aircraftLabel(tripLike) {
-  if (tripLike?.aircraft) return [tripLike.aircraft.tailNumber, tripLike.aircraft.model].filter(Boolean).join(" · ") || "—";
+  if (tripLike?.aircraft)
+    return (
+      [tripLike.aircraft.tailNumber, tripLike.aircraft.model]
+        .filter(Boolean)
+        .join(" · ") || "—"
+    );
   return tripLike?.aircraftDescription || "—";
 }
 
@@ -80,11 +91,16 @@ function previewFromTripDetail(trip, form) {
   const last = legs.length ? legs[legs.length - 1] : null;
   return {
     ...previewDocumentFields(trip, form, "Pending"),
-    tripReference: trip?.reference !== undefined && trip?.reference !== null ? `TJ-${trip.reference}` : "New Itinerary",
+    tripReference:
+      trip?.reference !== undefined && trip?.reference !== null
+        ? `TJ-${trip.reference}`
+        : "New Itinerary",
     client: trip?.client ? displayName(trip.client) : "—",
     originCode: first?.originAirport?.icao ?? "—",
     destinationCode: last?.destinationAirport?.icao ?? "—",
-    departureDateLabel: first?.departureDate ? formatCalendarDate(first.departureDate) : "—",
+    departureDateLabel: first?.departureDate
+      ? formatCalendarDate(first.departureDate)
+      : "—",
     departureTime: form.departureTime || first?.departureTime || "—",
     arrivalTimeLabel: form.arrivalTime ? formatTime(form.arrivalTime) : "—",
     aircraft: aircraftLabel(trip),
@@ -96,14 +112,19 @@ function previewFromTripDetail(trip, form) {
     passengerCount: trip?.passengerCount ?? trip?.passengers?.length ?? 0,
     catering: form.catering || "—",
     groundTransport: form.groundTransport || "—",
-    // An untyped override falls back to the airport's assigned FBO, exactly
     // as the saved document will.
-    departureFbo: form.departureFbo || first?.originAirport?.assignedFbo || "—",
-    arrivalFbo: form.arrivalFbo || last?.destinationAirport?.assignedFbo || "—",
     tripStatus: formatTripStatus(trip?.status),
     logoUrl: form.logoUrl || null,
-    exteriorImageUrl: form.exteriorImage || trip?.quote?.exteriorImageUrl || trip?.aircraft?.exteriorImageUrl || null,
-    interiorImageUrl: form.interiorImage || trip?.quote?.interiorImageUrl || trip?.aircraft?.interiorImageUrl || null,
+    exteriorImageUrl:
+      form.exteriorImage ||
+      trip?.quote?.exteriorImageUrl ||
+      trip?.aircraft?.exteriorImageUrl ||
+      null,
+    interiorImageUrl:
+      form.interiorImage ||
+      trip?.quote?.interiorImageUrl ||
+      trip?.aircraft?.interiorImageUrl ||
+      null,
   };
 }
 
@@ -112,12 +133,18 @@ function previewFromTripDetail(trip, form) {
  * response shape), so it needs no second trip fetch. */
 function previewFromItinerary(itinerary, form) {
   return {
-    ...previewDocumentFields(itinerary, form, itinerary?.status?.replaceAll("_", " ") || "Pending"),
+    ...previewDocumentFields(
+      itinerary,
+      form,
+      itinerary?.status?.replaceAll("_", " ") || "Pending",
+    ),
     tripReference: itinerary?.tripReference ?? "—",
     client: itinerary?.client ? displayName(itinerary.client) : "—",
     originCode: itinerary?.originAirport?.icao ?? "—",
     destinationCode: itinerary?.destinationAirport?.icao ?? "—",
-    departureDateLabel: itinerary?.departureDate ? formatCalendarDate(itinerary.departureDate) : "—",
+    departureDateLabel: itinerary?.departureDate
+      ? formatCalendarDate(itinerary.departureDate)
+      : "—",
     departureTime: form.departureTime || itinerary?.departureTime || "—",
     arrivalTimeLabel: form.arrivalTime ? formatTime(form.arrivalTime) : "—",
     aircraft: aircraftLabel(itinerary),
@@ -126,19 +153,23 @@ function previewFromItinerary(itinerary, form) {
     flightTime: form.flightTime || "—",
     miles: form.miles || "—",
     passengers: itinerary?.passengers ?? [],
-    passengerCount: itinerary?.passengerCount ?? itinerary?.passengers?.length ?? 0,
+    passengerCount:
+      itinerary?.passengerCount ?? itinerary?.passengers?.length ?? 0,
     catering: form.catering || "—",
     groundTransport: form.groundTransport || "—",
-    // A blank override falls back to the airport's assigned FBO — the rule
-    // the API applies on save — not to the stored effective value, which
-    // would keep showing an override the broker has just cleared.
-    departureFbo: form.departureFbo || itinerary?.originAirport?.assignedFbo || "—",
-    arrivalFbo: form.arrivalFbo || itinerary?.destinationAirport?.assignedFbo || "—",
     tripStatus: formatTripStatus(itinerary?.tripStatus),
     logoUrl: form.logoUrl || null,
     // Removing an override restores the booked quote's photo, then the aircraft's.
-    exteriorImageUrl: form.exteriorImage || itinerary?.quotePhotos?.exteriorImageUrl || itinerary?.aircraft?.exteriorImageUrl || null,
-    interiorImageUrl: form.interiorImage || itinerary?.quotePhotos?.interiorImageUrl || itinerary?.aircraft?.interiorImageUrl || null,
+    exteriorImageUrl:
+      form.exteriorImage ||
+      itinerary?.quotePhotos?.exteriorImageUrl ||
+      itinerary?.aircraft?.exteriorImageUrl ||
+      null,
+    interiorImageUrl:
+      form.interiorImage ||
+      itinerary?.quotePhotos?.interiorImageUrl ||
+      itinerary?.aircraft?.interiorImageUrl ||
+      null,
   };
 }
 
@@ -157,7 +188,13 @@ export default function BuildItineraryDialog() {
         showCloseButton={false}
         className="w-[97vw] h-[94vh] max-w-none sm:max-w-none p-0 gap-0 flex flex-col overflow-hidden rounded-xl"
       >
-        {open && <ItineraryForm key={editingItinerary?.id ?? "new"} itinerary={editingItinerary} onDone={closeModal} />}
+        {open && (
+          <ItineraryForm
+            key={editingItinerary?.id ?? "new"}
+            itinerary={editingItinerary}
+            onDone={closeModal}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -171,8 +208,6 @@ function initialForm(itinerary) {
     arrivalTime: itinerary?.arrivalTime || "",
     flightTime: itinerary?.flightTime || "",
     miles: itinerary?.miles || "",
-    departureFbo: itinerary?.departureFboOverride || "",
-    arrivalFbo: itinerary?.arrivalFboOverride || "",
     operatorItineraryUrl: itinerary?.operatorItineraryUrl || "",
     operatorItineraryText: itinerary?.operatorItineraryText || "",
     exteriorImage: itinerary?.exteriorImageOverride || "",
@@ -185,18 +220,38 @@ function initialForm(itinerary) {
 
 function ItineraryForm({ itinerary, onDone }) {
   const isEditing = Boolean(itinerary);
+  const { canAccess } = usePermissions();
+  const mayEditTrip = canAccess(Module.TRIPS, Action.EDIT);
+  const [legEdits, setLegEdits] = useState({});
   const [activeTab, setActiveTab] = useState("form");
   const [form, setForm] = useState(() => initialForm(itinerary));
-  const set = (field) => (value) => setForm((prev) => ({ ...prev, [field]: value }));
+  const set = (field) => (value) =>
+    setForm((prev) => ({ ...prev, [field]: value }));
 
   // Trip detail (legs, passengers) is fetched once a trip is chosen for live preview.
-  const { data: selectedTrip } = useTrip(form.linkedTripId, { enabled: Boolean(form.linkedTripId) && !isEditing });
+  const { data: selectedTrip } = useTrip(form.linkedTripId, {
+    enabled: Boolean(form.linkedTripId),
+  });
 
+  const liveLegs =
+    selectedTrip?.legs ?? itinerary?.legs ?? itinerary?.raw?.legs ?? [];
+  const draftLegs = liveLegs.map((leg) => ({ ...leg, ...legEdits?.[leg.id] }));
+  const changedLegs = draftLegs.filter(leg => {
+    const stored = liveLegs.find(row => row?.id === leg?.id);
+    return ['originAirportId', 'destinationAirportId', 'departureFboId', 'arrivalFboId'].some(key => (leg?.[key] ?? null) !== (stored?.[key] ?? null));
+  });
   const previewItem = useMemo(
-    () => (isEditing ? previewFromItinerary(itinerary, form) : previewFromTripDetail(selectedTrip, form)),
+    () =>
+      isEditing
+        ? previewFromItinerary(itinerary, form)
+        : previewFromTripDetail(selectedTrip, form),
     [isEditing, itinerary, selectedTrip, form],
   );
 
+  const airportDetails = useAirportDetails(Object.values(legEdits).flatMap(leg => [leg?.originAirportId, leg?.destinationAirportId]));
+  const fullAirports = new Map(airportDetails.filter(query => query?.data).map(query => [query.data.id, query.data]));
+  const previewLegs = draftLegs.map(leg => ({ ...leg, originAirport: fullAirports.get(leg?.originAirportId) ?? leg?.originAirport, destinationAirport: fullAirports.get(leg?.destinationAirportId) ?? leg?.destinationAirport }));
+  const preview = { ...previewItem, legs: previewLegs };
   const { mutate: createItinerary, isPending: creating } = useCreateItinerary();
   const { mutate: updateItinerary, isPending: updating } = useUpdateItinerary();
   const saving = creating || updating;
@@ -206,18 +261,45 @@ function ItineraryForm({ itinerary, onDone }) {
 
     const fields = {
       logoUrl: optionalText(form.logoUrl, { editing: isEditing }),
-      departureTime: optionalText(form.departureTime, { editing: isEditing }),
+      ...(mayEditTrip &&
+      form.departureTime !== (isEditing ? (itinerary?.departureTime ?? "") : "")
+        ? {
+            departureTime: optionalText(form.departureTime, {
+              editing: isEditing,
+            }),
+          }
+        : {}),
+      ...(mayEditTrip && changedLegs.length
+        ? {
+            legs: changedLegs
+              .map((leg) => ({
+                id: leg.id,
+                originAirportId: leg.originAirportId,
+                destinationAirportId: leg.destinationAirportId,
+                departureFboId: leg.departureFboId ?? null,
+                arrivalFboId: leg.arrivalFboId ?? null,
+              })),
+          }
+        : {}),
       arrivalTime: optionalText(form.arrivalTime, { editing: isEditing }),
       flightTime: optionalText(form.flightTime, { editing: isEditing }),
       miles: optionalText(form.miles, { editing: isEditing }),
-      departureFbo: optionalText(form.departureFbo, { editing: isEditing }),
-      arrivalFbo: optionalText(form.arrivalFbo, { editing: isEditing }),
-      operatorItineraryUrl: optionalText(form.operatorItineraryUrl, { editing: isEditing }),
-      operatorItineraryText: optionalText(form.operatorItineraryText, { editing: isEditing }),
-      exteriorImageUrl: optionalText(form.exteriorImage, { editing: isEditing }),
-      interiorImageUrl: optionalText(form.interiorImage, { editing: isEditing }),
+      operatorItineraryUrl: optionalText(form.operatorItineraryUrl, {
+        editing: isEditing,
+      }),
+      operatorItineraryText: optionalText(form.operatorItineraryText, {
+        editing: isEditing,
+      }),
+      exteriorImageUrl: optionalText(form.exteriorImage, {
+        editing: isEditing,
+      }),
+      interiorImageUrl: optionalText(form.interiorImage, {
+        editing: isEditing,
+      }),
       catering: optionalText(form.catering, { editing: isEditing }),
-      groundTransport: optionalText(form.groundTransport, { editing: isEditing }),
+      groundTransport: optionalText(form.groundTransport, {
+        editing: isEditing,
+      }),
       notes: optionalText(form.notes, { editing: isEditing }),
     };
 
@@ -225,7 +307,10 @@ function ItineraryForm({ itinerary, onDone }) {
       updateItinerary({ id: itinerary.id, ...fields }, { onSuccess: onDone });
     } else {
       if (!form.linkedTripId) return;
-      createItinerary({ tripId: form.linkedTripId, ...fields }, { onSuccess: onDone });
+      createItinerary(
+        { tripId: form.linkedTripId, ...fields },
+        { onSuccess: onDone },
+      );
     }
   };
 
@@ -233,7 +318,11 @@ function ItineraryForm({ itinerary, onDone }) {
     <>
       {/* Responsive switcher — only large screens show both panes at once */}
       <div className="lg:hidden border-b border-border px-4 pt-2">
-        <DetailTabNav tabs={TABS} activeTab={activeTab} onTabChange={setActiveTab} />
+        <DetailTabNav
+          tabs={TABS}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+        />
       </div>
 
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
@@ -242,7 +331,7 @@ function ItineraryForm({ itinerary, onDone }) {
           onSubmit={handleSubmit}
           className={cn(
             "flex-1 min-w-0 overflow-y-auto p-6 flex flex-col gap-5",
-            activeTab !== "form" && "hidden lg:flex"
+            activeTab !== "form" && "hidden lg:flex",
           )}
         >
           <div className="flex items-start justify-between gap-4 pb-3 border-b border-border">
@@ -251,42 +340,63 @@ function ItineraryForm({ itinerary, onDone }) {
                 {isEditing ? "Edit Itinerary" : "Build Itinerary"}
               </h2>
               <p className="font-montserrat text-[13px] text-muted-foreground">
-                {isEditing ? `For ${itinerary?.tripReference ?? "this trip"}` : "Compose the passenger itinerary from a saved trip"}
+                {isEditing
+                  ? `For ${itinerary?.tripReference ?? "this trip"}`
+                  : "Compose the passenger itinerary from a saved trip"}
               </p>
             </div>
-            <Button type="button" variant="ghost" size="icon-sm" onClick={onDone} aria-label="Close">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={onDone}
+              aria-label="Close"
+            >
               <X className="size-4" />
             </Button>
           </div>
 
           {isEditing ? (
             <div className="flex flex-col gap-1 p-3 rounded-md bg-secondary/40 border border-border/50">
-              <p className="font-montserrat font-bold text-[13px] text-foreground">{itinerary?.tripReference}</p>
+              <p className="font-montserrat font-bold text-[13px] text-foreground">
+                {itinerary?.tripReference}
+              </p>
               <p className="font-montserrat text-[12px] text-muted-foreground">
                 {itinerary?.client ? displayName(itinerary.client) : "—"} •{" "}
-                {itinerary?.originAirport?.icao ?? "—"} → {itinerary?.destinationAirport?.icao ?? "—"}
+                {itinerary?.originAirport?.icao ?? "—"} →{" "}
+                {itinerary?.destinationAirport?.icao ?? "—"}
               </p>
             </div>
           ) : (
             <FieldWrapper label="Choose Saved Trip *">
               <TripPicker
                 value={form.linkedTripId}
-                onChange={set("linkedTripId")}
+                onChange={(value) => {
+                  set("linkedTripId")(value);
+                  setLegEdits({});
+                }}
                 placeholder="Search and select a trip"
               />
               <p className="font-montserrat text-[11px] text-muted-foreground">
-                Aircraft, operator, tail, route and the passenger manifest come from the trip and cannot be typed here.
+                Aircraft, operator, tail and the passenger manifest come from
+                the trip. Airports and FBOs can be edited below by someone with
+                Trips · Edit.
               </p>
               {selectedTrip && (
                 <div className="flex flex-wrap items-center justify-between gap-2 mt-2 p-2.5 rounded-md bg-secondary/50 border border-border/60 text-[12px]">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-foreground">
-                      Passenger Count: {selectedTrip?.passengerCount ?? selectedTrip?.passengers?.length ?? 0}
+                      Passenger Count:{" "}
+                      {selectedTrip?.passengerCount ??
+                        selectedTrip?.passengers?.length ??
+                        0}
                     </span>
                     <span className="text-muted-foreground">
-                      ({selectedTrip?.passengers?.length > 0
+                      (
+                      {selectedTrip?.passengers?.length > 0
                         ? `${selectedTrip.passengers.length} named on manifest`
-                        : "Manifest not yet named"})
+                        : "Manifest not yet named"}
+                      )
                     </span>
                   </div>
                   <span className="text-purple font-medium text-[11px]">
@@ -312,24 +422,126 @@ function ItineraryForm({ itinerary, onDone }) {
           </FieldWrapper>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
-            <TimeField label="Outbound Departure Time" value={form.departureTime} onChange={set("departureTime")} />
-            <TimeField label="Outbound Arrival Time" value={form.arrivalTime} onChange={set("arrivalTime")} />
+            <TimeField
+              disabled={!mayEditTrip}
+              label="Outbound Departure Time"
+              value={form.departureTime}
+              onChange={set("departureTime")}
+            />
+            <TimeField
+              label="Outbound Arrival Time"
+              value={form.arrivalTime}
+              onChange={set("arrivalTime")}
+            />
             <FieldWrapper label="Flight Time">
-              <CommonInput placeholder="2h 45m" value={form.flightTime} onChange={(e) => set("flightTime")(e.target.value)} className="h-11 text-[13px] font-montserrat" />
+              <CommonInput
+                placeholder="2h 45m"
+                value={form.flightTime}
+                onChange={(e) => set("flightTime")(e.target.value)}
+                className="h-11 text-[13px] font-montserrat"
+              />
             </FieldWrapper>
             <FieldWrapper label="Miles">
-              <CommonInput placeholder="1,096 nm" value={form.miles} onChange={(e) => set("miles")(e.target.value)} className="h-11 text-[13px] font-montserrat" />
+              <CommonInput
+                placeholder="1,096 nm"
+                value={form.miles}
+                onChange={(e) => set("miles")(e.target.value)}
+                className="h-11 text-[13px] font-montserrat"
+              />
             </FieldWrapper>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
-            <FieldWrapper label="Departure FBO (overrides the airport's default)">
-              <CommonInput placeholder="Leave blank to use the airport's assigned FBO" value={form.departureFbo} onChange={(e) => set("departureFbo")(e.target.value)} className="h-11 text-[13px] font-montserrat" />
-            </FieldWrapper>
-            <FieldWrapper label="Arrival FBO (overrides the airport's default)">
-              <CommonInput placeholder="Leave blank to use the airport's assigned FBO" value={form.arrivalFbo} onChange={(e) => set("arrivalFbo")(e.target.value)} className="h-11 text-[13px] font-montserrat" />
-            </FieldWrapper>
-          </div>
+          <section className="flex flex-col gap-3">
+            <h3 className="font-semibold">Legs</h3>
+            <p className="text-xs text-muted-foreground">
+              Add or remove legs on the trip form.
+            </p>
+            {!mayEditTrip && (
+              <p className="text-xs text-muted-foreground">
+                Airports and FBOs are changed by someone who can edit the trip.
+              </p>
+            )}
+            {draftLegs.map((leg) => (
+              <div
+                key={leg?.id}
+                className="grid grid-cols-1 sm:grid-cols-2 gap-3 border border-border rounded-md p-3"
+              >
+                <p className="sm:col-span-2 text-sm font-medium">
+                  Leg {leg?.sequence} · {formatCalendarDate(leg?.departureDate)}
+                </p>
+                <FieldWrapper label="Origin">
+                  <AirportPicker
+                    value={leg?.originAirportId}
+                    disabled={!mayEditTrip}
+                    onChange={(id, airport) =>
+                      setLegEdits((prev) => ({
+                        ...prev,
+                        [leg.id]: {
+                          ...prev?.[leg.id],
+                          originAirportId: id,
+                          originAirport: airport,
+                          departureFboId: null,
+                          departureFbo: null,
+                        },
+                      }))
+                    }
+                  />
+                </FieldWrapper>
+                <FieldWrapper label="Destination">
+                  <AirportPicker
+                    value={leg?.destinationAirportId}
+                    disabled={!mayEditTrip}
+                    onChange={(id, airport) =>
+                      setLegEdits((prev) => ({
+                        ...prev,
+                        [leg.id]: {
+                          ...prev?.[leg.id],
+                          destinationAirportId: id,
+                          destinationAirport: airport,
+                          arrivalFboId: null,
+                          arrivalFbo: null,
+                        },
+                      }))
+                    }
+                  />
+                </FieldWrapper>
+                <FieldWrapper label="Departure FBO">
+                  <FboPicker
+                    airportId={leg?.originAirportId}
+                    value={leg?.departureFboId}
+                    disabled={!mayEditTrip}
+                    onChange={(id, fbo) =>
+                      setLegEdits((prev) => ({
+                        ...prev,
+                        [leg.id]: {
+                          ...prev?.[leg.id],
+                          departureFboId: id || null,
+                          departureFbo: fbo ?? null,
+                        },
+                      }))
+                    }
+                  />
+                </FieldWrapper>
+                <FieldWrapper label="Arrival FBO">
+                  <FboPicker
+                    airportId={leg?.destinationAirportId}
+                    value={leg?.arrivalFboId}
+                    disabled={!mayEditTrip}
+                    onChange={(id, fbo) =>
+                      setLegEdits((prev) => ({
+                        ...prev,
+                        [leg.id]: {
+                          ...prev?.[leg.id],
+                          arrivalFboId: id || null,
+                          arrivalFbo: fbo ?? null,
+                        },
+                      }))
+                    }
+                  />
+                </FieldWrapper>
+              </div>
+            ))}
+          </section>
 
           {/* Operator Itinerary Import — the upload is real (the file is
               stored); nothing extracts data from it. No parsing pipeline
@@ -337,7 +549,8 @@ function ItineraryForm({ itinerary, onDone }) {
               would mean guessing at flight data from a PDF. */}
           <FieldWrapper label="Operator Itinerary Import">
             <p className="font-montserrat text-[13px] text-muted-foreground -mt-1">
-              Attach the operator&apos;s itinerary (PDF, screenshot/photo, or text file) for reference on this record.
+              Attach the operator&apos;s itinerary (PDF, screenshot/photo, or
+              text file) for reference on this record.
             </p>
             <FileUpload
               variant="dropzone"
@@ -374,7 +587,20 @@ function ItineraryForm({ itinerary, onDone }) {
                 description="or click to upload"
                 value={form.exteriorImage}
                 library
-                suggested={[{ url: selectedTrip?.quote?.exteriorImageUrl || itinerary?.quotePhotos?.exteriorImageUrl, label: "Booked quote photo" }, { url: selectedTrip?.aircraft?.exteriorImageUrl || itinerary?.aircraft?.exteriorImageUrl, label: "Aircraft photo" }].filter((photo) => photo.url)}
+                suggested={[
+                  {
+                    url:
+                      selectedTrip?.quote?.exteriorImageUrl ||
+                      itinerary?.quotePhotos?.exteriorImageUrl,
+                    label: "Booked quote photo",
+                  },
+                  {
+                    url:
+                      selectedTrip?.aircraft?.exteriorImageUrl ||
+                      itinerary?.aircraft?.exteriorImageUrl,
+                    label: "Aircraft photo",
+                  },
+                ].filter((photo) => photo.url)}
                 onUploaded={(data) => set("exteriorImage")(data.url)}
                 onRemove={() => set("exteriorImage")("")}
               />
@@ -389,7 +615,20 @@ function ItineraryForm({ itinerary, onDone }) {
                 description="or click to upload"
                 value={form.interiorImage}
                 library
-                suggested={[{ url: selectedTrip?.quote?.interiorImageUrl || itinerary?.quotePhotos?.interiorImageUrl, label: "Booked quote photo" }, { url: selectedTrip?.aircraft?.interiorImageUrl || itinerary?.aircraft?.interiorImageUrl, label: "Aircraft photo" }].filter((photo) => photo.url)}
+                suggested={[
+                  {
+                    url:
+                      selectedTrip?.quote?.interiorImageUrl ||
+                      itinerary?.quotePhotos?.interiorImageUrl,
+                    label: "Booked quote photo",
+                  },
+                  {
+                    url:
+                      selectedTrip?.aircraft?.interiorImageUrl ||
+                      itinerary?.aircraft?.interiorImageUrl,
+                    label: "Aircraft photo",
+                  },
+                ].filter((photo) => photo.url)}
                 onUploaded={(data) => set("interiorImage")(data.url)}
                 onRemove={() => set("interiorImage")("")}
               />
@@ -398,10 +637,18 @@ function ItineraryForm({ itinerary, onDone }) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
             <FieldWrapper label="Catering">
-              <CommonInput value={form.catering} onChange={(e) => set("catering")(e.target.value)} className="h-11 text-[13px] font-montserrat" />
+              <CommonInput
+                value={form.catering}
+                onChange={(e) => set("catering")(e.target.value)}
+                className="h-11 text-[13px] font-montserrat"
+              />
             </FieldWrapper>
             <FieldWrapper label="Ground transport">
-              <CommonInput value={form.groundTransport} onChange={(e) => set("groundTransport")(e.target.value)} className="h-11 text-[13px] font-montserrat" />
+              <CommonInput
+                value={form.groundTransport}
+                onChange={(e) => set("groundTransport")(e.target.value)}
+                className="h-11 text-[13px] font-montserrat"
+              />
             </FieldWrapper>
           </div>
 
@@ -417,11 +664,20 @@ function ItineraryForm({ itinerary, onDone }) {
           </FieldWrapper>
 
           <div className="flex items-center gap-3 pt-4 border-t border-border w-full mt-auto">
-            <Button type="button" variant="outline" className="h-10 px-5 gap-2" onClick={onDone}>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 px-5 gap-2"
+              onClick={onDone}
+            >
               <X className="size-4" />
               Cancel
             </Button>
-            <Button type="submit" className="h-10 px-5 gap-2" disabled={saving || (!isEditing && !form.linkedTripId)}>
+            <Button
+              type="submit"
+              className="h-10 px-5 gap-2"
+              disabled={saving || (!isEditing && !form.linkedTripId)}
+            >
               <FileText className="size-4" />
               {isEditing ? "Save Changes" : "Build Itinerary"}
             </Button>
@@ -433,10 +689,10 @@ function ItineraryForm({ itinerary, onDone }) {
         <div
           className={cn(
             "flex-1 min-w-0 overflow-y-auto p-6 border-t lg:border-t-0 lg:border-l border-border bg-secondary/20 flex flex-col gap-6",
-            activeTab !== "preview" && "hidden lg:flex"
+            activeTab !== "preview" && "hidden lg:flex",
           )}
         >
-          <ItineraryPreview item={previewItem} />
+          <ItineraryPreview item={preview} />
         </div>
       </div>
     </>

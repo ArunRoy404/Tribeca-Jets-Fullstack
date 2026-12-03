@@ -1,5 +1,6 @@
 /** Screen labels for audit field names. Unknown fields remain readable. */
 const FIELD_LABELS = {
+  referredByUserId: "referred by", referredByName: "referred by",
   firstName: "first name", lastName: "last name", companyName: "company",
   email: "email", phone: "phone", type: "type", status: "status",
   leadStage: "lead stage", leadSource: "lead source", priority: "priority",

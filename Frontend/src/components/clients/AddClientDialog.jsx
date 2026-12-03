@@ -1,4 +1,5 @@
 "use client";
+import ReferredByField from "@/components/clients/ReferredByField";
 
 import { sameAirport, SAME_AIRPORT_MESSAGE } from "@/lib/airports";
 import { useMemo, useState } from "react";
@@ -12,7 +13,13 @@ import CommonSelect from "@/components/common/CommonSelect";
 import { usePermissions } from "@/hooks/common/usePermissions";
 import { useDeskDefaults } from "@/hooks/settings";
 import TableStatus from "@/components/table/common/TableStatus";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import DatePicker from "@/components/common/DatePicker";
@@ -36,7 +43,11 @@ function FieldWrapper({ label, children, optional }) {
       {label && (
         <label className="font-montserrat text-[12px] font-medium text-foreground flex items-center justify-between">
           <span>{label}</span>
-          {optional && <span className="text-muted-foreground font-normal text-[11px]">(Optional)</span>}
+          {optional && (
+            <span className="text-muted-foreground font-normal text-[11px]">
+              (Optional)
+            </span>
+          )}
         </label>
       )}
       {children}
@@ -68,6 +79,8 @@ const EMPTY = {
   leadStage: "",
   leadSource: "DIRECT",
   leadSourceOther: "",
+  referredByUserId: "",
+  referredByName: "",
   assignedBrokerId: "",
   homeAirportId: "",
   birthday: "",
@@ -116,10 +129,14 @@ function initialForm(client, settings) {
     leadStage: client.rawLeadStage ?? "",
     leadSource: client.rawLeadSource ?? "DIRECT",
     leadSourceOther: client.leadSourceOther ?? "",
+    referredByUserId: client.referredByUserId ?? "",
+    referredByName: client.referredByName ?? "",
     assignedBrokerId: client.assignedBrokerId ?? "",
     homeAirportId: client.homeAirportId ?? "",
     birthday: client.birthday ? client.birthday.slice(0, 10) : "",
-    nextFollowUpAt: client.nextFollowUpAt ? client.nextFollowUpAt.slice(0, 10) : "",
+    nextFollowUpAt: client.nextFollowUpAt
+      ? client.nextFollowUpAt.slice(0, 10)
+      : "",
     preferredAirports: (prefs.preferredAirports ?? []).join(", "),
     // Repopulated, not dropped: the form is the only editor for these, so a
     // field it reopens blank is a field the next save deletes.
@@ -133,7 +150,9 @@ export default function AddClientDialog() {
   const open = useClientsStore((s) => s.addModalOpen);
   const editingClient = useClientsStore((s) => s.editingClient);
   const closeModal = useClientsStore((s) => s.closeAddModal);
-  const { data: settings, isPending: defaultsPending } = useDeskDefaults({ enabled: open });
+  const { data: settings, isPending: defaultsPending } = useDeskDefaults({
+    enabled: open,
+  });
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && closeModal()}>
@@ -250,8 +269,21 @@ function ClientForm({ editingClient, settings, onDone }) {
       status: form.status,
       leadStage: form.leadStage || undefined,
       leadSource: form.leadSource,
-      leadSourceOther: form.leadSource === "OTHER" ? optional(form.leadSourceOther) : undefined,
-      ...(mayAssignBroker ? { assignedBrokerId: optional(form.assignedBrokerId) } : {}),
+      referredByUserId:
+        form.leadSource === "REFERRAL"
+          ? optional(form.referredByUserId)
+          : undefined,
+      referredByName:
+        form.leadSource === "REFERRAL"
+          ? optional(form.referredByName)
+          : undefined,
+      leadSourceOther:
+        form.leadSource === "OTHER"
+          ? optional(form.leadSourceOther)
+          : undefined,
+      ...(mayAssignBroker
+        ? { assignedBrokerId: optional(form.assignedBrokerId) }
+        : {}),
       homeAirportId: form.homeAirportId || null,
       birthday: optional(form.birthday),
       nextFollowUpAt: form.nextFollowUpAt
@@ -266,7 +298,10 @@ function ClientForm({ editingClient, settings, onDone }) {
     };
 
     if (editing) {
-      updateClient({ id: editingClient.id, ...payload }, { onSuccess: closeModal });
+      updateClient(
+        { id: editingClient.id, ...payload },
+        { onSuccess: closeModal },
+      );
     } else {
       createClient(payload, { onSuccess: closeModal });
     }
@@ -276,218 +311,235 @@ function ClientForm({ editingClient, settings, onDone }) {
 
   return (
     <>
-        <DialogHeader className="flex flex-col items-start gap-1 pb-2 border-b border-border">
-          <DialogTitle className="font-montserrat font-bold text-[20px] text-foreground">
-            {editing ? "Edit Client Profile" : "Add New Client"}
-          </DialogTitle>
-          <DialogDescription className="font-montserrat text-[13px] text-muted-foreground">
-            {editing
-              ? "Update client profile details in CRM database."
-              : "Create a client record in the CRM database."}
-          </DialogDescription>
-        </DialogHeader>
+      <DialogHeader className="flex flex-col items-start gap-1 pb-2 border-b border-border">
+        <DialogTitle className="font-montserrat font-bold text-[20px] text-foreground">
+          {editing ? "Edit Client Profile" : "Add New Client"}
+        </DialogTitle>
+        <DialogDescription className="font-montserrat text-[13px] text-muted-foreground">
+          {editing
+            ? "Update client profile details in CRM database."
+            : "Create a client record in the CRM database."}
+        </DialogDescription>
+      </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4 w-full">
-          <SectionHeader title="Contact Information" />
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4 w-full">
+        <SectionHeader title="Contact Information" />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
-            <FieldWrapper label="First Name">
-              <Input
-                placeholder="Jonathan"
-                value={form.firstName}
-                onChange={(e) => set("firstName", e.target.value)}
-                className="h-10 text-[13px] font-montserrat"
-                required
-              />
-            </FieldWrapper>
-
-            <FieldWrapper label="Last Name">
-              <Input
-                placeholder="Reed"
-                value={form.lastName}
-                onChange={(e) => set("lastName", e.target.value)}
-                className="h-10 text-[13px] font-montserrat"
-                required
-              />
-            </FieldWrapper>
-          </div>
-
-          {/* Required only for a travel agent, which is the rule the API enforces. */}
-          <FieldWrapper label="Company / Organization" optional={!isAgency}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
+          <FieldWrapper label="First Name">
             <Input
-              placeholder="e.g. Sterling Group"
-              value={form.companyName}
-              onChange={(e) => set("companyName", e.target.value)}
+              placeholder="Jonathan"
+              value={form.firstName}
+              onChange={(e) => set("firstName", e.target.value)}
               className="h-10 text-[13px] font-montserrat"
-              required={isAgency}
+              required
             />
           </FieldWrapper>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
-            <FieldWrapper label="Email" optional>
-              <Input
-                type="email"
-                placeholder="client@example.com"
-                value={form.email}
-                onChange={(e) => set("email", e.target.value)}
-                className="h-10 text-[13px] font-montserrat"
-              />
-            </FieldWrapper>
+          <FieldWrapper label="Last Name">
+            <Input
+              placeholder="Reed"
+              value={form.lastName}
+              onChange={(e) => set("lastName", e.target.value)}
+              className="h-10 text-[13px] font-montserrat"
+              required
+            />
+          </FieldWrapper>
+        </div>
 
-            <FieldWrapper label="Phone" optional>
-              <Input
-                placeholder="+1 (212) 555-0100"
-                value={form.phone}
-                onChange={(e) => set("phone", e.target.value)}
-                className="h-10 text-[13px] font-montserrat"
-              />
-            </FieldWrapper>
-          </div>
+        {/* Required only for a travel agent, which is the rule the API enforces. */}
+        <FieldWrapper label="Company / Organization" optional={!isAgency}>
+          <Input
+            placeholder="e.g. Sterling Group"
+            value={form.companyName}
+            onChange={(e) => set("companyName", e.target.value)}
+            className="h-10 text-[13px] font-montserrat"
+            required={isAgency}
+          />
+        </FieldWrapper>
 
-          <SectionHeader title="Client Profile" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
+          <FieldWrapper label="Email" optional>
+            <Input
+              type="email"
+              placeholder="client@example.com"
+              value={form.email}
+              onChange={(e) => set("email", e.target.value)}
+              className="h-10 text-[13px] font-montserrat"
+            />
+          </FieldWrapper>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
-            <FieldWrapper label="Client Type">
-              <CommonSelect
-                value={form.type}
-                onChange={(val) => set("type", val)}
-                options={typeOptions}
-              />
-            </FieldWrapper>
+          <FieldWrapper label="Phone" optional>
+            <Input
+              placeholder="+1 (212) 555-0100"
+              value={form.phone}
+              onChange={(e) => set("phone", e.target.value)}
+              className="h-10 text-[13px] font-montserrat"
+            />
+          </FieldWrapper>
+        </div>
 
-            <FieldWrapper label="Status">
-              <CommonSelect
-                value={form.status}
-                onChange={(val) => set("status", val)}
-                options={statusOptions}
-              />
-            </FieldWrapper>
-          </div>
+        <SectionHeader title="Client Profile" />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
-            {/* Where the relationship stands vs where the deal stands — two
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
+          <FieldWrapper label="Client Type">
+            <CommonSelect
+              value={form.type}
+              onChange={(val) => set("type", val)}
+              options={typeOptions}
+            />
+          </FieldWrapper>
+
+          <FieldWrapper label="Status">
+            <CommonSelect
+              value={form.status}
+              onChange={(val) => set("status", val)}
+              options={statusOptions}
+            />
+          </FieldWrapper>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
+          {/* Where the relationship stands vs where the deal stands — two
                 separate things, so two separate controls. */}
-            <FieldWrapper label="Lead Stage">
-              <CommonSelect
-                value={form.leadStage}
-                onChange={(val) => set("leadStage", val)}
-                options={leadStageOptions}
+          <FieldWrapper label="Lead Stage">
+            <CommonSelect
+              value={form.leadStage}
+              onChange={(val) => set("leadStage", val)}
+              options={leadStageOptions}
+            />
+          </FieldWrapper>
+
+          <FieldWrapper label="Lead Source">
+            <CommonSelect
+              value={form.leadSource}
+              onChange={(val) => set("leadSource", val)}
+              options={leadSourceOptions}
+            />
+          </FieldWrapper>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
+          {mayAssignBroker && (
+            <FieldWrapper label="Assigned Broker" optional>
+              <BrokerPicker
+                value={form.assignedBrokerId}
+                onChange={(val) => set("assignedBrokerId", val || "")}
+                placeholder="Unassigned"
               />
             </FieldWrapper>
+          )}
 
-            <FieldWrapper label="Lead Source">
-              <CommonSelect
-                value={form.leadSource}
-                onChange={(val) => set("leadSource", val)}
-                options={leadSourceOptions}
-              />
-            </FieldWrapper>
-          </div>
+          <FieldWrapper label="Follow-up Date" optional>
+            <DatePicker
+              value={form.nextFollowUpAt}
+              onChange={(v) => set("nextFollowUpAt", v)}
+              placeholder="Choose Date"
+            />
+          </FieldWrapper>
+        </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
-            {mayAssignBroker && (
-              <FieldWrapper label="Assigned Broker" optional>
-                <BrokerPicker
-                  value={form.assignedBrokerId}
-                  onChange={(val) => set("assignedBrokerId", val || "")}
-                  placeholder="Unassigned"
-                />
-              </FieldWrapper>
-            )}
+        <LeadSourceOtherField
+          source={form.leadSource}
+          value={form.leadSourceOther}
+          onChange={(value) => set("leadSourceOther", value)}
+        />
+        <ReferredByField
+          source={form.leadSource}
+          userId={form.referredByUserId}
+          name={form.referredByName}
+          onChange={(values) => setForm((prev) => ({ ...prev, ...values }))}
+        />
 
-            <FieldWrapper label="Follow-up Date" optional>
-              <DatePicker
-                value={form.nextFollowUpAt}
-                onChange={(v) => set("nextFollowUpAt", v)}
-                placeholder="Choose Date"
-              />
-            </FieldWrapper>
-          </div>
+        <SectionHeader title="Travel Preferences" />
 
-        <LeadSourceOtherField source={form.leadSource} value={form.leadSourceOther} onChange={(value) => set("leadSourceOther", value)} />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
+          {/* Real airport record picker: live search, server paged */}
+          <FieldWrapper label="Home Airport" optional>
+            <AirportPicker
+              value={form.homeAirportId}
+              onChange={(value) => set("homeAirportId", value || "")}
+              placeholder="None"
+            />
+          </FieldWrapper>
 
-          <SectionHeader title="Travel Preferences" />
+          <FieldWrapper label="Birthday" optional>
+            <DatePicker
+              value={form.birthday}
+              onChange={(v) => set("birthday", v)}
+              placeholder="Choose Date"
+            />
+          </FieldWrapper>
+        </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
-            {/* Real airport record picker: live search, server paged */}
-            <FieldWrapper label="Home Airport" optional>
-              <AirportPicker
-                value={form.homeAirportId}
-                onChange={(value) => set("homeAirportId", value || "")}
-                placeholder="None"
-              />
-            </FieldWrapper>
+        <FieldWrapper
+          label="Preferred Airports (comma-separated ICAO codes)"
+          optional
+        >
+          <Input
+            placeholder="e.g. KTEB, KMIA, KJFK"
+            value={form.preferredAirports}
+            onChange={(e) => set("preferredAirports", e.target.value)}
+            className="h-10 text-[13px] font-montserrat"
+          />
+        </FieldWrapper>
 
-            <FieldWrapper label="Birthday" optional>
-              <DatePicker
-                value={form.birthday}
-                onChange={(v) => set("birthday", v)}
-                placeholder="Choose Date"
-              />
-            </FieldWrapper>
-          </div>
-
-          <FieldWrapper label="Preferred Airports (comma-separated ICAO codes)" optional>
+        <FieldWrapper label="Preferred Route" optional>
+          <div className="flex items-center gap-2 w-full">
             <Input
-              placeholder="e.g. KTEB, KMIA, KJFK"
-              value={form.preferredAirports}
-              onChange={(e) => set("preferredAirports", e.target.value)}
-              className="h-10 text-[13px] font-montserrat"
+              placeholder="e.g. KTEB"
+              value={form.routeFrom}
+              onChange={(e) => set("routeFrom", e.target.value)}
+              className="h-10 text-[13px] font-montserrat flex-1"
             />
-          </FieldWrapper>
-
-          <FieldWrapper label="Preferred Route" optional>
-            <div className="flex items-center gap-2 w-full">
-              <Input
-                placeholder="e.g. KTEB"
-                value={form.routeFrom}
-                onChange={(e) => set("routeFrom", e.target.value)}
-                className="h-10 text-[13px] font-montserrat flex-1"
-              />
-              <ArrowRight className="size-4 text-muted-foreground shrink-0" />
-              <Input
-                placeholder="e.g. KPBI"
-                value={form.routeTo}
-                onChange={(e) => set("routeTo", e.target.value)}
-                className="h-10 text-[13px] font-montserrat flex-1"
-              />
-            </div>
-          </FieldWrapper>
-
-          <FieldWrapper label="Internal Notes" optional>
-            <textarea
-              rows={2}
-              value={form.notes}
-              onChange={(e) => set("notes", e.target.value)}
-              placeholder="Internal notes visible to brokers only..."
-              className="w-full p-2.5 rounded-md border border-input bg-background font-montserrat text-[13px] text-foreground placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-purple resize-none"
+            <ArrowRight className="size-4 text-muted-foreground shrink-0" />
+            <Input
+              placeholder="e.g. KPBI"
+              value={form.routeTo}
+              onChange={(e) => set("routeTo", e.target.value)}
+              className="h-10 text-[13px] font-montserrat flex-1"
             />
-          </FieldWrapper>
+          </div>
+        </FieldWrapper>
 
-          {/* The attachment drop zone that used to sit here did nothing at all.
+        <FieldWrapper label="Internal Notes" optional>
+          <textarea
+            rows={2}
+            value={form.notes}
+            onChange={(e) => set("notes", e.target.value)}
+            placeholder="Internal notes visible to brokers only..."
+            className="w-full p-2.5 rounded-md border border-input bg-background font-montserrat text-[13px] text-foreground placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-purple resize-none"
+          />
+        </FieldWrapper>
+
+        {/* The attachment drop zone that used to sit here did nothing at all.
               Client documents belong to the Document Vault module, which owns
               upload, permissions and retention. */}
 
-          <div className="flex items-center justify-start gap-3 pt-3 border-t border-border/40 w-full">
-            <Button
-              type="button"
-              variant="outline"
-              className="h-9 px-4 font-medium text-[13px] gap-1.5"
-              onClick={closeModal}
-            >
-              <X className="size-3.5" />
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              disabled={isCreating || isUpdating}
-              className="bg-[#252832] hover:bg-[#252832]/90 text-white h-9 px-4 font-medium text-[13px] gap-1.5"
-            >
-              {editing ? <Edit className="size-3.5" /> : <Plus className="size-3.5" />}
-              {editing ? "Save Client" : "Add Client"}
-            </Button>
-          </div>
-        </form>
+        <div className="flex items-center justify-start gap-3 pt-3 border-t border-border/40 w-full">
+          <Button
+            type="button"
+            variant="outline"
+            className="h-9 px-4 font-medium text-[13px] gap-1.5"
+            onClick={closeModal}
+          >
+            <X className="size-3.5" />
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            disabled={isCreating || isUpdating}
+            className="bg-[#252832] hover:bg-[#252832]/90 text-white h-9 px-4 font-medium text-[13px] gap-1.5"
+          >
+            {editing ? (
+              <Edit className="size-3.5" />
+            ) : (
+              <Plus className="size-3.5" />
+            )}
+            {editing ? "Save Client" : "Add Client"}
+          </Button>
+        </div>
+      </form>
     </>
   );
 }

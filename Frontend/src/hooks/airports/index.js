@@ -15,3 +15,5 @@ export { useRemoveAirports } from "./useRemoveAirports";
 export { useRestoreAirports } from "./useRestoreAirports";
 export { useRestoreAirport } from "./useRestoreAirport";
 export { useAirportsTableParams } from "./useAirportsTableParams";
+
+export { useAirportDetails } from "./useAirportDetails";

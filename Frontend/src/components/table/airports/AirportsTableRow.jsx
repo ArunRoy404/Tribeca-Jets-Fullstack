@@ -43,7 +43,7 @@ export default function AirportsTableRow({
         {archived ? apt?.deletedAtLabel : apt?.runwayLabel}
       </TableCell>
       <TableCell className="p-[10px] font-montserrat font-medium text-[12px] text-purple text-center whitespace-nowrap">
-        {archived ? apt?.deletedByName : apt?.assignedFbo}
+        {archived ? apt?.deletedByName : apt?.defaultFboName}
       </TableCell>
       <TableCell className="p-[10px] text-center" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-center">

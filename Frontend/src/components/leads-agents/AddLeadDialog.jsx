@@ -1,4 +1,5 @@
 "use client";
+import ReferredByField from "@/components/clients/ReferredByField";
 
 import { toastError } from "@/lib/toast";
 import { sameAirport, SAME_AIRPORT_MESSAGE } from "@/lib/airports";
@@ -51,7 +52,9 @@ function FieldWrapper({ label, children, optional }) {
         <label className="font-montserrat text-[12px] font-medium text-foreground flex items-center justify-between">
           <span>{label}</span>
           {optional && (
-            <span className="text-muted-foreground font-normal text-[11px]">(Optional)</span>
+            <span className="text-muted-foreground font-normal text-[11px]">
+              (Optional)
+            </span>
           )}
         </label>
       )}
@@ -91,6 +94,8 @@ const EMPTY_FORM = {
   phone: "",
   leadSource: "",
   leadSourceOther: "",
+  referredByUserId: "",
+  referredByName: "",
   leadStage: "",
   priority: "MEDIUM",
   assignedBrokerId: "",
@@ -133,6 +138,8 @@ function initialForm(lead, settings) {
     phone: fieldValue(lead.phone),
     leadSource: lead.rawSource || "",
     leadSourceOther: lead.leadSourceOther ?? "",
+    referredByUserId: lead.referredByUserId ?? "",
+    referredByName: lead.referredByName ?? "",
     leadStage: lead.rawStage || "",
     priority: lead.rawPriority || "MEDIUM",
     assignedBrokerId:
@@ -146,7 +153,9 @@ export default function AddLeadDialog() {
   const open = useLeadsAgentsStore((s) => s.addLeadModalOpen);
   const editingLead = useLeadsAgentsStore((s) => s.editingLead);
   const closeModal = useLeadsAgentsStore((s) => s.closeAddLeadModal);
-  const { data: settings, isPending: defaultsPending } = useDeskDefaults({ enabled: open });
+  const { data: settings, isPending: defaultsPending } = useDeskDefaults({
+    enabled: open,
+  });
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && closeModal()}>
@@ -191,7 +200,10 @@ function LeadForm({ editingLead, settings, onDone }) {
   const leadSourceOptions = useMemo(
     () => [
       { value: "", label: "Not recorded" },
-      ...LEAD_FORM_SOURCES.map((v) => ({ value: v, label: formatLeadSource(v) })),
+      ...LEAD_FORM_SOURCES.map((v) => ({
+        value: v,
+        label: formatLeadSource(v),
+      })),
     ],
     [],
   );
@@ -231,11 +243,13 @@ function LeadForm({ editingLead, settings, onDone }) {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (!editing && sameAirport(form.originAirportId, form.destinationAirportId)) {
+    if (
+      !editing &&
+      sameAirport(form.originAirportId, form.destinationAirportId)
+    ) {
       toastError("Invalid route", SAME_AIRPORT_MESSAGE);
       return;
     }
-
 
     // The person. A lead is a Client at lead stage — there is no separate
     // leads table, so this is an ordinary client record.
@@ -251,10 +265,23 @@ function LeadForm({ editingLead, settings, onDone }) {
       ...(editing ? {} : { type: "DIRECT", status: "LEAD" }),
       leadStage: form.leadStage || undefined,
       leadSource: form.leadSource || "DIRECT",
-      leadSourceOther: form.leadSource === "OTHER" ? optional(form.leadSourceOther) : undefined,
+      referredByUserId:
+        form.leadSource === "REFERRAL"
+          ? optional(form.referredByUserId)
+          : undefined,
+      referredByName:
+        form.leadSource === "REFERRAL"
+          ? optional(form.referredByName)
+          : undefined,
+      leadSourceOther:
+        form.leadSource === "OTHER"
+          ? optional(form.leadSourceOther)
+          : undefined,
       priority: form.priority,
       followUpMethod: form.followUpMethod || null,
-      ...(mayAssignBroker ? { assignedBrokerId: optional(form.assignedBrokerId) } : {}),
+      ...(mayAssignBroker
+        ? { assignedBrokerId: optional(form.assignedBrokerId) }
+        : {}),
       nextFollowUpAt: form.nextFollowUpAt
         ? new Date(`${form.nextFollowUpAt}T00:00`).toISOString()
         : optional(""),
@@ -424,7 +451,17 @@ function LeadForm({ editingLead, settings, onDone }) {
           </FieldWrapper>
         </div>
 
-        <LeadSourceOtherField source={form.leadSource} value={form.leadSourceOther} onChange={(value) => set("leadSourceOther", value)} />
+        <LeadSourceOtherField
+          source={form.leadSource}
+          value={form.leadSourceOther}
+          onChange={(value) => set("leadSourceOther", value)}
+        />
+        <ReferredByField
+          source={form.leadSource}
+          userId={form.referredByUserId}
+          name={form.referredByName}
+          onChange={(values) => setForm((prev) => ({ ...prev, ...values }))}
+        />
 
         {/* The enquiry half. Only on create — an existing lead's requests are
             their own records, edited from the detail page, and rewriting one
@@ -532,7 +569,11 @@ function LeadForm({ editingLead, settings, onDone }) {
             className="bg-[#252832] hover:bg-[#252832]/90 text-white h-10 px-5 font-medium text-[13px] gap-2"
             disabled={isPending}
           >
-            {editing ? <Edit className="size-4" /> : <Plus className="size-4" />}
+            {editing ? (
+              <Edit className="size-4" />
+            ) : (
+              <Plus className="size-4" />
+            )}
             {isPending ? "Saving…" : editing ? "Save Changes" : "Add Lead"}
           </Button>
         </div>

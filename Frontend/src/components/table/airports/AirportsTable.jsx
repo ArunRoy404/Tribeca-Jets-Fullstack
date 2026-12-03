@@ -10,7 +10,7 @@ const LIVE_COLUMNS = [
   "City",
   "Country",
   "Longest Runway",
-  "Assigned FBO",
+  "Default FBO",
   "Action",
 ];
 

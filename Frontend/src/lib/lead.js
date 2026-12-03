@@ -202,6 +202,8 @@ export function toLeadRow(client, latestRequest = null) {
     rawStage: client?.leadStage ?? null,
     source: formatClientLeadSource(client),
     leadSourceOther: client?.leadSourceOther ?? null,
+    referredByUserId: client?.referredByUserId ?? null, referredByName: client?.referredByName ?? null,
+    referrerName: client?.referredByUser ? `${client.referredByUser.firstName} ${client.referredByUser.lastName}`.trim() : client?.referredByName ?? "—",
     rawSource: client?.leadSource ?? null,
     priority: formatPriority(client?.priority),
     rawPriority: client?.priority ?? null,

@@ -83,7 +83,7 @@ function OptionalSelect({ value, onChange, options, blankLabel }) {
  * The categories an operator's file is likely to be. Insurance and operator
  * certificates carry an expiry date, set on the Documents tab afterwards.
  */
-const OPERATOR_DOCUMENT_CATEGORIES = ["OPERATOR_CERTIFICATE", "INSURANCE_CERTIFICATE", "CHARTER_AGREEMENT", "OTHER"].map(
+const OPERATOR_DOCUMENT_CATEGORIES = ["OPERATOR_CERTIFICATE", "INSURANCE_CERTIFICATE", "CHARTER_AGREEMENT", "CONTRACT", "OTHER"].map(
   (value) => ({ value, label: formatDocumentCategory(value) }),
 );
 

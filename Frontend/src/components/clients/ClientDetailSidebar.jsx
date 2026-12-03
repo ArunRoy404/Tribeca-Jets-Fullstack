@@ -34,6 +34,7 @@ export default function ClientDetailSidebar({ client, onEditNotes }) {
           <DetailField label="Company" value={company} valueClassName="font-semibold" />
           <DetailField label="Client Type" value={type} valueClassName="font-semibold" />
           <DetailField label="Lead Source" value={leadSource} valueClassName="font-semibold" />
+          {client?.rawLeadSource === "REFERRAL" && <DetailField label="Referred by" value={client?.referrerName} />}
           <DetailField label="Broker" value={broker} valueClassName="font-semibold" />
           <DetailField label="Added" value={added} valueClassName="font-semibold text-muted-foreground" />
         </div>

@@ -1,7 +1,17 @@
 "use client";
+import FboBlock from "@/components/common/FboBlock";
+import { legFbo } from "@/lib/fbo";
 
 import { useState } from "react";
-import { Building2, Check, Download, FileText, Mail, Phone, X } from "lucide-react";
+import {
+  Building2,
+  Check,
+  Download,
+  FileText,
+  Mail,
+  Phone,
+  X,
+} from "lucide-react";
 import BrandLogo from "@/components/common/BrandLogo";
 import { Button } from "@/components/ui/button";
 import {
@@ -59,7 +69,8 @@ function StatusPill({ value }) {
 export default function ClientPortalView({ token }) {
   const { data: branding } = useBranding();
   const { data, isPending, error, refetch } = useClientPortalOverview(token);
-  const { mutate: respondToQuote, isPending: responding } = useRespondClientPortalQuote(token);
+  const { mutate: respondToQuote, isPending: responding } =
+    useRespondClientPortalQuote(token);
 
   const [activeTab, setActiveTab] = useState("quotes");
   const [decisionTarget, setDecisionTarget] = useState(null);
@@ -82,7 +93,12 @@ export default function ClientPortalView({ token }) {
     return (
       <div className="min-h-screen bg-[#FAFAFA] flex items-center justify-center px-6">
         <div className="max-w-md w-full bg-white border border-zinc-200 p-8 flex flex-col items-center text-center gap-4">
-          <BrandLogo tone="dark" width={120} height={44} className="h-11 w-auto" />
+          <BrandLogo
+            tone="dark"
+            width={120}
+            height={44}
+            className="h-11 w-auto"
+          />
           <div className="w-full border-t border-zinc-200 pt-4 flex flex-col gap-2">
             <p className="font-montserrat text-[11px] uppercase tracking-[0.18em] text-zinc-500">
               Client Portal Access
@@ -91,10 +107,15 @@ export default function ClientPortalView({ token }) {
               {error?.message || "This portal link is invalid or has expired"}
             </h1>
             <p className="font-montserrat text-[13px] text-zinc-600 leading-relaxed">
-              Please contact your Tribeca Jets charter advisor for an updated private portal link.
+              Please contact your Tribeca Jets charter advisor for an updated
+              private portal link.
             </p>
           </div>
-          <Button variant="outline" onClick={() => refetch()} className="mt-2 rounded-none border-zinc-300 text-[12px]">
+          <Button
+            variant="outline"
+            onClick={() => refetch()}
+            className="mt-2 rounded-none border-zinc-300 text-[12px]"
+          >
             Try Again
           </Button>
         </div>
@@ -102,20 +123,43 @@ export default function ClientPortalView({ token }) {
     );
   }
 
-  const { client, credit, quotes = [], trips = [], invoices = [], documents = [], wireRemittance } = data;
+  const {
+    client,
+    credit,
+    quotes = [],
+    trips = [],
+    invoices = [],
+    documents = [],
+    wireRemittance,
+  } = data;
   const clientDisplayName =
-    [client.firstName, client.lastName].filter(Boolean).join(" ") || client.companyName || "Valued Client";
+    [client.firstName, client.lastName].filter(Boolean).join(" ") ||
+    client.companyName ||
+    "Valued Client";
   const advisor = client.assignedBroker;
-  const advisorName = advisor ? [advisor.firstName, advisor.lastName].filter(Boolean).join(" ") : null;
+  const advisorName = advisor
+    ? [advisor.firstName, advisor.lastName].filter(Boolean).join(" ")
+    : null;
 
-  const openQuotesCount = quotes.filter((q) => q.status === "SENT" || q.status === "VIEWED").length;
+  const openQuotesCount = quotes.filter(
+    (q) => q.status === "SENT" || q.status === "VIEWED",
+  ).length;
   const activeTripsCount = trips.filter((t) => t.status !== "COMPLETED").length;
-  const totalOutstanding = invoices.reduce((sum, inv) => sum + (Number(inv.balance) || 0), 0);
+  const totalOutstanding = invoices.reduce(
+    (sum, inv) => sum + (Number(inv.balance) || 0),
+    0,
+  );
   const creditBalance = Number(credit?.balance ?? 0);
 
   const contact = branding?.contact;
   const contactLines = contact
-    ? [branding?.companyName, contact.website, contact.email, contact.phone, contact.address].filter(Boolean)
+    ? [
+        branding?.companyName,
+        contact.website,
+        contact.email,
+        contact.phone,
+        contact.address,
+      ].filter(Boolean)
     : [];
 
   const handleConfirmDecision = () => {
@@ -141,20 +185,32 @@ export default function ClientPortalView({ token }) {
       <header className="bg-white border-b border-zinc-200">
         <div className="max-w-6xl mx-auto px-6 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <BrandLogo tone="dark" width={130} height={46} className="h-11 w-auto" />
+            <BrandLogo
+              tone="dark"
+              width={130}
+              height={46}
+              className="h-11 w-auto"
+            />
             <div className="hidden sm:block h-7 w-px bg-zinc-200" />
             <div>
               <p className="text-[10px] uppercase tracking-[0.22em] text-zinc-500 font-semibold">
                 Private Client Dossier
               </p>
-              <p className="text-[15px] font-bold text-zinc-900">{clientDisplayName}</p>
+              <p className="text-[15px] font-bold text-zinc-900">
+                {clientDisplayName}
+              </p>
             </div>
           </div>
 
           {contactLines.length > 0 && (
             <div className="text-left sm:text-right text-[11px] text-zinc-500 leading-relaxed">
               {contactLines.map((line, i) => (
-                <p key={line} className={i === 0 ? "font-semibold text-zinc-900" : undefined}>
+                <p
+                  key={line}
+                  className={
+                    i === 0 ? "font-semibold text-zinc-900" : undefined
+                  }
+                >
                   {line}
                 </p>
               ))}
@@ -175,10 +231,14 @@ export default function ClientPortalView({ token }) {
             </h1>
             <p className="text-[12px] text-zinc-600">
               {[
-                client.companyName && client.companyName !== clientDisplayName ? client.companyName : null,
+                client.companyName && client.companyName !== clientDisplayName
+                  ? client.companyName
+                  : null,
                 client.email,
                 client.phone,
-                client.homeAirport ? `Home Base: ${airportCode(client.homeAirport)}` : null,
+                client.homeAirport
+                  ? `Home Base: ${airportCode(client.homeAirport)}`
+                  : null,
               ]
                 .filter(Boolean)
                 .join("  ·  ") || DASH}
@@ -190,16 +250,24 @@ export default function ClientPortalView({ token }) {
               <p className="text-[10px] uppercase tracking-[0.18em] text-zinc-500 font-semibold">
                 Dedicated Charter Advisor
               </p>
-              <p className="text-[14px] font-bold text-zinc-900">{advisorName || DASH}</p>
+              <p className="text-[14px] font-bold text-zinc-900">
+                {advisorName || DASH}
+              </p>
               <div className="flex flex-col gap-0.5 text-[12px] text-zinc-600 mt-0.5">
                 {advisor.email && (
-                  <a href={`mailto:${advisor.email}`} className="inline-flex items-center gap-1.5 hover:text-zinc-900">
+                  <a
+                    href={`mailto:${advisor.email}`}
+                    className="inline-flex items-center gap-1.5 hover:text-zinc-900"
+                  >
                     <Mail className="size-3.5 text-zinc-400" />
                     <span>{advisor.email}</span>
                   </a>
                 )}
                 {advisor.phone && (
-                  <a href={`tel:${advisor.phone}`} className="inline-flex items-center gap-1.5 hover:text-zinc-900">
+                  <a
+                    href={`tel:${advisor.phone}`}
+                    className="inline-flex items-center gap-1.5 hover:text-zinc-900"
+                  >
                     <Phone className="size-3.5 text-zinc-400" />
                     <span>{advisor.phone}</span>
                   </a>
@@ -215,29 +283,45 @@ export default function ClientPortalView({ token }) {
             <span className="text-[10px] uppercase tracking-[0.16em] text-zinc-500 font-semibold">
               Open Proposals
             </span>
-            <span className="text-[22px] font-bold text-zinc-900">{openQuotesCount}</span>
-            <span className="text-[11px] text-zinc-500">{quotes.length} total on file</span>
+            <span className="text-[22px] font-bold text-zinc-900">
+              {openQuotesCount}
+            </span>
+            <span className="text-[11px] text-zinc-500">
+              {quotes.length} total on file
+            </span>
           </div>
           <div className="p-5 flex flex-col gap-1">
             <span className="text-[10px] uppercase tracking-[0.16em] text-zinc-500 font-semibold">
               Active & Upcoming Trips
             </span>
-            <span className="text-[22px] font-bold text-zinc-900">{activeTripsCount}</span>
-            <span className="text-[11px] text-zinc-500">{trips.length} total flights</span>
+            <span className="text-[22px] font-bold text-zinc-900">
+              {activeTripsCount}
+            </span>
+            <span className="text-[11px] text-zinc-500">
+              {trips.length} total flights
+            </span>
           </div>
           <div className="p-5 flex flex-col gap-1">
             <span className="text-[10px] uppercase tracking-[0.16em] text-zinc-500 font-semibold">
               Open Statement Balance
             </span>
-            <span className="text-[22px] font-bold text-zinc-900">{formatMoney(totalOutstanding)}</span>
-            <span className="text-[11px] text-zinc-500">{invoices.length} issued invoices</span>
+            <span className="text-[22px] font-bold text-zinc-900">
+              {formatMoney(totalOutstanding)}
+            </span>
+            <span className="text-[11px] text-zinc-500">
+              {invoices.length} issued invoices
+            </span>
           </div>
           <div className="p-5 flex flex-col gap-1">
             <span className="text-[10px] uppercase tracking-[0.16em] text-zinc-500 font-semibold">
               Credit on Account
             </span>
-            <span className="text-[22px] font-bold text-zinc-900">{formatMoney(creditBalance)}</span>
-            <span className="text-[11px] text-zinc-500">Available towards charter</span>
+            <span className="text-[22px] font-bold text-zinc-900">
+              {formatMoney(creditBalance)}
+            </span>
+            <span className="text-[11px] text-zinc-500">
+              Available towards charter
+            </span>
           </div>
         </section>
 
@@ -264,7 +348,8 @@ export default function ClientPortalView({ token }) {
                     : "border-transparent text-zinc-500 hover:text-zinc-800"
                 }`}
               >
-                {tab.label} <span className="text-zinc-400 ml-1">({count})</span>
+                {tab.label}{" "}
+                <span className="text-zinc-400 ml-1">({count})</span>
               </button>
             );
           })}
@@ -279,11 +364,13 @@ export default function ClientPortalView({ token }) {
               </div>
             ) : (
               quotes.map((quote) => {
-                const canRespond = quote.status === "SENT" || quote.status === "VIEWED";
-                const aircraftLabel =
-                  quote.aircraft
-                    ? [quote.aircraft.model, quote.aircraft.tailNumber].filter(Boolean).join(" · ")
-                    : quote.quotedAircraft || DASH;
+                const canRespond =
+                  quote.status === "SENT" || quote.status === "VIEWED";
+                const aircraftLabel = quote.aircraft
+                  ? [quote.aircraft.model, quote.aircraft.tailNumber]
+                      .filter(Boolean)
+                      .join(" · ")
+                  : quote.quotedAircraft || DASH;
                 return (
                   <div
                     key={quote.id}
@@ -298,8 +385,11 @@ export default function ClientPortalView({ token }) {
                           <StatusPill value={quote.status} />
                         </div>
                         <h3 className="text-[18px] font-bold text-zinc-900">
-                          {airportCode(quote.originAirport)} → {airportCode(quote.destinationAirport)}
-                          {quote.returnDate ? ` → ${airportCode(quote.originAirport)}` : ""}
+                          {airportCode(quote.originAirport)} →{" "}
+                          {airportCode(quote.destinationAirport)}
+                          {quote.returnDate
+                            ? ` → ${airportCode(quote.originAirport)}`
+                            : ""}
                         </h3>
                       </div>
 
@@ -315,23 +405,39 @@ export default function ClientPortalView({ token }) {
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-[12px]">
                       <div>
-                        <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">Departure Date</p>
+                        <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">
+                          Departure Date
+                        </p>
                         <p className="font-semibold text-zinc-900 mt-0.5">
-                          {quote.departureDate ? formatCalendarDate(quote.departureDate) : DASH}
+                          {quote.departureDate
+                            ? formatCalendarDate(quote.departureDate)
+                            : DASH}
                         </p>
                       </div>
                       <div>
-                        <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">Aircraft</p>
-                        <p className="font-semibold text-zinc-900 mt-0.5">{aircraftLabel}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">Passengers</p>
-                        <p className="font-semibold text-zinc-900 mt-0.5">{quote.passengers ?? DASH}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">Valid Until</p>
+                        <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">
+                          Aircraft
+                        </p>
                         <p className="font-semibold text-zinc-900 mt-0.5">
-                          {quote.validUntil ? formatCalendarDate(quote.validUntil) : DASH}
+                          {aircraftLabel}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">
+                          Passengers
+                        </p>
+                        <p className="font-semibold text-zinc-900 mt-0.5">
+                          {quote.passengers ?? DASH}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">
+                          Valid Until
+                        </p>
+                        <p className="font-semibold text-zinc-900 mt-0.5">
+                          {quote.validUntil
+                            ? formatCalendarDate(quote.validUntil)
+                            : DASH}
                         </p>
                       </div>
                     </div>
@@ -342,7 +448,11 @@ export default function ClientPortalView({ token }) {
                         variant="outline"
                         className="rounded-none border-zinc-300 h-9 px-4 text-[12px] font-medium gap-1.5"
                       >
-                        <a href={clientPortalQuotePdfUrl(token, quote.id)} target="_blank" rel="noreferrer">
+                        <a
+                          href={clientPortalQuotePdfUrl(token, quote.id)}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
                           <Download className="size-3.5" />
                           Download PDF Proposal
                         </a>
@@ -398,13 +508,17 @@ export default function ClientPortalView({ token }) {
                   firstLeg && lastLeg
                     ? `${airportCode(firstLeg.originAirport)} → ${airportCode(lastLeg.destinationAirport)}`
                     : DASH;
-                const aircraftLabel =
-                  trip.aircraft
-                    ? [trip.aircraft.model, trip.aircraft.tailNumber].filter(Boolean).join(" · ")
-                    : trip.aircraftDescription || DASH;
+                const aircraftLabel = trip.aircraft
+                  ? [trip.aircraft.model, trip.aircraft.tailNumber]
+                      .filter(Boolean)
+                      .join(" · ")
+                  : trip.aircraftDescription || DASH;
 
                 return (
-                  <div key={trip.id} className="bg-white border border-zinc-200 p-6 flex flex-col gap-5">
+                  <div
+                    key={trip.id}
+                    className="bg-white border border-zinc-200 p-6 flex flex-col gap-5"
+                  >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-200 pb-4">
                       <div className="flex flex-col gap-1">
                         <div className="flex items-center gap-3">
@@ -413,7 +527,9 @@ export default function ClientPortalView({ token }) {
                           </span>
                           <StatusPill value={trip.status} />
                         </div>
-                        <h3 className="text-[18px] font-bold text-zinc-900">{routeLabel}</h3>
+                        <h3 className="text-[18px] font-bold text-zinc-900">
+                          {routeLabel}
+                        </h3>
                       </div>
 
                       {trip.itinerary && (
@@ -423,7 +539,10 @@ export default function ClientPortalView({ token }) {
                           className="rounded-none border-zinc-300 h-9 px-4 text-[12px] font-medium gap-1.5 w-fit"
                         >
                           <a
-                            href={clientPortalItineraryPdfUrl(token, trip.itinerary.id)}
+                            href={clientPortalItineraryPdfUrl(
+                              token,
+                              trip.itinerary.id,
+                            )}
                             target="_blank"
                             rel="noreferrer"
                           >
@@ -436,23 +555,29 @@ export default function ClientPortalView({ token }) {
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-[12px]">
                       <div>
-                        <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">Departure Date</p>
+                        <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">
+                          Departure Date
+                        </p>
                         <p className="font-semibold text-zinc-900 mt-0.5">
-                          {trip.departureDate ? formatCalendarDate(trip.departureDate) : DASH}
+                          {trip.departureDate
+                            ? formatCalendarDate(trip.departureDate)
+                            : DASH}
                         </p>
                       </div>
                       <div>
-                        <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">Aircraft</p>
-                        <p className="font-semibold text-zinc-900 mt-0.5">{aircraftLabel}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">Passengers</p>
-                        <p className="font-semibold text-zinc-900 mt-0.5">{trip.passengerCount ?? DASH}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">FBO Handling</p>
+                        <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">
+                          Aircraft
+                        </p>
                         <p className="font-semibold text-zinc-900 mt-0.5">
-                          {trip.itinerary?.departureFbo || firstLeg?.originAirport?.assignedFbo || DASH}
+                          {aircraftLabel}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">
+                          Passengers
+                        </p>
+                        <p className="font-semibold text-zinc-900 mt-0.5">
+                          {trip.passengerCount ?? DASH}
                         </p>
                       </div>
                     </div>
@@ -469,14 +594,31 @@ export default function ClientPortalView({ token }) {
                               className="py-2 flex flex-wrap items-center justify-between gap-2 text-[12px]"
                             >
                               <span className="font-semibold text-zinc-900">
-                                Leg {leg.sequence}: {airportCode(leg.originAirport)} →{" "}
+                                Leg {leg.sequence}:{" "}
+                                {airportCode(leg.originAirport)} →{" "}
                                 {airportCode(leg.destinationAirport)}
                               </span>
                               <span className="text-zinc-600">
-                                {leg.departureDate ? formatCalendarDate(leg.departureDate) : DASH}
-                                {leg.departureTime ? ` · Dep ${leg.departureTime}` : ""}
-                                {leg.arrivalTime ? ` · Arr ${leg.arrivalTime}` : ""}
+                                {leg.departureDate
+                                  ? formatCalendarDate(leg.departureDate)
+                                  : DASH}
+                                {leg.departureTime
+                                  ? ` · Dep ${leg.departureTime}`
+                                  : ""}
+                                {leg.arrivalTime
+                                  ? ` · Arr ${leg.arrivalTime}`
+                                  : ""}
                               </span>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
+                                <FboBlock
+                                  label="Departure FBO"
+                                  fbo={legFbo(leg, "departure")}
+                                />
+                                <FboBlock
+                                  label="Arrival FBO"
+                                  fbo={legFbo(leg, "arrival")}
+                                />
+                              </div>
                             </div>
                           ))}
                         </div>
@@ -492,74 +634,110 @@ export default function ClientPortalView({ token }) {
         {/* 3. INVOICES TAB */}
         {activeTab === "invoices" && (
           <div className="flex flex-col gap-4">
-            {wireRemittance && (wireRemittance.bankName || wireRemittance.instructions) && (
-              <div className="bg-zinc-50 border border-zinc-200 p-6 flex flex-col gap-4">
-                <div className="flex items-center gap-2 border-b border-zinc-200 pb-3">
-                  <Building2 className="size-4 text-zinc-700" />
-                  <h4 className="text-[13px] font-bold uppercase tracking-wider text-zinc-900">
-                    Bank Wire Remittance Instructions
-                  </h4>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-[12px]">
-                  {wireRemittance.bankName && (
-                    <div>
-                      <span className="text-[10px] uppercase tracking-[0.14em] text-zinc-500 font-semibold block">Bank Name</span>
-                      <span className="font-medium text-zinc-900">{wireRemittance.bankName}</span>
-                    </div>
-                  )}
-                  {wireRemittance.beneficiaryName && (
-                    <div>
-                      <span className="text-[10px] uppercase tracking-[0.14em] text-zinc-500 font-semibold block">Beneficiary</span>
-                      <span className="font-medium text-zinc-900">{wireRemittance.beneficiaryName}</span>
-                    </div>
-                  )}
-                  {wireRemittance.routingNumber && (
-                    <div>
-                      <span className="text-[10px] uppercase tracking-[0.14em] text-zinc-500 font-semibold block">Routing / ABA</span>
-                      <span className="font-mono font-medium text-zinc-900">{wireRemittance.routingNumber}</span>
-                    </div>
-                  )}
-                  {wireRemittance.accountNumber && (
-                    <div>
-                      <span className="text-[10px] uppercase tracking-[0.14em] text-zinc-500 font-semibold block">Account Number</span>
-                      <span className="font-mono font-medium text-zinc-900">{wireRemittance.accountNumber}</span>
-                    </div>
-                  )}
-                  {wireRemittance.swiftBic && (
-                    <div>
-                      <span className="text-[10px] uppercase tracking-[0.14em] text-zinc-500 font-semibold block">SWIFT / BIC</span>
-                      <span className="font-mono font-medium text-zinc-900">{wireRemittance.swiftBic}</span>
-                    </div>
-                  )}
-                  <div>
-                    <span className="text-[10px] uppercase tracking-[0.14em] text-zinc-500 font-semibold block">Wire Memo</span>
-                    <span className="font-medium text-zinc-900">Client Name / Invoice #</span>
+            {wireRemittance &&
+              (wireRemittance.bankName || wireRemittance.instructions) && (
+                <div className="bg-zinc-50 border border-zinc-200 p-6 flex flex-col gap-4">
+                  <div className="flex items-center gap-2 border-b border-zinc-200 pb-3">
+                    <Building2 className="size-4 text-zinc-700" />
+                    <h4 className="text-[13px] font-bold uppercase tracking-wider text-zinc-900">
+                      Bank Wire Remittance Instructions
+                    </h4>
                   </div>
-                </div>
-                {wireRemittance.instructions && (
-                  <div className="border-t border-zinc-200 pt-3">
-                    <span className="text-[10px] uppercase tracking-[0.14em] text-zinc-500 font-semibold block mb-1">Additional Notes</span>
-                    <p className="text-[12px] text-zinc-600 whitespace-pre-line">{wireRemittance.instructions}</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-[12px]">
+                    {wireRemittance.bankName && (
+                      <div>
+                        <span className="text-[10px] uppercase tracking-[0.14em] text-zinc-500 font-semibold block">
+                          Bank Name
+                        </span>
+                        <span className="font-medium text-zinc-900">
+                          {wireRemittance.bankName}
+                        </span>
+                      </div>
+                    )}
+                    {wireRemittance.beneficiaryName && (
+                      <div>
+                        <span className="text-[10px] uppercase tracking-[0.14em] text-zinc-500 font-semibold block">
+                          Beneficiary
+                        </span>
+                        <span className="font-medium text-zinc-900">
+                          {wireRemittance.beneficiaryName}
+                        </span>
+                      </div>
+                    )}
+                    {wireRemittance.routingNumber && (
+                      <div>
+                        <span className="text-[10px] uppercase tracking-[0.14em] text-zinc-500 font-semibold block">
+                          Routing / ABA
+                        </span>
+                        <span className="font-mono font-medium text-zinc-900">
+                          {wireRemittance.routingNumber}
+                        </span>
+                      </div>
+                    )}
+                    {wireRemittance.accountNumber && (
+                      <div>
+                        <span className="text-[10px] uppercase tracking-[0.14em] text-zinc-500 font-semibold block">
+                          Account Number
+                        </span>
+                        <span className="font-mono font-medium text-zinc-900">
+                          {wireRemittance.accountNumber}
+                        </span>
+                      </div>
+                    )}
+                    {wireRemittance.swiftBic && (
+                      <div>
+                        <span className="text-[10px] uppercase tracking-[0.14em] text-zinc-500 font-semibold block">
+                          SWIFT / BIC
+                        </span>
+                        <span className="font-mono font-medium text-zinc-900">
+                          {wireRemittance.swiftBic}
+                        </span>
+                      </div>
+                    )}
+                    <div>
+                      <span className="text-[10px] uppercase tracking-[0.14em] text-zinc-500 font-semibold block">
+                        Wire Memo
+                      </span>
+                      <span className="font-medium text-zinc-900">
+                        Client Name / Invoice #
+                      </span>
+                    </div>
                   </div>
-                )}
-              </div>
-            )}
+                  {wireRemittance.instructions && (
+                    <div className="border-t border-zinc-200 pt-3">
+                      <span className="text-[10px] uppercase tracking-[0.14em] text-zinc-500 font-semibold block mb-1">
+                        Additional Notes
+                      </span>
+                      <p className="text-[12px] text-zinc-600 whitespace-pre-line">
+                        {wireRemittance.instructions}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
             {invoices.length === 0 ? (
               <div className="bg-white border border-zinc-200 p-10 text-center text-[13px] text-zinc-500">
                 No statements or invoices have been issued yet.
               </div>
             ) : (
               invoices.map((inv) => (
-                <div key={inv.id} className="bg-white border border-zinc-200 p-6 flex flex-col gap-5">
+                <div
+                  key={inv.id}
+                  className="bg-white border border-zinc-200 p-6 flex flex-col gap-5"
+                >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-200 pb-4">
                     <div className="flex flex-col gap-1">
                       <div className="flex items-center gap-3">
                         <span className="text-[11px] uppercase tracking-[0.16em] font-semibold text-zinc-500">
-                          {inv.trip?.reference ? `Trip TJ-${inv.trip.reference}` : "Charter Statement"}
+                          {inv.trip?.reference
+                            ? `Trip TJ-${inv.trip.reference}`
+                            : "Charter Statement"}
                         </span>
                         <StatusPill value={inv.state} />
                       </div>
-                      <h3 className="text-[18px] font-bold text-zinc-900">{inv.number}</h3>
+                      <h3 className="text-[18px] font-bold text-zinc-900">
+                        {inv.number}
+                      </h3>
                     </div>
 
                     <div className="flex flex-col sm:items-end">
@@ -574,21 +752,33 @@ export default function ClientPortalView({ token }) {
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-[12px]">
                     <div>
-                      <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">Total Billed</p>
-                      <p className="font-semibold text-zinc-900 mt-0.5">{formatMoney(inv.total)}</p>
+                      <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">
+                        Total Billed
+                      </p>
+                      <p className="font-semibold text-zinc-900 mt-0.5">
+                        {formatMoney(inv.total)}
+                      </p>
                     </div>
                     <div>
-                      <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">Paid to Date</p>
-                      <p className="font-semibold text-zinc-900 mt-0.5">{formatMoney(inv.paid)}</p>
+                      <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">
+                        Paid to Date
+                      </p>
+                      <p className="font-semibold text-zinc-900 mt-0.5">
+                        {formatMoney(inv.paid)}
+                      </p>
                     </div>
                     <div>
-                      <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">Issued On</p>
+                      <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">
+                        Issued On
+                      </p>
                       <p className="font-semibold text-zinc-900 mt-0.5">
                         {inv.issuedAt ? formatCalendarDate(inv.issuedAt) : DASH}
                       </p>
                     </div>
                     <div>
-                      <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">Due Date</p>
+                      <p className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">
+                        Due Date
+                      </p>
                       <p className="font-semibold text-zinc-900 mt-0.5">
                         {inv.dueDate ? formatCalendarDate(inv.dueDate) : DASH}
                       </p>
@@ -601,7 +791,11 @@ export default function ClientPortalView({ token }) {
                       variant="outline"
                       className="rounded-none border-zinc-300 h-9 px-4 text-[12px] font-medium gap-1.5"
                     >
-                      <a href={clientPortalInvoicePdfUrl(token, inv.id)} target="_blank" rel="noreferrer">
+                      <a
+                        href={clientPortalInvoicePdfUrl(token, inv.id)}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
                         <Download className="size-3.5" />
                         Download Invoice PDF
                       </a>
@@ -629,13 +823,19 @@ export default function ClientPortalView({ token }) {
                   <div className="flex items-start gap-3">
                     <FileText className="size-4 text-zinc-500 mt-0.5 shrink-0" />
                     <div className="flex flex-col gap-0.5">
-                      <p className="text-[14px] font-semibold text-zinc-900">{doc.title}</p>
+                      <p className="text-[14px] font-semibold text-zinc-900">
+                        {doc.title}
+                      </p>
                       <p className="text-[11px] text-zinc-500">
                         {[
                           String(doc.category ?? "").replace(/_/g, " "),
-                          doc.trip?.reference ? `TJ-${doc.trip.reference}` : null,
+                          doc.trip?.reference
+                            ? `TJ-${doc.trip.reference}`
+                            : null,
                           formatBytes(doc.size),
-                          doc.createdAt ? formatCalendarDate(doc.createdAt) : null,
+                          doc.createdAt
+                            ? formatCalendarDate(doc.createdAt)
+                            : null,
                         ]
                           .filter(Boolean)
                           .join("  ·  ")}
@@ -648,7 +848,11 @@ export default function ClientPortalView({ token }) {
                     variant="outline"
                     className="rounded-none border-zinc-300 h-9 px-4 text-[12px] font-medium gap-1.5 shrink-0 w-fit"
                   >
-                    <a href={clientPortalDocumentUrl(token, doc.id)} target="_blank" rel="noreferrer">
+                    <a
+                      href={clientPortalDocumentUrl(token, doc.id)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
                       <Download className="size-3.5" />
                       Download
                     </a>
@@ -661,7 +865,10 @@ export default function ClientPortalView({ token }) {
       </main>
 
       {/* Quote Approval / Decline Confirmation Modal */}
-      <Dialog open={Boolean(decisionTarget)} onOpenChange={(open) => !open && setDecisionTarget(null)}>
+      <Dialog
+        open={Boolean(decisionTarget)}
+        onOpenChange={(open) => !open && setDecisionTarget(null)}
+      >
         <DialogContent className="sm:max-w-md rounded-none border-zinc-200 p-6 font-montserrat">
           <DialogHeader>
             <DialogTitle className="text-[17px] font-bold text-zinc-900">

@@ -30,28 +30,32 @@ export default function NotificationsSection() {
     refetch,
   } = useSettingsSection("notifications");
 
-  if (isPending || error) return <SettingsSectionStatus isPending={isPending} error={error} onRetry={refetch} />;
+  if (isPending || error)
+    return (
+      <SettingsSectionStatus
+        isPending={isPending}
+        error={error}
+        onRetry={refetch}
+      />
+    );
 
   return (
     <>
       <SettingsCard
         title="Notification channels"
-        description="How brokers and administrators receive operational alerts. Saved now — nothing is sent until the alerts below are built."
+        description="How brokers and administrators receive operational alerts. The bell always shows notifications."
       >
         <SettingRow
           label="Email notifications"
-          description="Send eligible alerts by email from the CRM's mail account."
-          checked={notifications?.emailNotifications}
-          onCheckedChange={set("emailNotifications")}
+          description="Send a copy of every notification by email. The bell always shows them."
+          checked={notifications?.notificationEmailsEnabled}
+          onCheckedChange={set("notificationEmailsEnabled")}
           disabled={!canEdit}
         />
-        <SettingRow
-          label="In-app notifications"
-          description="Show alerts inside the command center notification center."
-          checked={notifications?.inAppNotifications}
-          onCheckedChange={set("inAppNotifications")}
-          disabled={!canEdit}
-        />
+        <p className="text-xs text-muted-foreground">
+          Invitations, password resets and codes, two-factor codes, password
+          changed notices and composed emails are not covered by this switch.
+        </p>
       </SettingsCard>
 
       <SettingsCard
@@ -88,7 +92,10 @@ export default function NotificationsSection() {
         />
       </SettingsCard>
 
-      <SettingsCard title="Timing" description="Default timing can be overridden by individual workflows.">
+      <SettingsCard
+        title="Timing"
+        description="Default timing can be overridden by individual workflows."
+      >
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 w-full">
           <SettingsSelect
             label="Quote Expiration Warning"
@@ -113,7 +120,11 @@ export default function NotificationsSection() {
           />
         </div>
         {canEdit ? (
-          <SettingsButton primary disabled={!isDirty || isSaving} onClick={save}>
+          <SettingsButton
+            primary
+            disabled={!isDirty || isSaving}
+            onClick={save}
+          >
             {isSaving ? "Saving…" : "Save Notification Settings"}
           </SettingsButton>
         ) : null}

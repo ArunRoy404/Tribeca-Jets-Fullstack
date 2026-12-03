@@ -25,7 +25,7 @@ export default function AirportsPage() {
       value: count(data?.domestic),
     },
     { label: "INTERNATIONAL", value: count(data?.international), tone: "purple" },
-    { label: "WITH ASSIGNED FBO", value: count(data?.withAssignedFbo), tone: "success" },
+    { label: "WITH DEFAULT FBO", value: count(data?.withAssignedFbo), tone: "success" },
   ];
 
   return (
