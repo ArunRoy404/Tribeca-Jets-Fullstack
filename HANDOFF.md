@@ -43,7 +43,14 @@ for a review, and how the owner likes to work, is in
   throwaway copy, neither applied to the dev database or Postman copy,
   Postman not run. New permission `USERS · RESET_PASSWORD` (Admin
   optional). Screen checks → `DEVELOPER_TEST_CHECKLIST.md` → B9.
-- **Next:** the B10 brief (reminders and alerts).
+- **B10 (reminders and flight alerts) is built and reviewed**, same
+  state: 1,410 tests green; B8–B10 migrations test-applied together on a
+  throwaway copy. `modules/reminders/` runs every five minutes; notices
+  carry a `dedupeKey`. The two dead email/in-app settings are gone. Codex
+  stopped the local `start:dev`; the local API cannot start until B8–B10
+  are applied to the dev database (the developer applies everything at
+  the final deploy).
+- **Next:** the B11 brief (invoices without a trip, credit before FET).
 
 ### Read this first — 2 Dec 2026: Ari answered; redo the analysis first
 

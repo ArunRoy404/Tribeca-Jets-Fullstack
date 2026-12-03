@@ -110,6 +110,9 @@ Done since your answers:
     the builder, and the trip updates with them (Q11).
   - Notification emails: one company-wide on/off switch in Settings. The
     bell inside the CRM always shows them (Q18).
+  - Reminders: follow-ups, invoices and operator bills coming due or
+    overdue, quotes about to expire, and flight status changes now reach
+    the right people in the bell and by email (section 3).
   - Passwords (Q15): a new team member now gets an invitation link and
     sets their own password; nobody else ever sees it. A Super Admin can
     send anyone a password-reset link, or require them to change their
@@ -175,7 +178,7 @@ page will also get an "Add Referral" button, so the desk can log a
 referral on an agent's behalf.
 
 Notifications — every event and who receives it (Q18)
-Sent today:
+Events and who is told:
   - A trip is booked: every Admin and Super Admin except the person who
     booked it.
   - A trip needs approval (a broker's booking): everyone allowed to
@@ -183,18 +186,21 @@ Sent today:
   - A trip is approved or declined: the trip's broker.
   - A trip is assigned to a broker by someone else: that broker.
   - An email someone sent could not be delivered: the person who sent it.
-Account emails, always sent and not covered by the switch:
-  - invitations, password resets, sign-in verification codes, and the
-    "your password was changed" security notice.
-Being added next:
-  - a client follow-up is due: the client's broker.
-  - an invoice is coming due or is overdue: the trip's broker and the
-    admins.
-  - an operator bill is coming due: the admins.
-  - a quote is about to expire: the quote's broker.
-  - a flight's status changes: the trip's broker.
-Every one of these also appears in the bell inside the CRM. The switch
-turns off only the email copy; the bell always shows them.
+  - A client follow-up is due: the client's broker.
+  - An invoice is coming due, is due today or is overdue (repeated
+    weekly while unpaid): the trip's broker and the admins.
+  - An operator bill is coming due, is due today or is overdue:
+    everyone allowed to pay operator bills.
+  - A quote is about to expire: the quote's broker.
+  - A flight's status changes: the trip's broker (unless they changed
+    it themselves).
+Each reminder has its own on/off switch and timing in Settings. Every
+one of these appears in the bell inside the CRM; the company email switch
+turns off only the email copy, and the bell always shows them.
+
+Account emails, always sent and not covered by the switch: invitations,
+password resets, sign-in verification codes, and the "your password was
+changed" security notice.
 
 Ask AI and the WhatsApp assistant — how client data is handled (Q19)
   - Only what a question needs. The AI never receives the database or a

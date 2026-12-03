@@ -1,0 +1,175 @@
+Feedback B10 — reminders and alerts
+3 December 2026
+
+1. Files changed (one line each)
+AGENTS.md — Records the five-minute scheduler, dedupe, catch-up and overdue cadence.
+Backend/postman/build_notifications_folder.py — Documents all notification kinds; builder not executed.
+Backend/postman/build_settings_folder.py — Removes obsolete controls from the documented contract and names the readers; builder not executed.
+Backend/prisma/migrations/20261203110000_b10_reminders/migration.sql — One hand-written, unapplied migration: dedupe key/index, seven kinds, preserve old email value then explained drops.
+Backend/prisma/schema/notification.prisma — Nullable bounded dedupe key, plain recipient/key uniqueness and seven enum values.
+Backend/prisma/schema/settings.prisma — Removes the two unused channel columns.
+Backend/prisma/wipe-and-seed.ts — Removes obsolete settings fixture fields; script not executed.
+Backend/src/app.module.ts — Registers RemindersModule.
+Backend/src/common/dates/reminders.spec.ts — Pins weekly cadence, zero advance, catch-up boundary and both DST transitions.
+Backend/src/common/dates/reminders.ts — Shared pure calendar, cadence, keys, follow-up window and zoned quote-expiry helpers.
+Backend/src/modules/clients/clients.service.ts — Adds the live bounded system followUpsDue read.
+Backend/src/modules/flight-tracking/flight-tracking.alerts.spec.ts — Pins recipients, unchanged status, own changes, disabled alerts and write/delivery failures.
+Backend/src/modules/flight-tracking/flight-tracking.module.ts — Imports notification delivery.
+Backend/src/modules/flight-tracking/flight-tracking.service.ts — Sends broker status alerts after commit, respecting the switch, actor and no-broker exclusions.
+Backend/src/modules/notifications/notifications.service.spec.ts — Pins repeated keyed events, newly added recipients and unchanged unkeyed behavior.
+Backend/src/modules/notifications/notifications.service.ts — Per-recipient keyed inserts and new email labels; enumerates actual operator-bill PAY holders.
+Backend/src/modules/operator-payments/operator-payments.service.ts — Adds remindable using live payments and the shared computed settlement state; excludes archived trips.
+Backend/src/modules/quotes/quotes.service.ts — Adds expiringBetween for live SENT/VIEWED quotes; changes no expiry status behavior.
+Backend/src/modules/receivables/receivables.service.ts — Adds remindable for live sent invoices on live trips, filtering positive computed balances.
+Backend/src/modules/reminders/reminders.module.ts — Imports the owner modules and registers the reminders queue and worker.
+Backend/src/modules/reminders/reminders.owners.spec.ts — Pins owner query exclusions, computed paid filtering, and personal PAY grants/withholding.
+Backend/src/modules/reminders/reminders.processor.spec.ts — Pins the stable scheduler identity, interval, global concurrency and failure handling.
+Backend/src/modules/reminders/reminders.processor.ts — Fixed scheduler every five minutes; worker and global concurrency 1; bounded job retention and isolated logging.
+Backend/src/modules/reminders/reminders.service.spec.ts — Pins enabled/disabled kinds, fallbacks, recipients, catch-up, weekly overdue and failure isolation.
+Backend/src/modules/reminders/reminders.service.ts — Runs all four configured reminder kinds with company-zone days, correct recipients and keys.
+Backend/src/modules/settings/dto/settings.dto.ts — Removes obsolete accepted fields; strict notification schema remains.
+Backend/src/modules/settings/settings.spec.ts — Updates fixture and pins the exact effective notification view and email-switch contract.
+Backend/src/modules/settings/settings.view.ts — Removes obsolete fields from SettingsRow and the section allowlist.
+Backend/src/modules/trips/trips.service.ts — Optional post-commit observer supplies the actual status-change decision to Flight Tracking; existing callers still work.
+Backend/src/modules/trips/trips.workflow.spec.ts — Pins observer-after-commit ordering and no observer after a failed transaction.
+Frontend/src/app/dashboard/invoices/[invoiceId]/page.js — Redirects the specified invoice notification path to the existing invoice detail sheet.
+Frontend/src/components/settings/sections/NotificationsSection.jsx — Replaces dormant-control wording with actual reminder behavior and recipients.
+Frontend/src/lib/notification.js — Labels the seven new bell kinds with existing tones.
+Frontend/src/lib/settings.js — Removes obsolete channel keys and labels payment 0 as Only on the due date.
+docs/MODULES.md — Marks all three Notifications settings-map rows implemented and names their readers.
+docs/MODULE_FEATURE_STATUS.md — Records B10 in every affected module and moves implemented reminder dependencies to working.
+docs/codex-reports/feedback-b10-reminders.txt — This implementation, decisions, SQL, verification and final-state report.
+
+Generated Prisma client was regenerated (ignored generated output, never edited by hand).
+Pre-existing work preserved: reply-to-ari.txt was already modified, and the B10 brief was already untracked. Neither was edited by this batch.
+
+2. Per-item status
+
+0 — DONE in source: one email switch, obsolete schema/DTO/view/frontend/fixture fields removed. Migration copies the legacy email value before either explained DROP. Historical saved Postman captures have not been recaptured or hand-rewritten.
+1 — DONE: inclusive follow-up window [now - 24h, now + configured minutes], bounded note, company-zone 24-hour date/time, broker or administrators, rescheduling key.
+2 — DONE: computed positive balance on SENT/live invoices and live trips; coming due, due today, overdue days 1/8/15/etc.; broker plus administrators deduplicated; no amounts; invoice link works through the added redirect.
+3 — DONE: same stages on OPEN/live, owed operator bills on live trips; active staff holding personal OPERATOR_PAYMENTS · PAY; links use the existing ?bill= detail sheet.
+4 — DONE: only live SENT/VIEWED quotes in the warning window; expiry is company-zone next midnight minus 1ms; broker or administrators; one warning per validity date; never changes status.
+5 — DONE: actual changed status only, after TripsService's transaction resolves; broker other than actor; no-broker/off excluded; arrival estimate formatted in 24-hour time; unkeyed event.
+Scheduler, frontend labels, settings text, docs and Postman builder definitions — DONE. Live queue/database/browser/email verification, applying the migration, capture and Newman — deliberately NOT RUN under the user's instructions.
+
+3. Migration SQL (full; not applied)
+
+ALTER TABLE "notifications" ADD COLUMN "dedupeKey" VARCHAR(200);
+CREATE UNIQUE INDEX "notifications_recipientId_dedupeKey_key" ON "notifications"("recipientId", "dedupeKey");
+
+ALTER TYPE "NotificationKind" ADD VALUE 'FOLLOW_UP_DUE';
+ALTER TYPE "NotificationKind" ADD VALUE 'INVOICE_DUE';
+ALTER TYPE "NotificationKind" ADD VALUE 'INVOICE_OVERDUE';
+ALTER TYPE "NotificationKind" ADD VALUE 'OPERATOR_BILL_DUE';
+ALTER TYPE "NotificationKind" ADD VALUE 'OPERATOR_BILL_OVERDUE';
+ALTER TYPE "NotificationKind" ADD VALUE 'QUOTE_EXPIRING';
+ALTER TYPE "NotificationKind" ADD VALUE 'FLIGHT_STATUS';
+
+-- Preserve the old email control's value in the sole notification email switch.
+UPDATE "company_settings" SET "notificationEmailsEnabled" = "emailNotifications";
+-- The legacy email switch had no reader; its value is preserved above.
+ALTER TABLE "company_settings" DROP COLUMN "emailNotifications";
+-- The bell is always on; the unused in-app switch never controlled delivery.
+ALTER TABLE "company_settings" DROP COLUMN "inAppNotifications";
+
+4. Dedupe and scheduler
+
+notify() keeps the old createMany path for notices without a key. With a key it inserts one row per active recipient and catches P2002 per row; an existing recipient/key is skipped. Only successfully inserted recipients are emailed. The plain unique index is the race arbiter, including concurrent processes; null keys remain unrestricted. Tests cover a second call doing nothing and a new recipient on the second call receiving exactly once.
+
+The reminders queue upserts scheduler id company-reminders with every=300000. Multiple boots/instances update that same scheduler rather than create another. The worker has concurrency 1 AND the queue has setGlobalConcurrency(1), so separate API processes cannot overlap runs. Each enabled kind is isolated, and failures log kind/count only; the next scheduled tick retries eligible work. The run receives the actual current time, so a delayed tick does not replay stale scheduled dates. Overdue occurs on days 1, 8, 15, etc.; missed overdue weeks are not replayed.
+
+5. How a quote reaches EXPIRED today (unchanged)
+
+POST /quotes/:id/expire calls QuotesService.expire, which checks that the quote is open and settles it to EXPIRED with quote.expired audit history. No background expiry transition exists. The existing response isExpired flag independently compares validUntil with end-of-day UTC; B10 deliberately leaves that existing read behavior unchanged. The new reminder uses the company-zone end of day as expressly required, so that pre-existing flag can disagree near a zone boundary. This batch warns only.
+
+6. Implementation decisions and brief/code mismatches
+
+- The invoice path specified by the brief had no frontend route. Added a small server redirect from /dashboard/invoices/<id> to /dashboard/invoices?invoice=<id>, which opens the existing detail sheet. Bill links use /dashboard/operator-payments?bill=<id>. Bell and full notifications-page handlers already follow app links and mark notices read; verified by source inspection, not a live authenticated browser.
+- Trips owns the write transaction. An additive optional post-commit observer lets FlightTrackingService.update use that write's own statusChanged decision instead of making a second before-write comparison. Existing updateFlight callers retain their result shape and behavior. A notification/settings failure is caught inside the observer.
+- Shared date/cadence helpers live in common/dates because both money owners and the worker need them. Existing nowIn/momentIn and merge-field formatTime are reused. No dependency added.
+- Operator-bill recipient enumeration lives beside the existing administrator enumeration in NotificationsService and resolves each stored permission set, as trip approvers do. Broker PAY is an optional grant in this codebase; tests confirm that an explicitly granted broker is included and an admin with PAY withheld is excluded.
+- Current invoices require a trip. System reads therefore exclude archived trips directly. Supporting invoices without a trip belongs to B11 and was not introduced here.
+- All three timing option sets match the server exactly: quote warning hours 1,2,4,12,24; payment advance days 0,1,3,7; follow-up advance minutes 0,15,60,1440. Payment 0 suppresses coming-due notices; overdue cadence still applies as required by the brief.
+- Dedupe guarantees at-most-once bell insertion and email queuing attempts for each key/recipient. As with existing notifications, email queuing after an insert is not an atomic outbox: a process crash or queue failure in that interval can leave a bell notice without email. No new retry/outbox subsystem was requested.
+- The existing backend watch process was stopped before any edits, so it could not auto-load the new scheduler against an unapplied schema. It remains stopped. No API or Redis connection was started by this batch.
+- Historical artifacts were preserved: the original settings migration must retain the old columns, the old B8 report describes its historical state, and the B10 prompt names the removed fields. Saved Postman response examples still represent their original captured runs; builders were updated, but rewriting those responses would invent a capture. These are the residual global grep hits; current schemas/source/frontend/fixtures/builders contain neither removed field outside migrations. Capture remains deferred.
+- Scope discrepancy: the signed scope specifies MongoDB, whereas the existing application is relational Prisma/PostgreSQL. Followed the brief and the established PostgreSQL implementation.
+
+7. Verification output
+
+All application verification used generation, static checks and mocked unit tests; no database command, migration test, server boot or live API call was made.
+
+cd Backend
+npx prisma generate
+  Loaded Prisma config from prisma7.config.ts.
+  Prisma schema loaded from prisma/schema.
+  Generated Prisma Client (7.10.0) to ./src/generated/prisma (1.06s).
+npm run lint
+  > oxlint --type-aware src/ test/
+  Passed; no diagnostics.
+npx tsc --noEmit
+  Passed; no diagnostics.
+npm test
+  pretest: prisma generate (generated client only).
+  Test Files 131 passed (131)
+  Tests      1408 passed (1408)
+  Duration   15.98s
+  Includes 43 additional tests over the 1365-test B9 baseline.
+
+cd ../Frontend
+npm run lint
+  > eslint
+  Passed; no diagnostics.
+npm run build
+  Next.js 16.3.1 (Turbopack)
+  Compiled successfully in 7.6s
+  Generating static pages (48/48) in 1805ms
+  Production build passed, including /dashboard/invoices/[invoiceId].
+  Existing workspace warning: multiple lockfiles; Next selected the repository root.
+
+An earlier TypeScript pass caught an airport property-name mismatch and a nullable-trip assumption; both were corrected before the passing checks. One compiler invocation accidentally ran from the root and returned npx's wrong-directory compiler message; the required Backend invocation passed. The initial frontend-edit script also ran from Backend, failed before editing anything, and was rerun successfully from the root.
+
+Targeted first pass: 6 files / 55 tests passed. Final full pass above includes the subsequent settings and transaction-order tests. Expected failure-path tests emit controlled warning/error logs; there were no test failures. Newly created TypeScript files were formatted after verification (formatting only).
+
+Grep: removed settings names have no current runtime/schema/fixture/builder matches outside migrations. Historical collection captures, old migration/report and the supplied prompt remain as described above. Touched application code has no AM/PM, hour12 or undefined-locale clock formatting introduced. Existing strings such as AMOUNT, PAYMENT and the rulebook's instructions are substring matches, not 12-hour times. git diff --check passed.
+
+8. Final state / constraints
+
+Nothing committed or pushed. The one B10 migration is written and read, NOT applied or tested on any database. No database was queried or modified; no .env file was changed. Postman builders and Newman were NOT run. The captured collection was NOT changed. HANDOFF.md, FEEDBACK_TRACKER.md, DEVELOPER_TEST_CHECKLIST.md, feedback-replies/ and reply-to-ari.txt were NOT edited by this batch. Work remains uncommitted because the user explicitly required it.
+
+Final git status --short (includes the two pre-existing changes):
+ M AGENTS.md
+ M Backend/postman/build_notifications_folder.py
+ M Backend/postman/build_settings_folder.py
+ M Backend/prisma/schema/notification.prisma
+ M Backend/prisma/schema/settings.prisma
+ M Backend/prisma/wipe-and-seed.ts
+ M Backend/src/app.module.ts
+ M Backend/src/modules/clients/clients.service.ts
+ M Backend/src/modules/flight-tracking/flight-tracking.module.ts
+ M Backend/src/modules/flight-tracking/flight-tracking.service.ts
+ M Backend/src/modules/notifications/notifications.service.spec.ts
+ M Backend/src/modules/notifications/notifications.service.ts
+ M Backend/src/modules/operator-payments/operator-payments.service.ts
+ M Backend/src/modules/quotes/quotes.service.ts
+ M Backend/src/modules/receivables/receivables.service.ts
+ M Backend/src/modules/settings/dto/settings.dto.ts
+ M Backend/src/modules/settings/settings.spec.ts
+ M Backend/src/modules/settings/settings.view.ts
+ M Backend/src/modules/trips/trips.service.ts
+ M Backend/src/modules/trips/trips.workflow.spec.ts
+ M Frontend/src/components/settings/sections/NotificationsSection.jsx
+ M Frontend/src/lib/notification.js
+ M Frontend/src/lib/settings.js
+ M docs/MODULES.md
+ M docs/MODULE_FEATURE_STATUS.md
+ M reply-to-ari.txt
+?? Backend/prisma/migrations/20261203110000_b10_reminders/
+?? Backend/src/common/dates/reminders.spec.ts
+?? Backend/src/common/dates/reminders.ts
+?? Backend/src/modules/flight-tracking/flight-tracking.alerts.spec.ts
+?? Backend/src/modules/reminders/
+?? Frontend/src/app/dashboard/invoices/[invoiceId]/
+?? docs/codex-prompts/feedback-b10-reminders.md
+?? docs/codex-reports/feedback-b10-reminders.txt

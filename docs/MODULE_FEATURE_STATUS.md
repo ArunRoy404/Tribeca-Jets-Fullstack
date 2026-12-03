@@ -400,6 +400,8 @@ entered into the operator's fleet.
 
 ## 5. Clients ✅
 
+**Feedback B10 (3 Dec 2026, built; migration/live verification deferred):** Follow-up reminders read live clients through `ClientsService.followUpsDue`; tell the assigned broker or administrators, using company time and a 24-hour catch-up limit. Rescheduling creates a new dedupe key.
+
 **Feedback B8 (3 Dec 2026):** Clients and Leads share optional Referred by (CRM referral agent/broker or typed name), visible only for REFERRAL; source changes clear both. Picked users are checked only on change. List/detail, edit forms, sidebar and timeline labels carry it. This attribution creates no Referral or commission.
 
 **B4 · 28 Nov 2026 — reviewed by Claude, migration `20261128120000_feedback_b4` applied and Postman-verified 29 Nov 2026:** GET /clients/:id/passengers resolves client scope first, then reads visible live trip manifests through TripsService. Server-paginated/searchable suggestions de-duplicate trimmed case-insensitive name plus DOB, retaining the most recent trip’s name, DOB, weight, passport number and reference (passport reuse: developer's decision, 29 Nov 2026, masked to the last four in the picker list); no new table. Most recent means departure day (null last), then booking date, with deterministic ties. Used by both trip passenger editors. Postman captured on the isolated 4100 API (29 Nov); folders pass standalone twice and the full collection twice.
@@ -772,6 +774,8 @@ the data did not supply" the hardest rule in this project.
 ---
 
 ## 10. Quotes ✅
+
+**Feedback B10 (3 Dec 2026, built; migration/live verification deferred):** `QuotesService.expiringBetween` supplies sent/viewed quotes to the reminder worker. Expiry warnings use the end of the validity day in the company zone (including DST), tell the broker or administrators once per validity date, and never change status.
 
 **Feedback B5 — done 29 Nov 2026 (reviewed; Postman green):** Quote PDFs use shared B5 tokens, embedded Montserrat, measured tables/totals, running headers, company metadata and page/contact footers. The form document preview follows the same section order; desk controls remain below it. Both aircraft photos stay side by side; uploaded WebP/GIF/AVIF photos convert through the shared raster helper. D15 exclusions retained.
 
@@ -1205,6 +1209,8 @@ of these cards makes a second request.
 
 ## 14. Flight Tracking ✅ *(28 Sep 2026 — manual)*
 
+**Feedback B10 (3 Dec 2026, built; migration/live verification deferred):** `FlightTrackingService.update` tells the trip’s broker after a real status change commits, except their own changes. Reads `flightAlertsToBrokers`; arrival estimates use 24-hour time. No broker means no alert.
+
 **B3 · 27 Nov 2026 — implemented, awaiting review and unapplied migration `20261127120000_feedback_b3`:** R1-06: landing the last live leg completes the trip and earns its live PENDING commissions in the same transaction, with commission audit entries. PAID/CANCELLED commissions are unchanged and reopening does not reverse EARNED. Postman definitions written; live capture/Newman deferred by the B3 brief.
 
 **Working now**
@@ -1316,6 +1322,8 @@ of these cards makes a second request.
 
 ### 16. Receivables ✅ *(28 Sep 2026)*
 
+**Feedback B10 (3 Dec 2026, built; migration/live verification deferred):** `ReceivablesService.remindable` computes the owed state from live payments; excludes drafts, cancellations, archived invoices and archived trips. Reminders tell the trip broker plus administrators on coming-due/due days and weekly from the first overdue day; no money amounts appear in the notice.
+
 **Feedback B5 — done 29 Nov 2026 (reviewed; Postman green):** Client invoices use the shared B5 PDF tables/totals, embedded Montserrat, company metadata, running headers and page/contact footers; payment/wire facts and renderer signature retained.
 
 **Feedback B6 — done 29 Nov 2026 (built and reviewed by Claude; migrations on the Postman copy; Postman green):** Labelled **Invoices**: sidebar, top bar, "Add Invoice", route `/dashboard/invoices` (`/dashboard/receivables…` redirects, keeping the query). The permission (`RECEIVABLES`, catalogue label "Invoices") and API (`/receivables`) keep their names. "Email Invoice" on any live DRAFT or SENT invoice (row menu, mobile card, detail sheet) opens the compose form with the PDF attached and the "Invoice" starter template; a DRAFT is marked SENT only when deliverable and the person holds RECEIVABLES · CREATE, and goes back to DRAFT if the email finally fails with no payment recorded since. "Send Reminder" and "Mark Sent" are unchanged. Every in-app invoice link moved to the new route.
@@ -1373,7 +1381,7 @@ of these cards makes a second request.
 
 | Feature | Unblocked by |
 |---|---|
-| ~~Payment reminders (§9.3 "trigger reminders")~~ | ✅ Shipped with **Email Templates (#21)** — "Send Reminder" on the row, by hand; *automatic* reminders need a scheduled job |
+| Payment reminders (§9.3 "trigger reminders") | ✅ Manual Email Templates action plus B10 automatic due/overdue notifications (migration/live verification deferred) |
 | A printable / PDF invoice | **A PDF generator** — the vault (#22) can hold a signed copy in the trip's folder, but nothing produces one |
 | Export | **Settings / Import / Export (#26)** |
 | ~~Receivables on the dashboard~~ | ✅ Shipped with **Dashboard (#24)** — the tile, the Financial Attention column and overdue invoices in Today's Priorities. A *daily brief* email needs a scheduled job |
@@ -1384,6 +1392,8 @@ of these cards makes a second request.
 as open; this module records them.
 
 ### 17. Operator Payments ✅ *(28 Sep 2026)*
+
+**Feedback B10 (3 Dec 2026, built; migration/live verification deferred):** `OperatorPaymentsService.remindable` supplies live, unpaid, uncancelled bills on live trips. Due/overdue notices go to active staff whose actual permission set holds OPERATOR_PAYMENTS · PAY; weekly cadence from the first overdue day.
 
 **B3 · 27 Nov 2026 — implemented, awaiting review and unapplied migration `20261127120000_feedback_b3`:** R1-08: `positionOnTrip` owns the trip-wide payable balance used by completion warnings. All live payments on live, non-cancelled bills count. No recorded bill warns for an assigned operator but supplies no invented amount; the balance needs Operator Payments · View. Postman definitions written; live capture/Newman deferred by the B3 brief.
 
@@ -1601,7 +1611,8 @@ anywhere in the system.
 
 | Feature | Unblocked by |
 |---|---|
-| Automatic reminders — payment due, quote follow-up, trip reminders (scope §6.22) — raised as tasks or notifications | A scheduled job and the rules for each; not built |
+| Payment due/overdue, client follow-ups and quote-expiry reminders | ✅ B10 scheduled notifications; migration/live verification deferred |
+| Other trip reminders (scope §6.22) | Timing and recipient rules beyond B10 |
 | A Tasks tab on the client and trip pages | Buildable now — `GET /tasks?clientId=` / `?tripId=` exist |
 | Browser push notifications | **Settings (#26)** and an open decision on devices (scope §17) |
 
@@ -1977,7 +1988,9 @@ role.
 
 ## 26. Settings / Import / Export / Backup — Settings ✅, Import/Export 🟡 *(screens 6 Oct, API 7 Oct, signed off 8 Oct 2026)*
 
-**Feedback B8 (3 Dec 2026):** Notification channels now offers one company-wide `notificationEmailsEnabled` switch (default on), read by `NotificationsService.notify()`. Bell is always on. Account security mail and composed email are unaffected. Legacy channel columns remain for compatibility and no longer appear as competing controls.
+**Feedback B10 (3 Dec 2026, built; migration/live verification deferred):** Removes the two unused channel controls from schema, DTO, view and fixtures after preserving the old email value in the migration. Notification descriptions now name their readers and recipients. Timing options match the strict server choices: quote 1/2/4/12/24 hours, payment 0/1/3/7 days, follow-up 0/15/60/1440 minutes; payment 0 reads “Only on the due date”.
+
+**Feedback B8 (3 Dec 2026):** Notification channels now offers one company-wide `notificationEmailsEnabled` switch (default on), read by `NotificationsService.notify()`. Bell is always on. Account security mail and composed email are unaffected. B10 removes the two unused legacy channel columns after copying the old email value to the sole effective switch (migration not applied).
 
 **Feedback B5 — done 29 Nov 2026 (reviewed; Postman green):** Branding preview uses shared B5 PDF blocks and company-derived metadata/filename. Public logo and logo-on-dark accept optional format=png; omission preserves stored bytes/type. Shared raster conversion supports PDF logos/photos in WebP, first-frame GIF and AVIF. Settings Postman builder includes PNG 200/404 definitions only; capture/Newman deliberately deferred until review.
 
@@ -2085,7 +2098,7 @@ has five sections, the open one in the URL (`?section=`).
 | ✅ Markup, quote validity, FET %, apply FET, quote terms | Quotes / Trips server defaults; staff forms via six-field desk-defaults (markup stays server-side) |
 | ✅ Follow-up interval, lead stage | ClientsService.create; Add Client / Add Lead use desk-defaults and omit blank create follow-ups |
 | Company name, contact, logo on documents, broker contact | Email Templates (#27), Itineraries (#17), the letterhead, the PDF generator |
-| Notification channels, flight alerts, reminders and timing | A reminder scheduler and notification inbox — with Tasks & bell (#26 in the review order) and Flight Tracking (#19) |
+| ✅ Notification email switch, flight alerts, reminders and timing | `NotificationsService.notify`, `RemindersService` and `FlightTrackingService.update` (B10; migration/live verification deferred) |
 | "Use the company logo on documents", "Show assigned broker contact" | The quote and itinerary documents — Quotes (#15), Itineraries (#17), the PDF generator |
 
 **Waiting on a dependency**
@@ -2841,6 +2854,8 @@ twelve components nothing imports (listed in
 their modules are finished.
 
 ## Notifications *(Feedback B7, 29 Nov 2026)*
+
+**Feedback B10 (3 Dec 2026, built; migration/live verification deferred):** Five-minute BullMQ reminders and event-driven flight status alerts add seven bell labels. Optional `dedupeKey` uses the plain recipient/key unique index; only new rows receive email. One fixed scheduler and global concurrency 1 prevent overlapping instances. Ordinary unkeyed events retain existing behavior.
 
 **Feedback B8 (3 Dec 2026):** Company-wide email switch, default on, is read on notify(). Off writes every bell row and queues no emails. Added TRIP_APPROVAL_REQUESTED, TRIP_APPROVAL_DECIDED, TRIP_ASSIGNED, with existing recipients/tasks and booking email dedupe based on successfully queued recipient ids. New kinds have bell labels. Migration not applied; Postman captures not run.
 

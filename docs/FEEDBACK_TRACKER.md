@@ -93,7 +93,7 @@ this section is the record of what is actually true.
 | 35 | Invite email carries a starting password | Owner's decision, 6 Oct 2026 — **reversed by Ari (Q15, 2 Dec)**: done (B9, 3 Dec) — invitation by single-use link; admin can send a reset link or require a password change |
 | 25 | Live flight feed | Needs a paid provider; signed scope keeps tracking manual. Impossible statuses are already refused |
 | 18 | Airport auto-fill from ICAO | A new feature (possible later from the free OurAirports list), not a bug |
-| 33 | Notifications & alerts (flight, payment, quote-expiry) | ~~Its own item after this round~~ — **now in scope as R2-N** (Ari asked for it on 19 Nov) |
+| 33 | Notifications & alerts (flight, payment, quote-expiry) | ~~Its own item after this round~~ — **now in scope as R2-N** (Ari asked for it on 19 Nov) — reminders and flight alerts done (B10, 3 Dec) |
 | 22 | Detecting bounces that happen later inside the recipient's mail server | Needs the mail provider's bounce webhook; R1-05 covers every failure the server sees |
 | 5 | Reset the passwords found in browser storage | They were the prototype's dummy accounts; the purge is done |
 | 6 | Return to "a document may be any file" | Allowlist kept (decision D1); AGENTS.md updated 25 Nov |

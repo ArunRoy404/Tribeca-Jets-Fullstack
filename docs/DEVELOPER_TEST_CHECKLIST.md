@@ -409,3 +409,30 @@ sends real email.
   on a Super Admin's row.
 - [ ] **Widths.** /set-password and /change-password at about 375px,
   768px and 1440px (not checked in a browser).
+
+## B10 — Reminders and alerts (3 Dec 2026) · one migration
+
+Built by Codex, reviewed by Claude (3 Dec; Claude changed the dedupe to
+read existing holders first, so the five-minute run does not print a
+Prisma error line per reminder). Migrations B8–B10 test-applied together
+to a throwaway copy: clean, empty schema diff, the email switch's value
+carried across. **Not yet applied to the dev database or the Postman copy.**
+Reminders run every five minutes, so allow up to five minutes per check.
+
+- [ ] **Settings → Notifications** no longer says "until then none of
+  these sends anything"; there is one email switch, not three.
+- [ ] **Follow-up.** Give a client a follow-up 10 minutes ahead, with the
+  follow-up reminder timing at 15 minutes: their broker's bell shows
+  "Follow up with <client>" with the time on a 24-hour clock. It does not
+  arrive twice.
+- [ ] **Invoice.** An unpaid, sent invoice due tomorrow (reminder days =
+  1): the trip's broker and the admins are told once. Due yesterday:
+  "is overdue". Paid or draft invoices: nothing.
+- [ ] **Operator bill.** An open bill due tomorrow: whoever holds Operator
+  Payments · Pay is told; a broker without it is not.
+- [ ] **Quote.** A sent quote valid until today, warning 24 hours: its
+  broker is told "expires … at 23:59". The quote's status does not change.
+- [ ] **Flight.** As an admin, change a leg's status in Flight Tracking:
+  the trip's broker is told at once. Change it as that broker: no notice.
+- [ ] **Switches.** Turn one reminder off: it stops. Turn the email
+  switch off: bell only.

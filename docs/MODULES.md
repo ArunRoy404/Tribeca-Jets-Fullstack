@@ -734,9 +734,9 @@ Quotes · View money, rather than published in these defaults.
 | **Company timezone** (Company & Branding, default `America/New_York`) | WhatsApp assistant ✅; desk rules (`todayUtc()`) ⬜ | UTC for desk rules | 🟡 |
 | Failed sign-ins allowed, counting window, pause length, whose failures count (Rate Limiting, 15 Oct) | Auth — `SignInThrottleService` on sign-in and on My Account's password re-check | `@RateLimit` 5 requests / 15 min per IP on `/auth/login` (counted correct sign-ins too) — removed | ✅ |
 | Codes per address + window, wrong guesses per code (Rate Limiting, 15 Oct) | Auth — reset codes and two-factor resends; code verification | `@RateLimit` 3 / 15 min per IP on resends; `VERIFICATION_MAX_ATTEMPTS` env var — both removed | ✅ |
-| Email / in-app channels (Notifications) | `NotificationsService.notify()` reads `notificationEmailsEnabled`; the bell is always on. Account security and composed emails are unaffected | email default on; one company switch (B8) | ✅ |
-| Flight alerts to brokers (Notifications) | Flight Tracking — status change, through `notify()` (B7 built the delivery) | — | ⬜ next independent work (HANDOFF) |
-| Follow-up / payment / quote-expiry reminders + timing (Notifications) | A reminder scheduler (new) reading Clients, Receivables, Operator Payments, Quotes, delivering through `notify()` (B7) | no scheduler | ⬜ next independent work (HANDOFF) |
+| Email channel; bell always on (Notifications) | `NotificationsService.notify()` reads `notificationEmailsEnabled`; the bell is always on. Account security and composed emails are unaffected | email default on; one company switch (B8) | ✅ |
+| Flight alerts to brokers (Notifications) | `FlightTrackingService.update()` after the status write commits, through `notify()` | — | ✅ B10 |
+| Follow-up / payment / quote-expiry reminders + timing (Notifications) | `RemindersService` reads the owning services every five minutes (BullMQ), delivering through `notify()` with per-recipient dedupe | company-zone days; overdue weekly | ✅ B10 |
 | Import type, export scope and dates (Data) | Import / Export API (#31) — Import hidden until then | — | ⬜ not settings; screen state |
 | Backup line (Data) | — (states the server's schedule) | `BACKUP_POLICY` in `lib/settings.js` | ✅ static by design |
 | Quick links (Integrations) | — | `QUICK_LINKS` in `lib/settings.js` | Hidden 7 Oct (owner's decision) |

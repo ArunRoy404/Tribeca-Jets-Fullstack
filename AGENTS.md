@@ -1702,6 +1702,7 @@ never builds its own dialog, its own preview or its own merge.
   without a second email to someone just emailed about the same event (an
   approver who got "approval required" is not also sent "trip booked").
   A new kind is a `NotificationKind` value and a `notify()` call.
+  - Reminders run every five minutes from `modules/reminders/` (BullMQ, one scheduler, concurrency 1); each carries a `dedupeKey` so it is sent once; nothing older than 24 hours is caught up; overdue repeats weekly.
   - **Who is told is decided where the event happens.** Every booking
     (`create` and `bookFromQuote`) tells every active Admin and Super Admin
     except the booker — the stored role, as Ari asked (R2-T5); approval
