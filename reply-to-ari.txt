@@ -110,6 +110,13 @@ Done since your answers:
     the builder, and the trip updates with them (Q11).
   - Notification emails: one company-wide on/off switch in Settings. The
     bell inside the CRM always shows them (Q18).
+  - Passwords (Q15): a new team member now gets an invitation link and
+    sets their own password; nobody else ever sees it. A Super Admin can
+    send anyone a password-reset link, or require them to change their
+    password, which signs them out everywhere and makes them choose a new
+    one at their next sign-in. Admins can be given this per person.
+    Passwords are stored only as secure hashes and can never be viewed,
+    not even by a Super Admin.
 
 
 2. POINTS YOU LEFT OPEN — HOW WE WILL HANDLE THEM

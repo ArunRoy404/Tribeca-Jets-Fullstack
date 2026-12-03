@@ -35,6 +35,17 @@ Legend: ✅ done · ◐ partly done · ⬅ next · ⬜ not started
 
 ## 1. Auth & Sessions ✅
 
+**Feedback B9 — implemented 3 Dec 2026; migration and live checks pending:**
+`/set-password` checks and redeems single-use invitation (7 days) and admin
+reset (24 hours) links without signing in. Only token hashes are stored.
+Legacy first-sign-in activation and code-based forgot-password remain.
+`passwordChangeRequired` ships with `/auth/me`; a global guard immediately
+after JWT refuses all private routes except me, change-password, logout and
+activity. Password changes clear it; link redemption revokes every session.
+`/change-password` reuses My Account's form, and axios handles the boundary code
+once. WhatsApp sends no reply while the flag is set. Postman builders written,
+not run; no examples recaptured and no database touched in this pass.
+
 **Feedback B5 — done 29 Nov 2026 (reviewed; Postman green):** Account emails use shared B5 email blocks, Montserrat/fallback, public PNG logo-on-dark and the Settings contact-footer switch; all retain text parts.
 
 **B2 · 27 Nov 2026 (implemented; reviewer/live checks pending):** removed the invented 240+ clients, $18M revenue and 96% success figures and their labels from the sign-in layout; the hero remains centered without replacement metrics.
@@ -140,6 +151,18 @@ between the role accounts, was refused a sign-in with a correct password —
 
 ## 2. Users & Roles ✅
 
+**Feedback B9 — implemented 3 Dec 2026; migration and live checks pending:**
+Invitation forms no longer accept a password. A queued email gives the invitee
+a single-use activation link; resend invalidates the old link, and withdraw
+still frees a pending address. Active rows offer confirmed Send password reset
+and Require password change actions, hidden for self and inaccessible owner
+rows, under `USERS · RESET_PASSWORD`. Super Admin holds it; Admin may be granted
+it per person (not a default); other roles cannot hold it. Requiring a change
+ends all sessions and adds a Must change password badge to table and cards.
+List/detail return the flag only in the administrative projection. One additive
+migration is written, unapplied; RESET_PASSWORD is new power, so grants are not
+backfilled. Users/Auth builders are updated but have not been run.
+
 **Feedback B5 — done 29 Nov 2026 (reviewed; Postman green):** Invitation HTML and text share the B5 mail identity; credentials stay escaped and no company name is hardcoded.
 
 **Working now**
@@ -182,7 +205,7 @@ The three unfilled figures render "—" in `toTeamMember`.
 
 - Fixed: the Documents tab crashed ("documents?.map is not a function") — it
   read the page object `{ data, meta }` as the rows.
-- Changed (owner's decision): **the invite form sets the first password**,
+- Historical decision (6 Oct; **superseded by B9 above**): **the invite form set the first password**,
   with a Generate button; the invitation email carries it with a Sign In
   button; the first sign-in turns the account from Invited to Active. The
   "Forgot password?" route to activation is no longer what the email or the

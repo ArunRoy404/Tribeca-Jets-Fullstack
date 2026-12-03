@@ -37,7 +37,13 @@ for a review, and how the owner likes to work, is in
 - **The AI section of the reply was checked against the code** (fields
   sent, `store: false`, memory, permissions). The OpenAI policy sentence
   is to be checked against OpenAI's page before sending.
-- **Next:** the B9 brief (invitations).
+- **B9 (invitations by link, admin reset link, require password change)
+  is built and reviewed**, same state as B8: 1,365 tests green, its
+  migration `20261203100000_b09_invitations` test-applied with B8's on a
+  throwaway copy, neither applied to the dev database or Postman copy,
+  Postman not run. New permission `USERS · RESET_PASSWORD` (Admin
+  optional). Screen checks → `DEVELOPER_TEST_CHECKLIST.md` → B9.
+- **Next:** the B10 brief (reminders and alerts).
 
 ### Read this first — 2 Dec 2026: Ari answered; redo the analysis first
 

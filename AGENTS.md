@@ -837,18 +837,33 @@ A sixth exception needs a line here, with its reason, in the same pass.
 `UserStatus` has three values but only two are settable by a person:
 
 - **`INVITED`** is where an account is born, and it leaves exactly once — on
-  its own. Since 6 Oct 2026 (owner's decision) **the invitation carries the
-  first password**: the administrator sets it on the invite form, the
-  invitation email delivers it, and **the first successful sign-in with it
-  flips the row to `ACTIVE`** (`validateCredentials`, audited as
-  `user.invitation_accepted` with `via: first_sign_in`). A password reset
-  completed by an invitee still promotes it too. Nothing else may write
-  `INVITED`: the update DTO's enum excludes it, and the service refuses any
-  status change on a row that is still `INVITED`.
+  its own. Since 3 Dec 2026 (Ari Q15), **the invitee sets their own password
+  through a single-use invitation link**, valid for **7 days**. Redeeming it
+  promotes `INVITED → ACTIVE`, audited as `user.invitation_accepted` with
+  `via: link`. Resending a pending invitation invalidates its earlier link.
+  First-sign-in promotion (`via: first_sign_in`) survives only for legacy
+  invitations sent before Feedback B9. The existing code-based forgot-password
+  flow remains available and still activates an invited account on completion.
+  Nothing else may write `INVITED`: the update DTO's enum excludes it, and the
+  service refuses any status change on a row that is still `INVITED`.
 
-  The trade-off was chosen knowingly: the inviter knows the first password
-  and it sits in an inbox, so the email tells the invitee to change it from
-  My Account.
+  **An administrator may send a reset link (24 hours) or require a password
+  change** through `USERS · RESET_PASSWORD` (Super Admin; optional for Admin,
+  locked for the other roles). Sending a link leaves sessions open; redeeming
+  it ends every device, clears the requirement, and never activates an INVITED
+  account or lifts a suspension. Requiring a change sets
+  `passwordChangeRequired` and ends every session. On the next sign-in the
+  server refuses every authenticated route except `/auth/me`,
+  `/auth/change-password`, `/auth/logout`, and `/auth/activity` until the password
+  changes; public routes keep their own checks. The WhatsApp assistant also
+  gives no reply while the requirement is set. Both password-change flows and
+  code-based reset clear it. PATCH cannot set it.
+
+  **Passwords are never shown, returned or logged.** Link tokens are random
+  32-byte secrets; only SHA-256 hashes are stored, and no token is returned in
+  an API response or written to an audit event or application log. The sole
+  development exception is the log mail driver's email body, which contains
+  the link. Never add a token-returning debug endpoint.
 
   **A mistaken invitation is withdrawn, not suspended** (7 Oct 2026):
   `DELETE /users/:id/invitation` deletes the row permanently and frees the

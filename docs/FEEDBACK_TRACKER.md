@@ -90,7 +90,7 @@ this section is the record of what is actually true.
 
 | # | Item | Why |
 |---|---|---|
-| 35 | Invite email carries a starting password | Owner's decision, 6 Oct 2026 — **pending Ari Q2** |
+| 35 | Invite email carries a starting password | Owner's decision, 6 Oct 2026 — **reversed by Ari (Q15, 2 Dec)**: done (B9, 3 Dec) — invitation by single-use link; admin can send a reset link or require a password change |
 | 25 | Live flight feed | Needs a paid provider; signed scope keeps tracking manual. Impossible statuses are already refused |
 | 18 | Airport auto-fill from ICAO | A new feature (possible later from the free OurAirports list), not a bug |
 | 33 | Notifications & alerts (flight, payment, quote-expiry) | ~~Its own item after this round~~ — **now in scope as R2-N** (Ari asked for it on 19 Nov) |
@@ -131,7 +131,7 @@ this section is the record of what is actually true.
 | ID | Question | Blocks |
 |---|---|---|
 | Ari Q1 | Minimum billable hours are applied **per leg**, so a round trip is charged the minimum twice. Intended? | R1-11 (the estimate's rule; the carry-over itself can go ahead) |
-| Ari Q2 | Keep the starting password in the invitation email, or switch to a link where the person sets their own? | #35 invite part |
+| Ari Q2 | Keep the starting password in the invitation email, or switch to a link where the person sets their own? | #35 invite part — answered 2 Dec (link), done B9 |
 
 ### 1.6 Docs corrected
 

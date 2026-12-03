@@ -379,3 +379,33 @@ captured or run** (waiting on the developer's go). Screen checks:
   trip assigned now appear in the bell as well as by email.
 - [ ] **Widths.** The FBO section, the builder's leg rows and the estimate
   controls at about 375px, 768px and 1440px (not checked in a browser).
+
+## B9 — Invitations by link, admin password resets (3 Dec 2026) · one migration
+
+Built by Codex, reviewed by Claude (3 Dec). Migration
+`20261203100000_b09_invitations` test-applied, together with B8's, to a
+throwaway copy of the dev database: clean, empty schema diff. **Not yet
+applied to the dev database or the Postman copy; Postman not run.**
+Use `example.com` addresses for probes — with SMTP configured the dev API
+sends real email.
+
+- [ ] **Invite.** Users & Roles → Invite: there is no password field.
+  The invitee's email has a "Set your password" button. The link opens
+  /set-password ("Welcome, <name>"); set a password; sign in with it. The
+  row is now Active.
+- [ ] **Link used twice / old link.** Open the same link again: "This
+  link has expired or was already used". Resend the invitation on a
+  pending row: the first email's link no longer works, the new one does.
+- [ ] **Send password reset** (as Super Admin, on an active user): they
+  get a "Set a new password" email; using it signs them out on every
+  device; the new password works.
+- [ ] **Require password change:** the user is signed out at once; at the
+  next sign-in they land on /change-password and can't open anything else
+  until they change it; then they land on their home. The row shows "Must
+  change password" until then.
+- [ ] **Permissions.** As an Admin without "Reset passwords", the two reset
+  actions are not on the row menu. Give it in Users & Roles → permissions:
+  they appear. Nobody sees them on their own row; an Admin never sees them
+  on a Super Admin's row.
+- [ ] **Widths.** /set-password and /change-password at about 375px,
+  768px and 1440px (not checked in a browser).

@@ -1,0 +1,289 @@
+Feedback B9 — invitations by link and administrator password resets
+3 December 2026
+
+1. Files changed (all left uncommitted)
+
+AGENTS.md — Replaces the first-password invitation rule; documents links, forced change and credential handling.
+Backend/postman/b09_security.py — Captures Users B9 cases with label assertions and isolated probe setup/teardown.
+Backend/postman/build_auth_links_folder.py — Captures Auth check/set successes from log-derived tokens and bad-token errors.
+Backend/postman/build_users_folder.py — Removes invite passwords, adds B9 requests and explicit teardown; enforces 4100.
+Backend/postman/password_link_capture.py — Reads the queued log-driver email from POSTMAN_MAIL_LOG without printing tokens.
+Backend/prisma/migrations/20261203100000_b09_invitations/migration.sql — One additive, hand-written B9 migration; not applied.
+Backend/prisma/schema/user.prisma — Adds passwordChangeRequired with a false default.
+Backend/prisma/schema/verification.prisma — Makes codeHash nullable and adds PASSWORD_LINK.
+Backend/src/app.module.ts — Registers PasswordChangeGuard immediately after JwtAuthGuard.
+Backend/src/common/authorization/access.catalogue.ts — Adds USERS · RESET_PASSWORD and its label.
+Backend/src/common/authorization/access.roles.ts — Makes reset optional for Admin and locked for other non-owner roles.
+Backend/src/common/authorization/access.spec.ts — Pins Admin defaults excluding the optional reset power.
+Backend/src/common/decorators/password-change.decorator.ts — Adds the explicit allowed-while-required route marker.
+Backend/src/common/filters/all-exceptions.filter.ts — Preserves PASSWORD_CHANGE_REQUIRED in the error envelope.
+Backend/src/common/guards/password-change.guard.spec.ts — Tests allowed routes, 403 code preservation and new route permissions.
+Backend/src/common/guards/password-change.guard.ts — Enforces required password changes across private routes.
+Backend/src/common/types/api.types.ts — Carries the required-change flag on the authenticated principal.
+Backend/src/core/mail/mail.service.ts — Replaces invitation credentials with a link; adds the admin reset-link email.
+Backend/src/modules/auth/auth.controller.ts — Adds public check/set routes and marks the four allowed routes.
+Backend/src/modules/auth/auth.module.ts — Provides and exports the shared password-link service.
+Backend/src/modules/auth/auth.service.ts — Clears the flag during password changes and code resets; identifies legacy activation.
+Backend/src/modules/auth/dto/verification.dto.ts — Adds bounded token and shared-password-policy Zod DTOs.
+Backend/src/modules/auth/password-change.spec.ts — Tests legacy activation and clearing the flag in existing password flows.
+Backend/src/modules/auth/password-link.service.ts — Issues hash-only links, serializes resends/redemption and consumes links atomically.
+Backend/src/modules/auth/password-link.spec.ts — Tests lifetime, invalid states, single use, audits, session revocation and suspension.
+Backend/src/modules/auth/strategies/jwt.strategy.ts — Reloads the flag with the user on every authenticated request.
+Backend/src/modules/auth/token.service.ts — Lets existing revokeAllForUser participate in the caller transaction.
+Backend/src/modules/auth/verification.service.ts — Rejects null code hashes safely in the unchanged code-verification flow.
+Backend/src/modules/users/dto/user.dto.ts — Removes the invitation password field and replaces its historical comment.
+Backend/src/modules/users/users.controller.ts — Adds resend, send reset and require-change routes with exact action checks.
+Backend/src/modules/users/users.module.ts — Imports AuthModule for links and session revocation.
+Backend/src/modules/users/users.passwords.spec.ts — Tests passwordless invites, reset refusals, idempotence, PATCH and role grants.
+Backend/src/modules/users/users.service.ts — Creates invitation links atomically, handles reset actions and selects the flag.
+Backend/src/modules/whatsapp/whatsapp.service.ts — Silently refuses flagged Super Admins at the incoming-message gate.
+Backend/src/modules/whatsapp/whatsapp.spec.ts — Pins no reply while password change is required.
+Frontend/src/app/(auth)/change-password/page.js — Adds the forced-change page, administrator instruction and Sign out.
+Frontend/src/app/(auth)/reset-password/page.js — Reuses the shared password fields and guidance in the existing code-reset page.
+Frontend/src/app/(auth)/set-password/page.js — Adds the public password-link route with no-referrer metadata and Suspense.
+Frontend/src/components/account/ChangePasswordDialog.jsx — Reuses the extracted form in the existing My Account/Settings dialog.
+Frontend/src/components/account/ChangePasswordForm.jsx — Shared current/new/confirm form for My Account and the forced-change page.
+Frontend/src/components/auth/NewPasswordFields.jsx — Shared new-password fields and policy guidance for all three password forms.
+Frontend/src/components/auth/SetPasswordContent.jsx — Checks the URL token, renders invite/reset states and submits without signing in.
+Frontend/src/components/common/AreaGate.jsx — Hides workspace content and redirects flagged sessions to change-password.
+Frontend/src/components/common/StatusBadge.jsx — Adds a warning-theme Must change password badge.
+Frontend/src/components/table/users-roles/UserCard.jsx — Shows the required-change badge on mobile cards.
+Frontend/src/components/table/users-roles/UsersRolesContainer.jsx — Shares permission-filtered resend/reset actions and named confirmations across views.
+Frontend/src/components/table/users-roles/UsersTableRow.jsx — Shows the required-change badge on desktop rows.
+Frontend/src/components/users-roles/UserForm.jsx — Removes password generation/input/payload; explains activation by invitation link.
+Frontend/src/hooks/auth/index.js — Re-exports the new operation hooks.
+Frontend/src/hooks/auth/useChangePassword.js — Refetches /auth/me after success and navigates forced changes to landingFor.
+Frontend/src/hooks/auth/useCheckPasswordLink.js — Checks links as a mutation, keeping the token out of query keys.
+Frontend/src/hooks/auth/useCurrentUser.js — Redirects flagged /auth/me results while leaving both password pages reachable.
+Frontend/src/hooks/auth/useLogin.js — Sends flagged sign-ins directly to change-password.
+Frontend/src/hooks/auth/useSetPasswordLink.js — Owns the link-redemption mutation and error toast.
+Frontend/src/hooks/auth/useVerifyTwoFactor.js — Sends flagged completed two-factor sign-ins to change-password.
+Frontend/src/hooks/users/index.js — Re-exports the new operation hooks.
+Frontend/src/hooks/users/useInviteUser.js — Reports invitation links and the log-driver notice honestly.
+Frontend/src/hooks/users/useRequirePasswordChange.js — Owns require-change mutation wiring.
+Frontend/src/hooks/users/useResendInvitation.js — Owns resend-invitation mutation wiring.
+Frontend/src/hooks/users/useSendPasswordReset.js — Owns send-reset mutation wiring.
+Frontend/src/hooks/users/useUserSecurityMutation.js — Shares security-operation toasts and Users invalidation.
+Frontend/src/lib/access.js — Adds the frontend RESET_PASSWORD action name.
+Frontend/src/lib/axios.js — Handles PASSWORD_CHANGE_REQUIRED once and preserves its normalized error code.
+Frontend/src/lib/user.js — Maps the required-change flag for table/card rows.
+Frontend/src/proxy.js — Documents that password-link and change-password pages remain outside auth-entry redirects.
+Frontend/src/services/auth.service.js — Adds body-only check/set password-link requests.
+Frontend/src/services/users.service.js — Adds the three user-security request wrappers.
+docs/MODULE_FEATURE_STATUS.md — Records B9 Auth and Users behavior and the deferred migration/live checks.
+docs/codex-reports/feedback-b09-invitations.txt — This implementation and verification report.
+
+The input brief docs/codex-prompts/feedback-b09-invitations.md was already untracked at session start and is unchanged.
+
+2. Per-item status
+
+1) Invitation by link — DONE in code. No password field is accepted or sent
+by the invite form. An INVITED user is created with a discarded random-secret
+hash; account creation and invitation issuance share a transaction. Resend
+invalidates earlier invitations; withdraw remains unchanged. Legacy invitations
+retain first-sign-in activation.
+
+2) Send password reset — DONE in code. USERS · RESET_PASSWORD is new power:
+Super Admin holds it; Admin may receive it per person, not by default; Broker,
+Assistant and Referral Agent are locked. Self, owner-identity, invited and
+suspended refusals are implemented. Sending a link leaves sessions open;
+redemption ends all sessions and never lifts suspension or activates an
+INVITED account through PASSWORD_LINK.
+
+3) Require password reset — DONE in code. The flag and session revocation
+are transactional and idempotent, with one audit event. Every private route
+is refused until change, except the four permitted routes. Both existing
+password-change flows clear the flag. WhatsApp gives a flagged Super Admin
+no reply. PATCH cannot set the flag. Table/card badges and action visibility
+mirror the server.
+
+4) Frontend — DONE in code. /set-password has generic invalid-link and
+success states, common password fields and no-referrer metadata. It is usable
+with or without an existing session. /change-password reuses My Account's
+form, has Sign out, refetches /auth/me and uses landingFor on success. Login,
+two-factor, current-user queries, AreaGate and axios handle the flag.
+
+5) Tests — DONE for automated checks below. Live API, mail, browser and
+migration checks are NOT RUN. Browser behavior and 375/768/1440px viewport
+rendering have not been visually verified; layouts use existing responsive
+shells, inputs, cards and confirmation components.
+
+6) Postman — BUILDERS WRITTEN, NOT RUN, as requested. No collection examples
+were fabricated or recaptured. All new captured examples use builder_common's
+status/label check. Users probes are withdrawn/suspended in explicit final
+requests. Auth success captures read a real email token from the isolated
+log-driver API output file (POSTMAN_MAIL_LOG), not an API response; they store
+placeholders, not raw tokens, in examples. To run Auth success requests later,
+supply fresh invitationToken/resetToken and the corresponding example.com
+probe IDs (b9AuthInvitationId/b9AuthResetId); every run needs fresh tokens.
+
+7) Docs — DONE. Only AGENTS.md and MODULE_FEATURE_STATUS.md were updated,
+plus this report. HANDOFF, tracker, developer checklist, feedback replies and
+reply-to-ari.txt were not edited.
+
+Mismatch with the brief: the existing Users folder is 04 · Users, not
+02 · Users. Its established serial/order is preserved. The Auth folder has
+no full builder today, so a focused builder adds/replaces its B9 subfolder
+without rebuilding unrelated Auth flows.
+
+3. Migration SQL (one migration; not applied)
+
+Backend/prisma/migrations/20261203100000_b09_invitations/migration.sql
+
+ALTER TYPE "VerificationPurpose" ADD VALUE 'PASSWORD_LINK';
+ALTER TABLE "verification_codes" ALTER COLUMN "codeHash" DROP NOT NULL;
+ALTER TABLE "users" ADD COLUMN "passwordChangeRequired" BOOLEAN NOT NULL DEFAULT false;
+
+No permissions are granted by this migration. RESET_PASSWORD is a new
+power, not a replacement for an existing power, so the grant-backfill rule
+does not apply. Existing Admin stored sets and null/default sets do not gain it.
+
+4. Guard-chain position
+
+AppModule registers JwtAuthGuard -> PasswordChangeGuard -> CsrfGuard ->
+RolesGuard -> AccessGuard -> RateLimitGuard. JwtStrategy reloads the flag
+from the database; PasswordChangeGuard immediately enforces it before any
+other private-route capability or business operation. Public routes retain
+their own checks. AllowedWhilePasswordChangeRequired marks exactly me,
+change-password, logout and activity (the latter two remain Public, as before).
+The shared exception filter preserves the PASSWORD_CHANGE_REQUIRED code.
+
+5. Implementation decisions and uncovered details
+
+- A per-user PostgreSQL row lock serializes link issuance/redemption; a second
+  check after locking and an atomic consumedAt claim prevent duplicate use.
+  Password hashing happens before the transaction to shorten lock duration.
+- TokenService.revokeAllForUser accepts an optional transaction, preserving
+  existing callers and allowing atomic password/session updates.
+- The existing code-reset flow keeps its INVITED promotion, exactly as the
+  brief asks. Only PASSWORD_LINK explicitly refuses promotion on redemption.
+- The public check/set limits are 30/10 requests per 15 minutes respectively,
+  using the existing RateLimitGuard and environment multiplier.
+- Link lifetime is enforced at redemption as well as check. Neither endpoint
+  starts a session; normal sign-in and two-factor still follow.
+- The log-driver API exposes code hints for OTP flows but deliberately never
+  exposes link tokens. A local output-file reader supplies real capture tokens;
+  no debug endpoint or database token lookup was introduced.
+- The existing account-email queue behavior is retained. emailSent describes
+  whether a deliverable mail driver is configured, rather than final delivery.
+- Next's normal build metadata may fetch public branding through the configured
+  API target. The final build overrides API_PROXY_TARGET to a closed loopback
+  port without editing .env, so that verification does not need a live API.
+
+6. Commands and output
+
+Backend:
+  npx prisma generate — PASS, Prisma Client 7.10.0 generated; no DB connection
+  or migration command.
+  npm run lint — PASS, final run no warnings/errors.
+  npx tsc --noEmit — PASS, no output.
+  npm test — PASS:
+    Test Files 126 passed (126)
+    Tests      1365 passed (1365)
+    Duration   13.23s
+  Final focused recheck of guard/filter/routes — 1 file, 10 tests passed.
+  Final focused recheck of legacy/password changes — 1 file, 3 tests passed.
+  Vitest prints the pre-existing vite-tsconfig-paths deprecation notice; the
+  expected negative tests also print deliberate mail/filter errors or warnings.
+
+Frontend:
+  npm run lint — PASS, no lint errors or warnings.
+  npm run build — PASS; final build used API_PROXY_TARGET=http://127.0.0.1:9:
+    Compiled successfully in 4.6s
+    Generating static pages (48/48)
+    Includes /set-password and /change-password.
+  Existing Next workspace-root/multiple-lockfile warning remains unchanged.
+
+Other checks:
+  Python AST parsing — all four Postman builder/helper files pass; no module
+  was executed or imported for this check.
+  git diff --check — PASS.
+  Grepped password references in invite DTO/service/template/form: no invite
+  password field, value, payload, credential block or generated password
+  remains. Expected references to setting a password and the discarded
+  passwordHash remain; reset/change-password methods have their own inputs.
+  Grepped logger/token references: PasswordLinkService has no logger or
+  logging call. Tokens occur only in hashing, the body-only API flow and the
+  queued email URL; audit metadata contains only via/action/context values.
+
+7. Restrictions and final working-tree state
+
+Nothing committed or pushed. The migration is written but NOT applied.
+No database commands, seeders, migration deployments, live API probes or
+Postman calls were run. No database data/schema or .env file was changed.
+Prisma generated local client code only. Builders and Newman were NOT run.
+No API server was started. Live delivery and migration/drift checks remain
+for the developer's later authorized run.
+
+The working tree intentionally contains the B9 implementation uncommitted,
+as requested. git status --short at completion follows:
+ M AGENTS.md
+ M Backend/postman/build_users_folder.py
+ M Backend/prisma/schema/user.prisma
+ M Backend/prisma/schema/verification.prisma
+ M Backend/src/app.module.ts
+ M Backend/src/common/authorization/access.catalogue.ts
+ M Backend/src/common/authorization/access.roles.ts
+ M Backend/src/common/authorization/access.spec.ts
+ M Backend/src/common/filters/all-exceptions.filter.ts
+ M Backend/src/common/types/api.types.ts
+ M Backend/src/core/mail/mail.service.ts
+ M Backend/src/modules/auth/auth.controller.ts
+ M Backend/src/modules/auth/auth.module.ts
+ M Backend/src/modules/auth/auth.service.ts
+ M Backend/src/modules/auth/dto/verification.dto.ts
+ M Backend/src/modules/auth/strategies/jwt.strategy.ts
+ M Backend/src/modules/auth/token.service.ts
+ M Backend/src/modules/auth/verification.service.ts
+ M Backend/src/modules/users/dto/user.dto.ts
+ M Backend/src/modules/users/users.controller.ts
+ M Backend/src/modules/users/users.module.ts
+ M Backend/src/modules/users/users.service.ts
+ M Backend/src/modules/whatsapp/whatsapp.service.ts
+ M Backend/src/modules/whatsapp/whatsapp.spec.ts
+ M Frontend/src/app/(auth)/reset-password/page.js
+ M Frontend/src/components/account/ChangePasswordDialog.jsx
+ M Frontend/src/components/common/AreaGate.jsx
+ M Frontend/src/components/common/StatusBadge.jsx
+ M Frontend/src/components/table/users-roles/UserCard.jsx
+ M Frontend/src/components/table/users-roles/UsersRolesContainer.jsx
+ M Frontend/src/components/table/users-roles/UsersTableRow.jsx
+ M Frontend/src/components/users-roles/UserForm.jsx
+ M Frontend/src/hooks/auth/index.js
+ M Frontend/src/hooks/auth/useChangePassword.js
+ M Frontend/src/hooks/auth/useCurrentUser.js
+ M Frontend/src/hooks/auth/useLogin.js
+ M Frontend/src/hooks/auth/useVerifyTwoFactor.js
+ M Frontend/src/hooks/users/index.js
+ M Frontend/src/hooks/users/useInviteUser.js
+ M Frontend/src/lib/access.js
+ M Frontend/src/lib/axios.js
+ M Frontend/src/lib/user.js
+ M Frontend/src/proxy.js
+ M Frontend/src/services/auth.service.js
+ M Frontend/src/services/users.service.js
+ M docs/MODULE_FEATURE_STATUS.md
+?? Backend/postman/b09_security.py
+?? Backend/postman/build_auth_links_folder.py
+?? Backend/postman/password_link_capture.py
+?? Backend/prisma/migrations/20261203100000_b09_invitations/
+?? Backend/src/common/decorators/password-change.decorator.ts
+?? Backend/src/common/guards/password-change.guard.spec.ts
+?? Backend/src/common/guards/password-change.guard.ts
+?? Backend/src/modules/auth/password-change.spec.ts
+?? Backend/src/modules/auth/password-link.service.ts
+?? Backend/src/modules/auth/password-link.spec.ts
+?? Backend/src/modules/users/users.passwords.spec.ts
+?? Frontend/src/app/(auth)/change-password/
+?? Frontend/src/app/(auth)/set-password/
+?? Frontend/src/components/account/ChangePasswordForm.jsx
+?? Frontend/src/components/auth/NewPasswordFields.jsx
+?? Frontend/src/components/auth/SetPasswordContent.jsx
+?? Frontend/src/hooks/auth/useCheckPasswordLink.js
+?? Frontend/src/hooks/auth/useSetPasswordLink.js
+?? Frontend/src/hooks/users/useRequirePasswordChange.js
+?? Frontend/src/hooks/users/useResendInvitation.js
+?? Frontend/src/hooks/users/useSendPasswordReset.js
+?? Frontend/src/hooks/users/useUserSecurityMutation.js
+?? docs/codex-prompts/feedback-b09-invitations.md
+?? docs/codex-reports/feedback-b09-invitations.txt
