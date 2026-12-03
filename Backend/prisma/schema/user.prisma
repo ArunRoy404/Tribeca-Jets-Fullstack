@@ -1,6 +1,12 @@
 /// Staff accounts. Clients authenticate through the separate client portal and
 /// are NOT users — see client.prisma.
 model User {
+  referredClients Client[] @relation("ClientReferrer")
+  airportFbosCreated AirportFbo[] @relation("AirportFboCreatedBy")
+  airportFbosUpdated AirportFbo[] @relation("AirportFboUpdatedBy")
+  airportFbosDeleted AirportFbo[] @relation("AirportFboDeletedBy")
+  airportFbosRestored AirportFbo[] @relation("AirportFboRestoredBy")
+
   id           String  @id @default(uuid()) @db.Uuid
   email        String  @unique
   passwordHash String

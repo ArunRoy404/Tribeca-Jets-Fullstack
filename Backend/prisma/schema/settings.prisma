@@ -12,6 +12,7 @@
 /// value does nothing until the module it governs reads it — the map is in
 /// docs/MODULES.md §26.
 model CompanySettings {
+  notificationEmailsEnabled Boolean @default(true)
   id Int @id @default(1)
 
   // ---- Company & branding ---------------------------------------------------

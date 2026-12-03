@@ -47,9 +47,13 @@ describe('common/pdf', () => {
     expect(formatPdfMoney(82500)).toBe('$82,500.00');
     expect(formatPdfPercent(null)).toBe(DASH);
     expect(formatPdfPercent(15.25)).toBe('15.3%');
-    expect(clientDisplayName({ firstName: 'Jane', lastName: 'Doe', companyName: 'Acme Corp' })).toBe(
-      'Jane Doe (Acme Corp)',
-    );
+    expect(
+      clientDisplayName({
+        firstName: 'Jane',
+        lastName: 'Doe',
+        companyName: 'Acme Corp',
+      }),
+    ).toBe('Jane Doe (Acme Corp)');
   });
 
   it('renders a valid Quote PDF with the configured wordmark and full branding', async () => {
@@ -70,11 +74,30 @@ describe('common/pdf', () => {
         totalPrice: 89887.5,
         depositAmount: 20000,
         lineItems: [{ description: 'De-icing Allowance', amount: 1200 }],
-        client: { firstName: 'Alexander', lastName: 'Sterling', companyName: 'Sterling Capital', email: 'alex@example.com' },
-        assignedBroker: { firstName: 'Barry', lastName: 'Broker', email: 'barry@example.com', phone: '+1 212 555 0199' },
+        client: {
+          firstName: 'Alexander',
+          lastName: 'Sterling',
+          companyName: 'Sterling Capital',
+          email: 'alex@example.com',
+        },
+        assignedBroker: {
+          firstName: 'Barry',
+          lastName: 'Broker',
+          email: 'barry@example.com',
+          phone: '+1 212 555 0199',
+        },
         originAirport: { icao: 'KTEB', name: 'Teterboro', city: 'Teterboro' },
-        destinationAirport: { icao: 'EGGW', name: 'London Luton', city: 'London' },
-        aircraft: { tailNumber: 'N650TJ', model: 'Gulfstream G650ER', category: 'ULTRA_LONG_RANGE', maxPassengers: 14 },
+        destinationAirport: {
+          icao: 'EGGW',
+          name: 'London Luton',
+          city: 'London',
+        },
+        aircraft: {
+          tailNumber: 'N650TJ',
+          model: 'Gulfstream G650ER',
+          category: 'ULTRA_LONG_RANGE',
+          maxPassengers: 14,
+        },
         operator: { name: 'Executive Jet Management' },
       },
       BRAND_FULL,
@@ -95,12 +118,14 @@ describe('common/pdf', () => {
         arrivalTime: '21:15',
         flightTime: '6h 45m',
         miles: '3,465',
-        departureFbo: 'Signature Flight Support South',
-        arrivalFbo: 'Harrods Aviation',
         catering: 'Cold poached salmon & seasonal fruit platter',
         groundTransport: 'Chauffeured Mercedes-Maybach S680 planeside',
         client: { firstName: 'Alexander', lastName: 'Sterling' },
-        assignedBroker: { firstName: 'Barry', lastName: 'Broker', email: 'barry@example.com' },
+        assignedBroker: {
+          firstName: 'Barry',
+          lastName: 'Broker',
+          email: 'barry@example.com',
+        },
         operator: { name: 'Executive Jet Management' },
         aircraft: { tailNumber: 'N650TJ', model: 'Gulfstream G650ER' },
         originAirport: { icao: 'KTEB', city: 'Teterboro', name: 'Teterboro' },
@@ -122,10 +147,19 @@ describe('common/pdf', () => {
           },
         ],
         passengers: [
-          { fullName: 'Alexander Sterling', dateOfBirth: '1978-04-12T00:00:00.000Z', passportNumber: 'US99887766' },
-          { fullName: 'Victoria Sterling', dateOfBirth: null, passportNumber: null },
+          {
+            fullName: 'Alexander Sterling',
+            dateOfBirth: '1978-04-12T00:00:00.000Z',
+            passportNumber: 'US99887766',
+          },
+          {
+            fullName: 'Victoria Sterling',
+            dateOfBirth: null,
+            passportNumber: null,
+          },
         ],
-        notes: 'Crew will greet passengers at main FBO reception 20 minutes prior to departure.',
+        notes:
+          'Crew will greet passengers at main FBO reception 20 minutes prior to departure.',
       },
       BRAND_MINIMAL,
     );
@@ -147,16 +181,30 @@ describe('common/pdf', () => {
         balance: 48687.5,
         issuedAt: '2026-10-20T00:00:00.000Z',
         dueDate: '2026-11-01T00:00:00.000Z',
-        client: { firstName: 'Alexander', lastName: 'Sterling', email: 'alex@example.com' },
+        client: {
+          firstName: 'Alexander',
+          lastName: 'Sterling',
+          email: 'alex@example.com',
+        },
         trip: {
           reference: 1048,
           departureDate: '2026-11-12T00:00:00.000Z',
-          assignedBroker: { firstName: 'Barry', lastName: 'Broker', email: 'barry@example.com' },
+          assignedBroker: {
+            firstName: 'Barry',
+            lastName: 'Broker',
+            email: 'barry@example.com',
+          },
         },
         payments: [
-          { amount: 40000, paidAt: '2026-10-22T00:00:00.000Z', method: 'WIRE', reference: 'WT-882910' },
+          {
+            amount: 40000,
+            paidAt: '2026-10-22T00:00:00.000Z',
+            method: 'WIRE',
+            reference: 'WT-882910',
+          },
         ],
-        notes: 'Please remit remaining balance via wire transfer 48 hours prior to departure.',
+        notes:
+          'Please remit remaining balance via wire transfer 48 hours prior to departure.',
       },
       BRAND_FULL,
     );
@@ -202,4 +250,3 @@ describe('common/pdf', () => {
     expect(previewPdf.subarray(0, 5).toString('ascii')).toBe('%PDF-');
   });
 });
-

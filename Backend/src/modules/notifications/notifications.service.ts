@@ -1,10 +1,19 @@
+import { SettingsService } from '../settings/settings.service.js';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../core/prisma/prisma.service.js';
 import { MailService } from '../../core/mail/mail.service.js';
-import { paginate, type AuthenticatedUser, type Paginated } from '../../common/types/api.types.js';
+import {
+  paginate,
+  type AuthenticatedUser,
+  type Paginated,
+} from '../../common/types/api.types.js';
 import { toPrismaPagination } from '../../common/dto/pagination.dto.js';
 import { orderByField } from '../../common/database/filters.js';
-import { NotificationKind, UserRole, UserStatus } from '../../generated/prisma/enums.js';
+import {
+  NotificationKind,
+  UserRole,
+  UserStatus,
+} from '../../generated/prisma/enums.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { QueryNotificationsInput } from './dto/notification.dto.js';
 
@@ -40,6 +49,9 @@ export interface Notice {
 
 /** The small label above an email's heading, per kind. */
 const EYEBROWS: Record<NotificationKind, string> = {
+  [NotificationKind.TRIP_APPROVAL_REQUESTED]: 'Approval requested',
+  [NotificationKind.TRIP_APPROVAL_DECIDED]: 'Approval decision',
+  [NotificationKind.TRIP_ASSIGNED]: 'Trip assigned',
   [NotificationKind.TRIP_BOOKED]: 'Trip booked',
   [NotificationKind.EMAIL_FAILED]: 'Email not delivered',
 };
@@ -62,24 +74,28 @@ export class NotificationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
+    private readonly settings: SettingsService,
   ) {}
 
   // ---- Sending ----------------------------------------------------------
 
   /**
    * Writes the notice for every active, signed-up recipient and emails each.
-   * Duplicates and unknown or inactive ids are dropped. Returns how many were
-   * notified.
+   * Duplicates and unknown or inactive ids are dropped. Returns the count and the ids whose
+   * email copies were queued.
    */
-  async notify(recipientIds: string[], notice: Notice): Promise<number> {
+  async notify(
+    recipientIds: string[],
+    notice: Notice,
+  ): Promise<{ notified: number; emailed: string[] }> {
     try {
       const ids = [...new Set(recipientIds.filter(Boolean))];
-      if (!ids.length) return 0;
+      if (!ids.length) return { notified: 0, emailed: [] };
       const people = await this.prisma.user.findMany({
         where: { id: { in: ids }, status: UserStatus.ACTIVE, deletedAt: null },
         select: { id: true, email: true, firstName: true },
       });
-      if (!people.length) return 0;
+      if (!people.length) return { notified: 0, emailed: [] };
 
       await this.prisma.notification.createMany({
         data: people.map((person) => ({
@@ -95,6 +111,10 @@ export class NotificationsService {
 
       // The email is queued, never sent inside this request; a refusal of one
       // copy is the mail worker's to record, and does not stop the others.
+      const emailed: string[] = [];
+      const settings = await this.settings.read();
+      if (!settings.notificationEmailsEnabled)
+        return { notified: people.length, emailed };
       const skip = new Set(notice.noEmailFor ?? []);
       for (const person of people.filter((p) => !skip.has(p.id))) {
         await this.mail
@@ -105,14 +125,22 @@ export class NotificationsService {
             link: notice.link ?? null,
             details: notice.details,
           })
+          .then(() => {
+            emailed.push(person.id);
+          })
           .catch((error: unknown) =>
-            this.logger.warn(`Could not queue the ${notice.kind} email: ${error instanceof Error ? error.message : String(error)}`),
+            this.logger.warn(
+              `Could not queue the ${notice.kind} email: ${error instanceof Error ? error.message : String(error)}`,
+            ),
           );
       }
-      return people.length;
+      return { notified: people.length, emailed };
     } catch (error) {
-      this.logger.error(`Could not write the ${notice.kind} notification`, error instanceof Error ? error.stack : error);
-      return 0;
+      this.logger.error(
+        `Could not write the ${notice.kind} notification`,
+        error instanceof Error ? error.stack : error,
+      );
+      return { notified: 0, emailed: [] };
     }
   }
 
@@ -136,11 +164,18 @@ export class NotificationsService {
 
   // ---- Reading your own -------------------------------------------------
 
-  async findAll(user: AuthenticatedUser, query: QueryNotificationsInput): Promise<Paginated<unknown>> {
+  async findAll(
+    user: AuthenticatedUser,
+    query: QueryNotificationsInput,
+  ): Promise<Paginated<unknown>> {
     const { skip, take } = toPrismaPagination(query);
     const where: Prisma.NotificationWhereInput = {
       recipientId: user.id,
-      ...(query.unread === true ? { readAt: null } : query.unread === false ? { readAt: { not: null } } : {}),
+      ...(query.unread === true
+        ? { readAt: null }
+        : query.unread === false
+          ? { readAt: { not: null } }
+          : {}),
     };
     const [rows, total] = await Promise.all([
       this.prisma.notification.findMany({
@@ -157,7 +192,9 @@ export class NotificationsService {
 
   /** The number on the bell. */
   async unreadCount(user: AuthenticatedUser): Promise<{ unread: number }> {
-    const unread = await this.prisma.notification.count({ where: { recipientId: user.id, readAt: null } });
+    const unread = await this.prisma.notification.count({
+      where: { recipientId: user.id, readAt: null },
+    });
     return { unread };
   }
 
@@ -169,7 +206,10 @@ export class NotificationsService {
     });
     if (!row) throw new NotFoundException('Notification not found');
     if (row.readAt) {
-      return this.prisma.notification.findUniqueOrThrow({ where: { id }, select: NOTIFICATION_SELECT });
+      return this.prisma.notification.findUniqueOrThrow({
+        where: { id },
+        select: NOTIFICATION_SELECT,
+      });
     }
     return this.prisma.notification.update({
       where: { id },

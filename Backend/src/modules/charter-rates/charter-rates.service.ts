@@ -11,7 +11,7 @@ import type { AuthenticatedUser } from '../../common/types/api.types.js';
 import { AircraftCategory } from '../../generated/prisma/enums.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { AirportsService } from '../airports/airports.service.js';
-import { estimateLeg, greatCircleNm } from './charter-rates.estimate.js';
+import { estimateTrip, greatCircleNm } from './charter-rates.estimate.js';
 import type {
   EstimateInput,
   QueryCharterRatesInput,
@@ -68,17 +68,32 @@ export class CharterRatesService {
    * and "no rate on file" is exactly what the desk needs to see.
    */
   async findAll(query: QueryCharterRatesInput) {
-    const rows = await this.prisma.charterRate.findMany({ select: RATE_SELECT });
+    const rows = await this.prisma.charterRate.findMany({
+      select: RATE_SELECT,
+    });
     const byCategory = new Map(rows.map((row) => [row.category, row]));
-    const all = CATEGORIES.map((category) => this.serialise(category, byCategory.get(category)));
+    const all = CATEGORIES.map((category) =>
+      this.serialise(category, byCategory.get(category)),
+    );
 
     const start = (query.page - 1) * query.limit;
-    return paginate(all.slice(start, start + query.limit), all.length, query.page, query.limit);
+    return paginate(
+      all.slice(start, start + query.limit),
+      all.length,
+      query.page,
+      query.limit,
+    );
   }
 
-  async set(user: AuthenticatedUser, category: AircraftCategory, dto: SetCharterRateInput) {
+  async set(
+    user: AuthenticatedUser,
+    category: AircraftCategory,
+    dto: SetCharterRateInput,
+  ) {
     if (!isAdministrator(user.role)) {
-      throw new ForbiddenException('Charter rates are company-wide; only an administrator can change them.');
+      throw new ForbiddenException(
+        'Charter rates are company-wide; only an administrator can change them.',
+      );
     }
 
     const before = await this.prisma.charterRate.findUnique({
@@ -127,8 +142,10 @@ export class CharterRatesService {
     ]);
 
     if (
-      origin.latitude === null || origin.longitude === null ||
-      destination.latitude === null || destination.longitude === null
+      origin.latitude === null ||
+      origin.longitude === null ||
+      destination.latitude === null ||
+      destination.longitude === null
     ) {
       throw new BadRequestException(
         `No coordinates on file for ${origin.latitude === null || origin.longitude === null ? origin.icao : destination.icao}. Add them on the Airports screen to estimate this route.`,
@@ -141,12 +158,14 @@ export class CharterRatesService {
     );
     const legs = input.roundTrip ? 2 : 1;
 
-    const rates = await this.prisma.charterRate.findMany({ select: RATE_SELECT });
+    const rates = await this.prisma.charterRate.findMany({
+      select: RATE_SELECT,
+    });
     const byCategory = new Map(rates.map((row) => [row.category, row]));
 
     const options = CATEGORIES.map((category) => {
       const rate = this.serialise(category, byCategory.get(category));
-      const leg = estimateLeg(distanceNm, rate);
+      const leg = estimateTrip(distanceNm, rate, legs, input.minimum);
       return {
         category,
         hourlyRate: rate.hourlyRate,
@@ -157,20 +176,17 @@ export class CharterRatesService {
           input.passengers === undefined || rate.typicalSeats === null
             ? null
             : rate.typicalSeats >= input.passengers,
-        estimate: leg
-          ? {
-              flightHoursPerLeg: leg.flightHours,
-              billedHoursPerLeg: leg.billedHours,
-              totalBilledHours: Math.round(leg.billedHours * legs * 10) / 10,
-              estimatedCost: Math.round(leg.cost * legs * 100) / 100,
-            }
-          : null,
+        estimate: leg,
       };
     });
 
     return {
       origin: { id: origin.id, icao: origin.icao, name: origin.name },
-      destination: { id: destination.id, icao: destination.icao, name: destination.name },
+      destination: {
+        id: destination.id,
+        icao: destination.icao,
+        name: destination.name,
+      },
       distanceNm,
       legs,
       passengers: input.passengers ?? null,
@@ -187,7 +203,10 @@ export class CharterRatesService {
     };
   }
 
-  private serialise(category: AircraftCategory, row: RateRow | undefined | null) {
+  private serialise(
+    category: AircraftCategory,
+    row: RateRow | undefined | null,
+  ) {
     return {
       category,
       id: row?.id ?? null,

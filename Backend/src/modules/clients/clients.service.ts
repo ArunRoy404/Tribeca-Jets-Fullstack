@@ -35,7 +35,10 @@ import {
   canDo,
   reachOf,
 } from '../../common/authorization/access.js';
-import { assertBroker, BROKER_ROLES } from '../../common/authorization/roles.js';
+import {
+  assertBroker,
+  BROKER_ROLES,
+} from '../../common/authorization/roles.js';
 import { AirportsService } from '../airports/airports.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import {
@@ -72,6 +75,11 @@ const CLIENT_LIST_SELECT = {
   followUpNote: true,
   leadSource: true,
   leadSourceOther: true,
+  referredByUserId: true,
+  referredByName: true,
+  referredByUser: {
+    select: { id: true, firstName: true, lastName: true, role: true },
+  },
   leadStage: true,
   /**
    * Notes and preferences are read as well as written. They were accepted by
@@ -172,7 +180,10 @@ export class ClientsService {
     private readonly audit: AuditService,
     // Quotes now advances clients through this owner; defer the existing trip-reader edge.
     @Inject(forwardRef(() => TripsService))
-    private readonly trips: Pick<TripsService, 'activeCountByBroker' | 'latestForClient' | 'pastPassengersForClient'>,
+    private readonly trips: Pick<
+      TripsService,
+      'activeCountByBroker' | 'latestForClient' | 'pastPassengersForClient'
+    >,
     private readonly airports: AirportsService,
     private readonly settings: SettingsService,
   ) {}
@@ -265,7 +276,10 @@ export class ClientsService {
       throw new NotFoundException('Client not found');
     }
 
-    return { ...client, latestTrip: await this.trips.latestForClient(user, id) };
+    return {
+      ...client,
+      latestTrip: await this.trips.latestForClient(user, id),
+    };
   }
 
   /**
@@ -277,7 +291,15 @@ export class ClientsService {
   private async findLive(user: AuthenticatedUser, id: string) {
     const client = await this.prisma.client.findFirst({
       where: { id, deletedAt: null, ...this.visibilityScope(user) },
-      select: { id: true, assignedBrokerId: true, homeAirportId: true, leadSource: true, leadSourceOther: true },
+      select: {
+        id: true,
+        assignedBrokerId: true,
+        homeAirportId: true,
+        leadSource: true,
+        leadSourceOther: true,
+        referredByUserId: true,
+        referredByName: true,
+      },
     });
     if (!client) {
       throw new NotFoundException('Client not found');
@@ -286,7 +308,11 @@ export class ClientsService {
   }
 
   /** Client reach is checked before the trip owner reads any manifests. */
-  async passengers(user: AuthenticatedUser, id: string, query: QueryClientPassengersInput) {
+  async passengers(
+    user: AuthenticatedUser,
+    id: string,
+    query: QueryClientPassengersInput,
+  ) {
     await this.subjectRef(user, id);
     return this.trips.pastPassengersForClient(user, id, query);
   }
@@ -396,7 +422,9 @@ export class ClientsService {
           nextFollowUpAt: true,
           followUpNote: true,
           followUpMethod: true,
-          assignedBroker: { select: { id: true, firstName: true, lastName: true, email: true } },
+          assignedBroker: {
+            select: { id: true, firstName: true, lastName: true, email: true },
+          },
         },
       }),
       this.prisma.client.count({ where }),
@@ -404,34 +432,107 @@ export class ClientsService {
     return { rows, total };
   }
 
-  private sourceOther(source: LeadSource, description?: string | null): string | null {
+  private sourceOther(
+    source: LeadSource,
+    description?: string | null,
+  ): string | null {
     if (source !== LeadSource.OTHER) return null;
-    if (!description?.trim()) throw new BadRequestException({
-      message: 'Describe the source', errors: { leadSourceOther: 'Describe the source' },
-    });
+    if (!description?.trim())
+      throw new BadRequestException({
+        message: 'Describe the source',
+        errors: { leadSourceOther: 'Describe the source' },
+      });
     return description.trim();
   }
 
   /** Consequence of sending a quote, within the sender's transaction. Never moves backwards. */
-  async advanceOnQuoteSent(tx: Prisma.TransactionClient, clientId: string, actorId: string): Promise<void> {
+  async advanceOnQuoteSent(
+    tx: Prisma.TransactionClient,
+    clientId: string,
+    actorId: string,
+  ): Promise<void> {
     const client = await tx.client.findFirst({
-      where: { id: clientId, deletedAt: null }, select: { status: true, leadStage: true },
+      where: { id: clientId, deletedAt: null },
+      select: { status: true, leadStage: true },
     });
-    const earlier: LeadStage[] = [LeadStage.NEW, LeadStage.CONTACTED, LeadStage.QUALIFIED, LeadStage.PROPOSAL];
-    if (!client || client.status !== ClientStatus.LEAD || !earlier.includes(client.leadStage)) return;
+    const earlier: LeadStage[] = [
+      LeadStage.NEW,
+      LeadStage.CONTACTED,
+      LeadStage.QUALIFIED,
+      LeadStage.PROPOSAL,
+    ];
+    if (
+      !client ||
+      client.status !== ClientStatus.LEAD ||
+      !earlier.includes(client.leadStage)
+    )
+      return;
     const changed = await tx.client.updateMany({
-      where: { id: clientId, deletedAt: null, status: ClientStatus.LEAD, leadStage: client.leadStage },
+      where: {
+        id: clientId,
+        deletedAt: null,
+        status: ClientStatus.LEAD,
+        leadStage: client.leadStage,
+      },
       data: { leadStage: LeadStage.QUOTED, updatedById: actorId },
     });
-    if (changed.count) await tx.auditLog.create({ data: {
-      actorId, action: 'client.stage_changed', entityType: 'Client', entityId: clientId,
-      metadata: { from: { status: client.status, leadStage: client.leadStage },
-        to: { status: client.status, leadStage: LeadStage.QUOTED }, via: 'quote_sent' },
-    } });
+    if (changed.count)
+      await tx.auditLog.create({
+        data: {
+          actorId,
+          action: 'client.stage_changed',
+          entityType: 'Client',
+          entityId: clientId,
+          metadata: {
+            from: { status: client.status, leadStage: client.leadStage },
+            to: { status: client.status, leadStage: LeadStage.QUOTED },
+            via: 'quote_sent',
+          },
+        },
+      });
+  }
+
+  private async referrer(
+    source: LeadSource,
+    userId?: string | null,
+    name?: string | null,
+    previousId?: string | null,
+  ) {
+    if (source !== LeadSource.REFERRAL)
+      return { referredByUserId: null, referredByName: null };
+    if (userId && name)
+      throw new BadRequestException({
+        message: 'Choose a person or type a name, not both',
+        errors: { referredByName: 'Choose a person or type a name, not both' },
+      });
+    if (userId && userId !== previousId) {
+      const person = await this.prisma.user.findFirst({
+        where: {
+          id: userId,
+          deletedAt: null,
+          role: { in: [...BROKER_ROLES, UserRole.REFERRAL_AGENT] },
+        },
+        select: { id: true },
+      });
+      if (!person)
+        throw new BadRequestException({
+          message: "That person can't be a referrer",
+          errors: { referredByUserId: "That person can't be a referrer" },
+        });
+    }
+    return { referredByUserId: userId ?? null, referredByName: name || null };
   }
 
   async create(user: AuthenticatedUser, input: CreateClientInput) {
-    const leadSourceOther = this.sourceOther(input.leadSource, input.leadSourceOther);
+    const referrer = await this.referrer(
+      input.leadSource,
+      input.referredByUserId,
+      input.referredByName,
+    );
+    const leadSourceOther = this.sourceOther(
+      input.leadSource,
+      input.leadSourceOther,
+    );
     if (input.homeAirportId) {
       await this.airports.usable(input.homeAirportId, 'home airport');
     }
@@ -460,6 +561,7 @@ export class ClientsService {
       data: {
         ...fields,
         leadSourceOther,
+        ...referrer,
         leadStage,
         nextFollowUpAt,
         assignedBrokerId,
@@ -490,9 +592,32 @@ export class ClientsService {
   async update(user: AuthenticatedUser, id: string, input: UpdateClientInput) {
     // Reuses the scoped read, so an out-of-scope id 404s before any write.
     const current = await this.findLive(user, id);
-    const sourceTouched = input.leadSource !== undefined || input.leadSourceOther !== undefined;
-    const leadSourceOther = sourceTouched ? this.sourceOther(input.leadSource ?? current.leadSource,
-      input.leadSourceOther === undefined ? current.leadSourceOther : input.leadSourceOther) : undefined;
+    const referrerTouched =
+      input.leadSource !== undefined ||
+      input.referredByUserId !== undefined ||
+      input.referredByName !== undefined;
+    const referrer = referrerTouched
+      ? await this.referrer(
+          input.leadSource ?? current.leadSource,
+          input.referredByUserId === undefined
+            ? current.referredByUserId
+            : input.referredByUserId,
+          input.referredByName === undefined
+            ? current.referredByName
+            : input.referredByName,
+          current.referredByUserId,
+        )
+      : {};
+    const sourceTouched =
+      input.leadSource !== undefined || input.leadSourceOther !== undefined;
+    const leadSourceOther = sourceTouched
+      ? this.sourceOther(
+          input.leadSource ?? current.leadSource,
+          input.leadSourceOther === undefined
+            ? current.leadSourceOther
+            : input.leadSourceOther,
+        )
+      : undefined;
 
     // Only a link that is actually changing is checked. The edit form resends
     // every field, so checking unconditionally meant a client whose home
@@ -537,6 +662,7 @@ export class ClientsService {
       data: {
         ...fields,
         ...(sourceTouched ? { leadSourceOther } : {}),
+        ...referrer,
         updatedById: user.id,
         ...(preferences
           ? { preferences: preferences as Prisma.InputJsonValue }
@@ -699,7 +825,9 @@ export class ClientsService {
     const activeLeads = countsFor(leadRows);
     const convertedLeads = countsFor(wonRows);
     const followUpsDue = countsFor(followUpRows);
-    const activeTrips = await this.trips.activeCountByBroker(brokers.map((broker) => broker.id));
+    const activeTrips = await this.trips.activeCountByBroker(
+      brokers.map((broker) => broker.id),
+    );
 
     return brokers.map((broker) => {
       const active = activeLeads.get(broker.id) ?? 0;
@@ -762,7 +890,9 @@ export class ClientsService {
         this.prisma.client.count({
           where: { ...base, status: ClientStatus.ACTIVE },
         }),
-        this.prisma.client.count({ where: { ...base, status: ClientStatus.VIP } }),
+        this.prisma.client.count({
+          where: { ...base, status: ClientStatus.VIP },
+        }),
         // The Leads screen's own total. Counted here rather than by the leads
         // tile calling the list endpoint for a `meta.total` it would throw
         // away — and it keeps the whole stats row on one round trip.
@@ -832,7 +962,10 @@ export class ClientsService {
       });
     }
 
-    return bulkResult(ids, targets.map((row) => row.id));
+    return bulkResult(
+      ids,
+      targets.map((row) => row.id),
+    );
   }
 
   /**
@@ -877,6 +1010,9 @@ export class ClientsService {
       });
     }
 
-    return bulkResult(ids, targets.map((row) => row.id));
+    return bulkResult(
+      ids,
+      targets.map((row) => row.id),
+    );
   }
 }

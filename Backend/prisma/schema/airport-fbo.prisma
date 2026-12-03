@@ -1,0 +1,31 @@
+model AirportFbo {
+  id String @id @default(uuid()) @db.Uuid
+  airportId String @db.Uuid
+  airport Airport @relation("AirportFbos", fields: [airportId], references: [id], onDelete: Restrict)
+  defaultFor Airport[] @relation("AirportDefaultFbo")
+  departureLegs TripLeg[] @relation("LegDepartureFbo")
+  arrivalLegs TripLeg[] @relation("LegArrivalFbo")
+  name String @db.VarChar(200)
+  addressLine String? @db.VarChar(300)
+  city String? @db.VarChar(120)
+  region String? @db.VarChar(120)
+  postalCode String? @db.VarChar(20)
+  country String? @db.VarChar(120)
+  phone String? @db.VarChar(40)
+  email String? @db.VarChar(254)
+  notes String?
+  createdAt DateTime @default(now())
+  createdById String? @db.Uuid
+  createdBy User? @relation("AirportFboCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedAt DateTime @updatedAt
+  updatedById String? @db.Uuid
+  updatedBy User? @relation("AirportFboUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  deletedAt DateTime?
+  deletedById String? @db.Uuid
+  deletedBy User? @relation("AirportFboDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  restoredAt DateTime?
+  restoredById String? @db.Uuid
+  restoredBy User? @relation("AirportFboRestoredBy", fields: [restoredById], references: [id], onDelete: SetNull)
+  @@index([airportId, deletedAt])
+  @@map("airport_fbos")
+}

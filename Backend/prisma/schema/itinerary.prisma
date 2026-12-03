@@ -38,13 +38,6 @@ model Itinerary {
   flightTime  String? @db.VarChar(20)
   miles       String? @db.VarChar(20)
 
-  /// Overrides the origin/destination airport's own `assignedFbo` for this one
-  /// document — absent means "use the airport's default". There is no FBO
-  /// directory in this system: address, phone and email are not modelled
-  /// anywhere and are never invented here, on the airport row or on this one.
-  departureFbo String?
-  arrivalFbo   String?
-
   catering        String?
   groundTransport String?
 

@@ -61,6 +61,8 @@ const clientBaseSchema = z.object({
   homeAirportId: z.uuid().nullable().optional(),
   leadSource: z.enum(LeadSource).default(LeadSource.DIRECT),
   leadSourceOther: z.string().trim().max(500).optional(),
+  referredByUserId: z.uuid().optional(),
+  referredByName: z.string().trim().max(200).optional(),
   /** Optional so the service applies the company settings default (`defaultLeadStage`). */
   leadStage: z.enum(LeadStage).optional(),
   assignedBrokerId: z.uuid().optional(),
@@ -135,6 +137,8 @@ export const updateClientSchema = z.object({
   homeAirportId: z.uuid().nullable().optional(),
   leadSource: z.enum(LeadSource).optional(),
   leadSourceOther: z.string().trim().max(500).nullable().optional(),
+  referredByUserId: z.uuid().nullable().optional(),
+  referredByName: z.string().trim().max(200).nullable().optional(),
   leadStage: z.enum(LeadStage).optional(),
   /** Null unassigns. Changing it at all is an administrator's call. */
   assignedBrokerId: z.uuid().nullable().optional(),

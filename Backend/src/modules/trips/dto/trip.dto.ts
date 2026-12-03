@@ -6,11 +6,12 @@ import {
   sortableBy,
 } from '../../../common/dto/pagination.dto.js';
 import { archiveQuerySchema } from '../../../common/database/archive.js';
+import { nullableNumber, optionalNumber } from '../../../common/dto/numbers.js';
 import {
-  nullableNumber,
-  optionalNumber,
-} from '../../../common/dto/numbers.js';
-import { TripApprovalStatus, TripStatus, TripType } from '../../../generated/prisma/enums.js';
+  TripApprovalStatus,
+  TripStatus,
+  TripType,
+} from '../../../generated/prisma/enums.js';
 import { FET_RATE, MONEY, lineItemList } from '../../quotes/dto/quote.dto.js';
 import { CREATABLE_STATUSES } from '../trips.lifecycle.js';
 
@@ -65,7 +66,9 @@ const departureTime = z
  * its history); a leg without one is new, and a stored leg missing from the
  * list is archived.
  */
-const legSchema = z.object({
+export const legSchema = z.object({
+  departureFboId: z.uuid().nullable().optional(),
+  arrivalFboId: z.uuid().nullable().optional(),
   id: z.uuid().optional(),
   originAirportId: z.uuid('Choose where this leg departs'),
   destinationAirportId: z.uuid('Choose where this leg arrives'),
@@ -76,13 +79,25 @@ export type LegInput = z.infer<typeof legSchema>;
 
 const passengerSchema = z.object({
   id: z.uuid().optional(),
-  fullName: z.string().trim().min(1, 'Every named passenger needs a name').max(200),
+  fullName: z
+    .string()
+    .trim()
+    .min(1, 'Every named passenger needs a name')
+    .max(200),
   dateOfBirth: calendarDate.nullable().optional(),
   passportNumber: z.string().trim().max(40).nullable().optional(),
-  weightLb: optionalNumber('Weight must be a whole number in lb', { min: 1, max: 1_000, int: true }),
+  weightLb: optionalNumber('Weight must be a whole number in lb', {
+    min: 1,
+    max: 1_000,
+    int: true,
+  }),
 });
 const updatePassengerSchema = passengerSchema.extend({
-  weightLb: nullableNumber('Weight must be a whole number in lb', { min: 1, max: 1_000, int: true }),
+  weightLb: nullableNumber('Weight must be a whole number in lb', {
+    min: 1,
+    max: 1_000,
+    int: true,
+  }),
 });
 export type PassengerInput = z.infer<typeof updatePassengerSchema>;
 
@@ -111,15 +126,28 @@ export const createTripSchema = z.object({
   contractReceived: z.boolean().default(false),
   operatorPaymentReceived: z.boolean().default(false),
 
-  passengerCount: optionalNumber('Passengers must be a whole number', PASSENGERS),
-  luggageCount: optionalNumber('Bag count must be a whole number', { min: 0, max: 100, int: true }),
-  luggageWeightLb: optionalNumber('Luggage weight must be a whole number in lb', { min: 1, max: 10_000, int: true }),
+  passengerCount: optionalNumber(
+    'Passengers must be a whole number',
+    PASSENGERS,
+  ),
+  luggageCount: optionalNumber('Bag count must be a whole number', {
+    min: 0,
+    max: 100,
+    int: true,
+  }),
+  luggageWeightLb: optionalNumber(
+    'Luggage weight must be a whole number in lb',
+    { min: 1, max: 10_000, int: true },
+  ),
 
   legs: z.array(legSchema).min(1, 'A trip needs at least one leg').max(20),
   passengers: z.array(passengerSchema).max(200).default([]),
 
   basePrice: optionalNumber('The price must be a number', MONEY),
-  fetEnabled: z.boolean().optional().describe('Defaults to the company apply-FET setting.'),
+  fetEnabled: z
+    .boolean()
+    .optional()
+    .describe('Defaults to the company apply-FET setting.'),
   fetRate: optionalNumber('The FET rate must be a number like 0.075', FET_RATE),
   operatorCost: optionalNumber('The operator cost must be a number', MONEY),
   lineItems: lineItemList.optional(),
@@ -156,16 +184,29 @@ export const updateTripSchema = z
     contractReceived: z.boolean().optional(),
     operatorPaymentReceived: z.boolean().optional(),
 
-    passengerCount: nullableNumber('Passengers must be a whole number', PASSENGERS),
-    luggageCount: nullableNumber('Bag count must be a whole number', { min: 0, max: 100, int: true }),
-    luggageWeightLb: nullableNumber('Luggage weight must be a whole number in lb', { min: 1, max: 10_000, int: true }),
+    passengerCount: nullableNumber(
+      'Passengers must be a whole number',
+      PASSENGERS,
+    ),
+    luggageCount: nullableNumber('Bag count must be a whole number', {
+      min: 0,
+      max: 100,
+      int: true,
+    }),
+    luggageWeightLb: nullableNumber(
+      'Luggage weight must be a whole number in lb',
+      { min: 1, max: 10_000, int: true },
+    ),
 
     legs: z.array(legSchema).min(1).max(20).optional(),
     passengers: z.array(updatePassengerSchema).max(200).optional(),
 
     basePrice: nullableNumber('The price must be a number', MONEY),
     fetEnabled: z.boolean().optional(),
-    fetRate: optionalNumber('The FET rate must be a number like 0.075', FET_RATE),
+    fetRate: optionalNumber(
+      'The FET rate must be a number like 0.075',
+      FET_RATE,
+    ),
     operatorCost: nullableNumber('The operator cost must be a number', MONEY),
     lineItems: lineItemList.optional(),
 

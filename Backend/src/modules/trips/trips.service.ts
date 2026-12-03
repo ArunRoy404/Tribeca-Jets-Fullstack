@@ -1,7 +1,11 @@
+import { FBO_SELECT } from '../airports/fbo.select.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { uniquePastPassengers } from './trips.passengers.js';
 import type { QueryClientPassengersInput } from '../clients/dto/client-passengers.dto.js';
-import { assertBroker, BROKER_ROLES } from '../../common/authorization/roles.js';
+import {
+  assertBroker,
+  BROKER_ROLES,
+} from '../../common/authorization/roles.js';
 import {
   BadRequestException,
   ConflictException,
@@ -38,7 +42,11 @@ import {
   Module,
   Reach,
 } from '../../common/authorization/access.catalogue.js';
-import { canDo, reachOf, resolveAccess } from '../../common/authorization/access.js';
+import {
+  canDo,
+  reachOf,
+  resolveAccess,
+} from '../../common/authorization/access.js';
 import {
   ClientStatus,
   FlightStatus,
@@ -73,7 +81,11 @@ import { AirportsService } from '../airports/airports.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { fetDefaults } from '../../common/money/fet-defaults.js';
 import { MailService } from '../../core/mail/mail.service.js';
-import { TripPaymentState, todayUtc, tripPayment } from '../receivables/receivables.amounts.js';
+import {
+  TripPaymentState,
+  todayUtc,
+  tripPayment,
+} from '../receivables/receivables.amounts.js';
 import { tripOperatorPayment } from '../operator-payments/operator-payments.amounts.js';
 import {
   ACTIVE_STATUSES,
@@ -109,9 +121,17 @@ const ACTOR_SELECT = {
 } satisfies Prisma.UserDefaultArgs;
 
 const AIRPORT_SELECT = {
-  // `assignedFbo` so the itinerary form's live preview shows the same FBO the
+  // `defaultFbo` so the itinerary form's live preview shows the same FBO the
   // saved document will fall back to (#12), rather than a dash.
-  select: { id: true, icao: true, iata: true, name: true, city: true, country: true, assignedFbo: true },
+  select: {
+    id: true,
+    icao: true,
+    iata: true,
+    name: true,
+    city: true,
+    country: true,
+    defaultFbo: { select: FBO_SELECT },
+  },
 } satisfies Prisma.AirportDefaultArgs;
 
 /** The client as a row, so a rename shows everywhere the next time it is read. */
@@ -135,6 +155,10 @@ const LEG_SELECT = {
     id: true,
     sequence: true,
     originAirportId: true,
+    departureFboId: true,
+    arrivalFboId: true,
+    departureFbo: { select: FBO_SELECT },
+    arrivalFbo: { select: FBO_SELECT },
     originAirport: AIRPORT_SELECT,
     destinationAirportId: true,
     destinationAirport: AIRPORT_SELECT,
@@ -241,7 +265,15 @@ const TRIP_LIST_SELECT = {
 
 const TRIP_DETAIL_SELECT = {
   ...TRIP_LIST_SELECT,
-  quote: { select: { id: true, reference: true, status: true, exteriorImageUrl: true, interiorImageUrl: true } },
+  quote: {
+    select: {
+      id: true,
+      reference: true,
+      status: true,
+      exteriorImageUrl: true,
+      interiorImageUrl: true,
+    },
+  },
   tripRequest: { select: { id: true, reference: true, status: true } },
   passengers: PASSENGER_SELECT,
   internalNotes: true,
@@ -254,7 +286,14 @@ const TRIP_DETAIL_SELECT = {
    * flight-info card, without those cards making a second request.
    */
   itinerary: {
-    select: { id: true, status: true, confirmedAt: true, sentAt: true, flightTime: true, arrivalTime: true },
+    select: {
+      id: true,
+      status: true,
+      confirmedAt: true,
+      sentAt: true,
+      flightTime: true,
+      arrivalTime: true,
+    },
   },
 } satisfies Prisma.TripSelect;
 
@@ -292,16 +331,28 @@ const LEG_VIEW_SELECT = {
       client: CLIENT_SELECT,
       assignedBroker: ACTOR_SELECT,
       operator: { select: { id: true, name: true } },
-      aircraft: { select: { id: true, tailNumber: true, model: true, category: true } },
+      aircraft: {
+        select: { id: true, tailNumber: true, model: true, category: true },
+      },
       aircraftDescription: true,
-      itinerary: { select: { id: true, status: true, arrivalTime: true, flightTime: true, deletedAt: true } },
+      itinerary: {
+        select: {
+          id: true,
+          status: true,
+          arrivalTime: true,
+          flightTime: true,
+          deletedAt: true,
+        },
+      },
       invoices: INVOICE_SELECT,
       _count: { select: { legs: { where: { deletedAt: null } } } },
     },
   },
 } satisfies Prisma.TripLegSelect;
 
-export type LegViewRow = Prisma.TripLegGetPayload<{ select: typeof LEG_VIEW_SELECT }>;
+export type LegViewRow = Prisma.TripLegGetPayload<{
+  select: typeof LEG_VIEW_SELECT;
+}>;
 
 /**
  * What narrows the calendar. Days are inclusive calendar days, compared
@@ -342,10 +393,14 @@ export interface FlightUpdateInput {
 }
 
 /** Departure relative to today, on the first leg's day. */
-function departureFilter(window: TripWindow | undefined): Prisma.TripWhereInput {
+function departureFilter(
+  window: TripWindow | undefined,
+): Prisma.TripWhereInput {
   if (!window) return {};
   const today = new Date();
-  const start = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
+  const start = new Date(
+    Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()),
+  );
   const tomorrow = new Date(start);
   tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
   switch (window) {
@@ -385,10 +440,13 @@ export class TripsService {
     @Inject(forwardRef(() => QuotesService))
     private readonly quotes: Pick<QuotesService, 'bookingSource'>,
     @Inject(forwardRef(() => TripRequestsService))
-    private readonly requests: Pick<TripRequestsService, 'assertTripTarget' | 'markConverted'>,
+    private readonly requests: Pick<
+      TripRequestsService,
+      'assertTripTarget' | 'markConverted'
+    >,
     private readonly airports: AirportsService,
     private readonly settings: SettingsService,
-    private readonly mail: MailService,
+    _mail: MailService,
     // Optional only so unit specs that build the service by hand still compile.
     @Optional() private readonly notifications?: NotificationsService,
   ) {}
@@ -423,7 +481,9 @@ export class TripsService {
   /** Handing a trip to another broker needs `TRIPS · ASSIGN` — never the role. */
   private assertMayReassign(user: AuthenticatedUser): void {
     if (!canDo(user.access, Module.TRIPS, Action.ASSIGN)) {
-      throw new ForbiddenException('Reassigning a trip needs Trips · Reassign trips.');
+      throw new ForbiddenException(
+        'Reassigning a trip needs Trips · Reassign trips.',
+      );
     }
   }
 
@@ -452,23 +512,39 @@ export class TripsService {
     });
     if (!client) return;
 
-    const nextStatus = client.status === ClientStatus.LEAD ? ClientStatus.ACTIVE : client.status;
+    const nextStatus =
+      client.status === ClientStatus.LEAD ? ClientStatus.ACTIVE : client.status;
     const nextStage = LeadStage.WON;
 
     if (nextStatus !== client.status || client.leadStage !== nextStage) {
       const changed = await tx.client.updateMany({
-        where: { id: clientId, deletedAt: null, status: client.status, leadStage: client.leadStage },
+        where: {
+          id: clientId,
+          deletedAt: null,
+          status: client.status,
+          leadStage: client.leadStage,
+        },
         data: {
           status: nextStatus,
           leadStage: nextStage,
           updatedById: userId,
         },
       });
-      if (changed.count) await tx.auditLog.create({ data: {
-        actorId: userId, action: 'client.stage_changed', entityType: 'Client', entityId: clientId,
-        metadata: { from: { status: client.status, leadStage: client.leadStage },
-          to: { status: nextStatus, leadStage: nextStage }, via: 'booking', tripReference },
-      } });
+      if (changed.count)
+        await tx.auditLog.create({
+          data: {
+            actorId: userId,
+            action: 'client.stage_changed',
+            entityType: 'Client',
+            entityId: clientId,
+            metadata: {
+              from: { status: client.status, leadStage: client.leadStage },
+              to: { status: nextStatus, leadStage: nextStage },
+              via: 'booking',
+              tripReference,
+            },
+          },
+        });
     }
   }
 
@@ -478,7 +554,10 @@ export class TripsService {
    * The computed money, on every read. `null` across the board when no price
    * has been set — a draft trip with no price has no total, not a $0 one.
    */
-  private serialise<T extends ListRow>({ invoices, operatorPayables, ...row }: T, user: AuthenticatedUser) {
+  private serialise<T extends ListRow>(
+    { invoices, operatorPayables, ...row }: T,
+    user: AuthenticatedUser,
+  ) {
     const financials = this.seesFinancials(user);
     const priced =
       row.basePrice === null
@@ -505,7 +584,11 @@ export class TripsService {
             grossProfit: priced?.grossProfit ?? null,
             marginPercentage: priced?.marginPercentage ?? null,
           }
-        : { operatorCost: undefined, grossProfit: undefined, marginPercentage: undefined }),
+        : {
+            operatorCost: undefined,
+            grossProfit: undefined,
+            marginPercentage: undefined,
+          }),
       /**
        * The client's billing position across this trip's invoices (#16) —
        * absent for a role that may not read receivables, never a guess.
@@ -521,14 +604,32 @@ export class TripsService {
              */
             fullCharge: (() => {
               if (!priced) return null;
-              const activeInvoices = invoices.filter((inv) => inv.status !== InvoiceStatus.CANCELLED);
-              const invoicedBaseCents = activeInvoices.reduce((sum, inv) => sum + toCents(inv.amount), 0);
-              const invoicedFetCents = activeInvoices.reduce((sum, inv) => sum + toCents(inv.fetAmount), 0);
-              const tripBaseCents = toCents(priced.basePrice) + toCents(priced.extrasTotal);
-              const tripFetCents = priced.fetAmount ? toCents(priced.fetAmount) : 0;
-              const remainingBaseCents = Math.max(0, tripBaseCents - invoicedBaseCents);
-              const remainingFetCents = Math.max(0, tripFetCents - invoicedFetCents);
-              if (remainingBaseCents === 0 && remainingFetCents === 0) return null;
+              const activeInvoices = invoices.filter(
+                (inv) => inv.status !== InvoiceStatus.CANCELLED,
+              );
+              const invoicedBaseCents = activeInvoices.reduce(
+                (sum, inv) => sum + toCents(inv.amount),
+                0,
+              );
+              const invoicedFetCents = activeInvoices.reduce(
+                (sum, inv) => sum + toCents(inv.fetAmount),
+                0,
+              );
+              const tripBaseCents =
+                toCents(priced.basePrice) + toCents(priced.extrasTotal);
+              const tripFetCents = priced.fetAmount
+                ? toCents(priced.fetAmount)
+                : 0;
+              const remainingBaseCents = Math.max(
+                0,
+                tripBaseCents - invoicedBaseCents,
+              );
+              const remainingFetCents = Math.max(
+                0,
+                tripFetCents - invoicedFetCents,
+              );
+              if (remainingBaseCents === 0 && remainingFetCents === 0)
+                return null;
               return {
                 amount: fromCents(remainingBaseCents),
                 fetAmount: fromCents(remainingFetCents),
@@ -540,13 +641,19 @@ export class TripsService {
        * What the trip's operators billed and have been paid (#17) — absent for
        * a role that may not read operator payments.
        */
-      operatorPayment: this.seesOperatorPayments(user) ? tripOperatorPayment(operatorPayables) : undefined,
+      operatorPayment: this.seesOperatorPayments(user)
+        ? tripOperatorPayment(operatorPayables)
+        : undefined,
       operatorConfirmed: row.operatorConfirmedAt !== null,
       contractSent: row.contractSentAt !== null,
       contractSentAt: row.contractSentAt,
       contractReceived: row.contractReceivedAt !== null,
       contractReceivedAt: row.contractReceivedAt,
-      contractStatus: row.contractReceivedAt ? 'RECEIVED' : row.contractSentAt ? 'SENT' : 'DRAFT',
+      contractStatus: row.contractReceivedAt
+        ? 'RECEIVED'
+        : row.contractSentAt
+          ? 'SENT'
+          : 'DRAFT',
       operatorPaymentReceived: row.operatorPaymentReceivedAt !== null,
       operatorPaymentReceivedAt: row.operatorPaymentReceivedAt,
       approvalStatus: row.approvalStatus,
@@ -568,31 +675,56 @@ export class TripsService {
     });
     if (!client) throw new BadRequestException('That client does not exist');
     if (client.deletedAt) {
-      throw new BadRequestException('That client has been archived. Restore them, or choose another.');
+      throw new BadRequestException(
+        'That client has been archived. Restore them, or choose another.',
+      );
     }
   }
 
   private async assertOperator(id: string | null | undefined): Promise<void> {
     if (!id) return;
-    const row = await this.prisma.operator.findUnique({ where: { id }, select: { deletedAt: true } });
+    const row = await this.prisma.operator.findUnique({
+      where: { id },
+      select: { deletedAt: true },
+    });
     if (!row) throw new BadRequestException('That operator does not exist');
-    if (row.deletedAt) throw new BadRequestException('That operator has been archived. Restore it, or choose another.');
+    if (row.deletedAt)
+      throw new BadRequestException(
+        'That operator has been archived. Restore it, or choose another.',
+      );
   }
 
   private async assertAircraft(id: string | null | undefined): Promise<void> {
     if (!id) return;
-    const row = await this.prisma.aircraft.findUnique({ where: { id }, select: { deletedAt: true } });
+    const row = await this.prisma.aircraft.findUnique({
+      where: { id },
+      select: { deletedAt: true },
+    });
     if (!row) throw new BadRequestException('That aircraft does not exist');
-    if (row.deletedAt) throw new BadRequestException('That aircraft has been archived. Restore it, or choose another.');
+    if (row.deletedAt)
+      throw new BadRequestException(
+        'That aircraft has been archived. Restore it, or choose another.',
+      );
   }
 
-  private async assertTripRequest(user: AuthenticatedUser, id: string | null | undefined, clientId: string): Promise<void> {
+  private async assertTripRequest(
+    user: AuthenticatedUser,
+    id: string | null | undefined,
+    clientId: string,
+  ): Promise<void> {
     if (id) await this.requests.assertTripTarget(user, id, clientId);
   }
 
   /** Every airport the legs name must be a live row — verified via shared AirportsService.usable. */
-  private async assertAirports(legs: LegInput[], previous?: Set<string>): Promise<void> {
-    const ids = [...new Set(legs.flatMap((leg) => [leg.originAirportId, leg.destinationAirportId]))]
+  private async assertAirports(
+    legs: LegInput[],
+    previous?: Set<string>,
+  ): Promise<void> {
+    const ids = [
+      ...new Set(
+        legs.flatMap((leg) => [leg.originAirportId, leg.destinationAirportId]),
+      ),
+    ]
       // An airport already on this trip is not re-checked: archiving it later
       // must not lock the trip (AGENTS.md, "validate a foreign key only when it
       // is actually changing").
@@ -618,7 +750,7 @@ export class TripsService {
     departureDate: Date | null,
   ): Promise<void> {
     try {
-      const [client, broker] = await Promise.all([
+      const [client] = await Promise.all([
         this.prisma.client.findUnique({
           where: { id: clientId },
           select: { firstName: true, lastName: true, companyName: true },
@@ -629,11 +761,10 @@ export class TripsService {
         }),
       ]);
       const clientName = client
-        ? `${client.firstName} ${client.lastName}`.trim() || client.companyName || 'Client'
+        ? `${client.firstName} ${client.lastName}`.trim() ||
+          client.companyName ||
+          'Client'
         : 'Client';
-      const brokerName = broker
-        ? `${broker.firstName} ${broker.lastName}`.trim() || 'Broker'
-        : 'Broker';
 
       await this.prisma.task.create({
         data: {
@@ -651,16 +782,21 @@ export class TripsService {
         },
       });
 
-      if (broker?.email) {
-        await this.mail.sendTripAssignment(
-          broker.email,
-          brokerName,
-          reference,
-          clientName,
-          departureDate ? departureDate.toISOString().slice(0, 10) : null,
-          tripId,
-        ).catch(() => {});
-      }
+      await this.notifications?.notify([brokerId], {
+        kind: NotificationKind.TRIP_ASSIGNED,
+        title: `Trip TJ-${reference} assigned`,
+        body: `You have been assigned to manage TJ-${reference} (${clientName}).`,
+        link: `/dashboard/trips/${tripId}`,
+        actorId: actor.id,
+        details: departureDate
+          ? [
+              {
+                label: 'Departure date',
+                value: departureDate.toISOString().slice(0, 10),
+              },
+            ]
+          : [],
+      });
     } catch {
       // Do not let notification dispatch fail the calling operation
     }
@@ -695,14 +831,27 @@ export class TripsService {
             status: UserStatus.ACTIVE,
             deletedAt: null,
           },
-          select: { id: true, email: true, firstName: true, lastName: true, role: true, permissions: true },
+          select: {
+            id: true,
+            email: true,
+            firstName: true,
+            lastName: true,
+            role: true,
+            permissions: true,
+          },
         }),
       ]);
       const approvers = staff.filter((person) =>
-        canDo(resolveAccess(person.role, person.permissions), Module.TRIPS, Action.APPROVE),
+        canDo(
+          resolveAccess(person.role, person.permissions),
+          Module.TRIPS,
+          Action.APPROVE,
+        ),
       );
       const clientName = client
-        ? `${client.firstName} ${client.lastName}`.trim() || client.companyName || 'Client'
+        ? `${client.firstName} ${client.lastName}`.trim() ||
+          client.companyName ||
+          'Client'
         : 'Client';
       const brokerName = submitter
         ? `${submitter.firstName} ${submitter.lastName}`.trim() || 'Broker'
@@ -725,16 +874,14 @@ export class TripsService {
           },
         });
 
-        if (approver.email) {
-          await this.mail.sendTripApprovalNotification(
-            approver.email,
-            approver.firstName || 'there',
-            brokerName,
-            reference,
-            clientName,
-            tripId,
-          ).then(() => emailed.push(approver.id)).catch(() => {});
-        }
+        const result = await this.notifications?.notify([approver.id], {
+          kind: NotificationKind.TRIP_APPROVAL_REQUESTED,
+          title: `Trip TJ-${reference} needs approval`,
+          body: `Submitted by ${brokerName} (${clientName}).`,
+          link: `/dashboard/trips/${tripId}`,
+          actorId: actor.id,
+        });
+        emailed.push(...(result?.emailed ?? []));
       }
     } catch {
       // Do not let notification dispatch fail the calling operation
@@ -761,30 +908,53 @@ export class TripsService {
     try {
       const [recipients, client, booker] = await Promise.all([
         this.notifications.administrators(actor.id),
-        this.prisma.client.findUnique({ where: { id: clientId }, select: { firstName: true, lastName: true, companyName: true } }),
-        this.prisma.user.findUnique({ where: { id: actor.id }, select: { firstName: true, lastName: true } }),
+        this.prisma.client.findUnique({
+          where: { id: clientId },
+          select: { firstName: true, lastName: true, companyName: true },
+        }),
+        this.prisma.user.findUnique({
+          where: { id: actor.id },
+          select: { firstName: true, lastName: true },
+        }),
       ]);
       if (!recipients.length) return;
-      const clientName = client ? client.companyName || `${client.firstName} ${client.lastName}`.trim() : null;
-      const bookerName = booker ? `${booker.firstName} ${booker.lastName}`.trim() : null;
-      const day = departureDate ? new Date(departureDate).toISOString().slice(0, 10) : null;
+      const clientName = client
+        ? client.companyName || `${client.firstName} ${client.lastName}`.trim()
+        : null;
+      const bookerName = booker
+        ? `${booker.firstName} ${booker.lastName}`.trim()
+        : null;
+      const day = departureDate
+        ? new Date(departureDate).toISOString().slice(0, 10)
+        : null;
       const pending = approval === TripApprovalStatus.PENDING;
       const reference = `TJ-${trip.reference}`;
       await this.notifications.notify(recipients, {
         kind: NotificationKind.TRIP_BOOKED,
         title: `${reference} booked${clientName ? ` for ${clientName}` : ''}`,
-        body: [
-          bookerName ? `Booked by ${bookerName}.` : null,
-          pending ? 'Waiting for approval.' : null,
-        ].filter(Boolean).join(' ') || null,
+        body:
+          [
+            bookerName ? `Booked by ${bookerName}.` : null,
+            pending ? 'Waiting for approval.' : null,
+          ]
+            .filter(Boolean)
+            .join(' ') || null,
         link: `/dashboard/trips/${trip.id}`,
         details: [
           { label: 'Trip', value: reference },
           ...(clientName ? [{ label: 'Client', value: clientName }] : []),
           ...(bookerName ? [{ label: 'Booked by', value: bookerName }] : []),
           ...(day ? [{ label: 'Departure date', value: day }] : []),
-          { label: 'Status', value: status.replaceAll('_', ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase()) },
-          ...(pending ? [{ label: 'Approval', value: 'Waiting for approval' }] : []),
+          {
+            label: 'Status',
+            value: status
+              .replaceAll('_', ' ')
+              .toLowerCase()
+              .replace(/^./, (c) => c.toUpperCase()),
+          },
+          ...(pending
+            ? [{ label: 'Approval', value: 'Waiting for approval' }]
+            : []),
         ],
         actorId: actor.id,
         noEmailFor: alreadyEmailed,
@@ -796,13 +966,24 @@ export class TripsService {
 
   // ---- Reads ------------------------------------------------------------
 
-  async findAll(user: AuthenticatedUser, query: QueryTripsInput): Promise<Paginated<unknown>> {
+  async findAll(
+    user: AuthenticatedUser,
+    query: QueryTripsInput,
+  ): Promise<Paginated<unknown>> {
     const { skip, take } = toPrismaPagination(query);
     const where: Prisma.TripWhereInput = {
       AND: [
         archiveFilter(query.archived),
         this.visibilityScope(user),
-        equalsAny(query, ['status', 'approvalStatus', 'type', 'clientId', 'assignedBrokerId', 'operatorId', 'aircraftId']),
+        equalsAny(query, [
+          'status',
+          'approvalStatus',
+          'type',
+          'clientId',
+          'assignedBrokerId',
+          'operatorId',
+          'aircraftId',
+        ]),
         departureFilter(query.departure),
         query.activeOnly ? { status: { in: [...ACTIVE_STATUSES] } } : {},
         query.search ? this.searchWhere(query.search) : {},
@@ -818,14 +999,22 @@ export class TripsService {
         // sit at the top of an "upcoming departures" list.
         orderBy:
           query.sortBy === 'departureDate'
-            ? [{ departureDate: { sort: query.sortOrder, nulls: 'last' } }, { reference: 'desc' }]
+            ? [
+                { departureDate: { sort: query.sortOrder, nulls: 'last' } },
+                { reference: 'desc' },
+              ]
             : orderByField(query.sortBy, query.sortOrder),
         select: TRIP_LIST_SELECT,
       }),
       this.prisma.trip.count({ where }),
     ]);
 
-    return paginate(rows.map((row) => this.serialise(row, user)), total, query.page, query.limit);
+    return paginate(
+      rows.map((row) => this.serialise(row, user)),
+      total,
+      query.page,
+      query.limit,
+    );
   }
 
   /** Search the reference ("TJ-1048" or "1048"), the client, the tail and the operator. */
@@ -835,7 +1024,14 @@ export class TripsService {
     return {
       OR: [
         ...(reference !== null ? [{ reference }] : []),
-        { client: searchAcross(term, ['firstName', 'lastName', 'companyName', 'email']) },
+        {
+          client: searchAcross(term, [
+            'firstName',
+            'lastName',
+            'companyName',
+            'email',
+          ]),
+        },
         { aircraft: searchAcross(term, ['tailNumber', 'model']) },
         { operator: searchAcross(term, ['name']) },
         searchAcross(term, ['aircraftDescription']),
@@ -866,9 +1062,17 @@ export class TripsService {
     const scope = { deletedAt: null, ...this.visibilityScope(user) };
     const receivables = this.seesReceivables(user);
     const [byStatus, revenueRows, lateRows] = await Promise.all([
-      this.prisma.trip.groupBy({ by: ['status'], where: scope, _count: { _all: true } }),
+      this.prisma.trip.groupBy({
+        by: ['status'],
+        where: scope,
+        _count: { _all: true },
+      }),
       this.prisma.trip.findMany({
-        where: { ...scope, status: { in: [...REVENUE_STATUSES] }, basePrice: { not: null } },
+        where: {
+          ...scope,
+          status: { in: [...REVENUE_STATUSES] },
+          basePrice: { not: null },
+        },
         select: {
           basePrice: true,
           fetEnabled: true,
@@ -883,7 +1087,13 @@ export class TripsService {
         ? this.prisma.trip.findMany({
             where: {
               ...scope,
-              invoices: { some: { deletedAt: null, status: InvoiceStatus.SENT, dueDate: { lt: todayUtc() } } },
+              invoices: {
+                some: {
+                  deletedAt: null,
+                  status: InvoiceStatus.SENT,
+                  dueDate: { lt: todayUtc() },
+                },
+              },
             },
             select: { invoices: INVOICE_SELECT },
           })
@@ -923,7 +1133,10 @@ export class TripsService {
        * not read receivables.
        */
       paymentAttention: receivables
-        ? lateRows.filter((row) => tripPayment(row.invoices).state === TripPaymentState.OVERDUE).length
+        ? lateRows.filter(
+            (row) =>
+              tripPayment(row.invoices).state === TripPaymentState.OVERDUE,
+          ).length
         : undefined,
     };
   }
@@ -976,7 +1189,10 @@ export class TripsService {
       },
       select: { id: true, ...PRICING_SELECT },
     });
-    return rows.map((row) => ({ id: row.id, totalPrice: tripFigures(row)?.totalPrice ?? null }));
+    return rows.map((row) => ({
+      id: row.id,
+      totalPrice: tripFigures(row)?.totalPrice ?? null,
+    }));
   }
   //
   // Reports stores nothing and prices nothing: it reads trips here, in the
@@ -991,7 +1207,9 @@ export class TripsService {
     const reportsReach = reachOf(user.access, Module.REPORTS);
     const tripsReach = reachOf(user.access, Module.TRIPS);
     if (reportsReach === Reach.OWN || tripsReach === Reach.OWN) {
-      return { OR: [{ assignedBrokerId: user.id }, { assignedBrokerId: null }] };
+      return {
+        OR: [{ assignedBrokerId: user.id }, { assignedBrokerId: null }],
+      };
     }
     return {};
   }
@@ -1001,13 +1219,18 @@ export class TripsService {
    * each trip's own arithmetic computes. Scoped by caller's REPORTS / TRIPS reach.
    * Oldest departure first, so an export reads as a ledger.
    */
-  async reportRows(user: AuthenticatedUser, window: { from: Date; to: Date } | null) {
+  async reportRows(
+    user: AuthenticatedUser,
+    window: { from: Date; to: Date } | null,
+  ) {
     const rows = await this.prisma.trip.findMany({
       where: {
         deletedAt: null,
         ...this.reportScope(user),
         status: { in: [...REVENUE_STATUSES] },
-        ...(window ? { departureDate: { gte: window.from, lt: window.to } } : {}),
+        ...(window
+          ? { departureDate: { gte: window.from, lt: window.to } }
+          : {}),
       },
       orderBy: [{ departureDate: 'asc' }, { reference: 'asc' }],
       select: {
@@ -1017,8 +1240,17 @@ export class TripsService {
         status: true,
         departureDate: true,
         aircraftDescription: true,
-        client: { select: { id: true, firstName: true, lastName: true, companyName: true } },
-        assignedBroker: { select: { id: true, firstName: true, lastName: true } },
+        client: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            companyName: true,
+          },
+        },
+        assignedBroker: {
+          select: { id: true, firstName: true, lastName: true },
+        },
         operator: { select: { id: true, name: true } },
         aircraft: { select: { id: true, tailNumber: true, model: true } },
         legs: {
@@ -1026,24 +1258,51 @@ export class TripsService {
           take: 1,
           select: {
             originAirport: { select: { id: true, icao: true, iata: true } },
-            destinationAirport: { select: { id: true, icao: true, iata: true } },
+            destinationAirport: {
+              select: { id: true, icao: true, iata: true },
+            },
           },
         },
       },
     });
 
-    return rows.map(({ basePrice, fetEnabled, fetRate, operatorCost, lineItems, legs, ...trip }) => ({
-      ...trip,
-      /** The first leg's origin and destination — a round trip reads as its outbound. */
-      route: legs[0] ? { origin: legs[0].originAirport, destination: legs[0].destinationAirport } : null,
-      figures: tripFigures({ basePrice, fetEnabled, fetRate, operatorCost, lineItems }),
-    }));
+    return rows.map(
+      ({
+        basePrice,
+        fetEnabled,
+        fetRate,
+        operatorCost,
+        lineItems,
+        legs,
+        ...trip
+      }) => ({
+        ...trip,
+        /** The first leg's origin and destination — a round trip reads as its outbound. */
+        route: legs[0]
+          ? {
+              origin: legs[0].originAirport,
+              destination: legs[0].destinationAirport,
+            }
+          : null,
+        figures: tripFigures({
+          basePrice,
+          fetEnabled,
+          fetRate,
+          operatorCost,
+          lineItems,
+        }),
+      }),
+    );
   }
 
   /** How many trips `reportRows(user, null)` would return — every operation on record. */
   async reportCount(user: AuthenticatedUser): Promise<number> {
     return this.prisma.trip.count({
-      where: { deletedAt: null, ...this.reportScope(user), status: { in: [...REVENUE_STATUSES] } },
+      where: {
+        deletedAt: null,
+        ...this.reportScope(user),
+        status: { in: [...REVENUE_STATUSES] },
+      },
     });
   }
 
@@ -1062,7 +1321,8 @@ export class TripsService {
   // ---- Writes -----------------------------------------------------------
 
   async create(user: AuthenticatedUser, dto: CreateTripInput) {
-    if (dto.assignedBrokerId && dto.assignedBrokerId !== user.id) this.assertMayReassign(user);
+    if (dto.assignedBrokerId && dto.assignedBrokerId !== user.id)
+      this.assertMayReassign(user);
     const mayApprove = this.mayApprove(user);
     const createBlock = createBlockedBy(dto.status, mayApprove);
     if (createBlock) throw new BadRequestException(createBlock);
@@ -1077,14 +1337,22 @@ export class TripsService {
     ]);
 
     if (dto.status === TripStatus.CONFIRMED) {
-      this.assertConfirmationReady({ operatorId: dto.operatorId, operatorConfirmed: dto.operatorConfirmed,
-        departureDate: dto.legs[0]?.departureDate, departureTime: dto.legs[0]?.departureTime,
-        passengerCount: dto.passengerCount, passengers: dto.passengers });
+      this.assertConfirmationReady({
+        operatorId: dto.operatorId,
+        operatorConfirmed: dto.operatorConfirmed,
+        departureDate: dto.legs[0]?.departureDate,
+        departureTime: dto.legs[0]?.departureTime,
+        passengerCount: dto.passengerCount,
+        passengers: dto.passengers,
+      });
     }
 
-    const assignedBrokerId = dto.assignedBrokerId === undefined
-      ? (BROKER_ROLES.includes(user.role) ? user.id : null)
-      : dto.assignedBrokerId;
+    const assignedBrokerId =
+      dto.assignedBrokerId === undefined
+        ? BROKER_ROLES.includes(user.role)
+          ? user.id
+          : null
+        : dto.assignedBrokerId;
     const settings = await this.settings.read();
     const approval = initialApproval(mayApprove);
 
@@ -1103,10 +1371,14 @@ export class TripsService {
           operatorConfirmedAt: dto.operatorConfirmed ? new Date() : null,
           contractSentAt: dto.contractSent ? new Date() : null,
           contractReceivedAt: dto.contractReceived ? new Date() : null,
-          operatorPaymentReceivedAt: dto.operatorPaymentReceived ? new Date() : null,
+          operatorPaymentReceivedAt: dto.operatorPaymentReceived
+            ? new Date()
+            : null,
           approvalStatus: approval,
-          approvedAt: approval === TripApprovalStatus.APPROVED ? new Date() : null,
-          approvedById: approval === TripApprovalStatus.APPROVED ? user.id : null,
+          approvedAt:
+            approval === TripApprovalStatus.APPROVED ? new Date() : null,
+          approvedById:
+            approval === TripApprovalStatus.APPROVED ? user.id : null,
           passengerCount: dto.passengerCount ?? null,
           luggageCount: dto.luggageCount ?? null,
           luggageWeightLb: dto.luggageWeightLb ?? null,
@@ -1124,15 +1396,27 @@ export class TripsService {
       });
       await this.writeLegs(tx, user, created.id, dto.legs, []);
       await this.writePassengers(tx, user, created.id, dto.passengers, []);
-      await this.autoAdvanceClientOnBooking(tx, dto.clientId, user.id, created.reference);
+      await this.autoAdvanceClientOnBooking(
+        tx,
+        dto.clientId,
+        user.id,
+        created.reference,
+      );
       return created;
     });
 
-    if (dto.tripRequestId) await this.requests.markConverted(user, dto.tripRequestId);
+    if (dto.tripRequestId)
+      await this.requests.markConverted(user, dto.tripRequestId);
 
-    const approversEmailed = approval === TripApprovalStatus.PENDING
-      ? await this.notifyApprovers(user, trip.id, trip.reference, dto.clientId)
-      : [];
+    const approversEmailed =
+      approval === TripApprovalStatus.PENDING
+        ? await this.notifyApprovers(
+            user,
+            trip.id,
+            trip.reference,
+            dto.clientId,
+          )
+        : [];
 
     if (assignedBrokerId && assignedBrokerId !== user.id) {
       await this.notifyBrokerAssigned(
@@ -1145,14 +1429,26 @@ export class TripsService {
       );
     }
 
-    await this.notifyBooked(user, trip, dto.clientId, dto.status, approval, dto.legs[0]?.departureDate, approversEmailed);
+    await this.notifyBooked(
+      user,
+      trip,
+      dto.clientId,
+      dto.status,
+      approval,
+      dto.legs[0]?.departureDate,
+      approversEmailed,
+    );
 
     await this.audit.record({
       actorId: user.id,
       action: 'trip.created',
       entityType: 'Trip',
       entityId: trip.id,
-      metadata: { reference: trip.reference, status: dto.status, clientId: dto.clientId },
+      metadata: {
+        reference: trip.reference,
+        status: dto.status,
+        clientId: dto.clientId,
+      },
     });
 
     return this.findOne(user, trip.id);
@@ -1166,7 +1462,11 @@ export class TripsService {
    * and priced inputs as they stand at the moment of booking. A quote books
    * one trip: a second attempt is refused by name, pointing at the first.
    */
-  async bookFromQuote(user: AuthenticatedUser, quoteId: string, dto: BookQuoteInput) {
+  async bookFromQuote(
+    user: AuthenticatedUser,
+    quoteId: string,
+    dto: BookQuoteInput,
+  ) {
     const mayApprove = this.mayApprove(user);
     const createBlock = createBlockedBy(dto.status, mayApprove);
     if (createBlock) throw new BadRequestException(createBlock);
@@ -1185,8 +1485,13 @@ export class TripsService {
     if (dto.status === TripStatus.CONFIRMED) {
       // Quotes do not carry the operator tick or a leg time. Book first,
       // then fill those facts on the trip before confirming it.
-      this.assertConfirmationReady({ operatorId: quote.operatorId, operatorConfirmed: false,
-        departureDate: quote.departureDate, departureTime: null, passengerCount: quote.passengers });
+      this.assertConfirmationReady({
+        operatorId: quote.operatorId,
+        operatorConfirmed: false,
+        departureDate: quote.departureDate,
+        departureTime: null,
+        passengerCount: quote.passengers,
+      });
     }
 
     const outbound = {
@@ -1196,12 +1501,15 @@ export class TripsService {
       departureTime: null,
     };
     const legs: LegInput[] = quote.returnDate
-      ? [outbound, {
-          originAirportId: quote.destinationAirportId,
-          destinationAirportId: quote.originAirportId,
-          departureDate: quote.returnDate,
-          departureTime: null,
-        }]
+      ? [
+          outbound,
+          {
+            originAirportId: quote.destinationAirportId,
+            destinationAirportId: quote.originAirportId,
+            departureDate: quote.returnDate,
+            departureTime: null,
+          },
+        ]
       : [outbound];
 
     const approval = initialApproval(mayApprove);
@@ -1219,8 +1527,10 @@ export class TripsService {
           type: quote.returnDate ? TripType.ROUND_TRIP : TripType.ONE_WAY,
           status: dto.status,
           approvalStatus: approval,
-          approvedAt: approval === TripApprovalStatus.APPROVED ? new Date() : null,
-          approvedById: approval === TripApprovalStatus.APPROVED ? user.id : null,
+          approvedAt:
+            approval === TripApprovalStatus.APPROVED ? new Date() : null,
+          approvedById:
+            approval === TripApprovalStatus.APPROVED ? user.id : null,
           passengerCount: quote.passengers,
           departureDate: quote.departureDate,
           basePrice: quote.basePrice,
@@ -1234,15 +1544,27 @@ export class TripsService {
         select: { id: true, reference: true },
       });
       await this.writeLegs(tx, user, created.id, legs, []);
-      await this.autoAdvanceClientOnBooking(tx, quote.clientId, user.id, created.reference);
+      await this.autoAdvanceClientOnBooking(
+        tx,
+        quote.clientId,
+        user.id,
+        created.reference,
+      );
       return created;
     });
 
-    if (quote.tripRequestId) await this.requests.markConverted(user, quote.tripRequestId);
+    if (quote.tripRequestId)
+      await this.requests.markConverted(user, quote.tripRequestId);
 
-    const approversEmailed = approval === TripApprovalStatus.PENDING
-      ? await this.notifyApprovers(user, trip.id, trip.reference, quote.clientId)
-      : [];
+    const approversEmailed =
+      approval === TripApprovalStatus.PENDING
+        ? await this.notifyApprovers(
+            user,
+            trip.id,
+            trip.reference,
+            quote.clientId,
+          )
+        : [];
 
     if (quote.assignedBrokerId && quote.assignedBrokerId !== user.id) {
       await this.notifyBrokerAssigned(
@@ -1255,14 +1577,26 @@ export class TripsService {
       );
     }
 
-    await this.notifyBooked(user, trip, quote.clientId, dto.status, approval, quote.departureDate, approversEmailed);
+    await this.notifyBooked(
+      user,
+      trip,
+      quote.clientId,
+      dto.status,
+      approval,
+      quote.departureDate,
+      approversEmailed,
+    );
 
     await this.audit.record({
       actorId: user.id,
       action: 'trip.booked_from_quote',
       entityType: 'Trip',
       entityId: trip.id,
-      metadata: { reference: trip.reference, quoteId: quote.id, quoteReference: quote.reference },
+      metadata: {
+        reference: trip.reference,
+        quoteId: quote.id,
+        quoteReference: quote.reference,
+      },
     });
 
     return this.findOne(user, trip.id);
@@ -1291,7 +1625,17 @@ export class TripsService {
         operatorPaymentReceivedAt: true,
         departureDate: true,
         passengerCount: true,
-        legs: { where: { deletedAt: null }, orderBy: { sequence: 'asc' }, select: { id: true, originAirportId: true, destinationAirportId: true, departureDate: true, departureTime: true } },
+        legs: {
+          where: { deletedAt: null },
+          orderBy: { sequence: 'asc' },
+          select: {
+            id: true,
+            originAirportId: true,
+            destinationAirportId: true,
+            departureDate: true,
+            departureTime: true,
+          },
+        },
         passengers: { where: { deletedAt: null }, select: { id: true } },
       },
     });
@@ -1309,24 +1653,44 @@ export class TripsService {
 
     // Only links that actually change are checked — see AGENTS.md.
     const clientId = dto.clientId ?? current.clientId;
-    if (dto.clientId !== undefined && dto.clientId !== current.clientId) await this.assertClient(dto.clientId);
-    if (dto.assignedBrokerId !== undefined && dto.assignedBrokerId !== current.assignedBrokerId) {
+    if (dto.clientId !== undefined && dto.clientId !== current.clientId)
+      await this.assertClient(dto.clientId);
+    if (
+      dto.assignedBrokerId !== undefined &&
+      dto.assignedBrokerId !== current.assignedBrokerId
+    ) {
       this.assertMayReassign(user);
       await assertBroker(this.prisma, dto.assignedBrokerId);
     }
-    if (dto.operatorId !== undefined && dto.operatorId !== current.operatorId) await this.assertOperator(dto.operatorId);
-    if (dto.aircraftId !== undefined && dto.aircraftId !== current.aircraftId) await this.assertAircraft(dto.aircraftId);
+    if (dto.operatorId !== undefined && dto.operatorId !== current.operatorId)
+      await this.assertOperator(dto.operatorId);
+    if (dto.aircraftId !== undefined && dto.aircraftId !== current.aircraftId)
+      await this.assertAircraft(dto.aircraftId);
     if (
-      (dto.tripRequestId !== undefined && dto.tripRequestId !== current.tripRequestId) ||
-      (dto.clientId !== undefined && dto.clientId !== current.clientId && current.tripRequestId)
+      (dto.tripRequestId !== undefined &&
+        dto.tripRequestId !== current.tripRequestId) ||
+      (dto.clientId !== undefined &&
+        dto.clientId !== current.clientId &&
+        current.tripRequestId)
     ) {
-      await this.assertTripRequest(user, dto.tripRequestId === undefined ? current.tripRequestId : dto.tripRequestId, clientId);
+      await this.assertTripRequest(
+        user,
+        dto.tripRequestId === undefined
+          ? current.tripRequestId
+          : dto.tripRequestId,
+        clientId,
+      );
     }
 
     const type = dto.type ?? current.type;
     if (dto.legs) {
       this.assertLegs(type, dto.legs);
-      const previous = new Set(current.legs.flatMap((leg) => [leg.originAirportId, leg.destinationAirportId]));
+      const previous = new Set(
+        current.legs.flatMap((leg) => [
+          leg.originAirportId,
+          leg.destinationAirportId,
+        ]),
+      );
       await this.assertAirports(dto.legs, previous);
     } else if (dto.type && dto.type !== current.type) {
       // Changing the type without re-sending the legs must still leave a trip
@@ -1336,7 +1700,11 @@ export class TripsService {
 
     // A declined trip edited by someone who cannot approve it goes back for
     // approval (client feedback 2.1) — the edit is the broker's answer.
-    const resubmit = resubmits(current.approvalStatus, this.mayApprove(user), Object.keys(dto));
+    const resubmit = resubmits(
+      current.approvalStatus,
+      this.mayApprove(user),
+      Object.keys(dto),
+    );
 
     const {
       legs,
@@ -1353,7 +1721,9 @@ export class TripsService {
         where: { id },
         data: {
           ...fields,
-          ...(lineItems !== undefined ? { lineItems: lineItems as Prisma.InputJsonValue } : {}),
+          ...(lineItems !== undefined
+            ? { lineItems: lineItems as Prisma.InputJsonValue }
+            : {}),
           ...(operatorConfirmed !== undefined
             ? {
                 // Keep the original confirmation time when it is re-sent as true.
@@ -1384,12 +1754,31 @@ export class TripsService {
               }
             : {}),
           ...(legs ? { departureDate: legs[0]?.departureDate ?? null } : {}),
-          ...(resubmit ? { approvalStatus: TripApprovalStatus.PENDING, rejectionReason: null } : {}),
+          ...(resubmit
+            ? {
+                approvalStatus: TripApprovalStatus.PENDING,
+                rejectionReason: null,
+              }
+            : {}),
           updatedById: user.id,
         },
       });
-      if (legs) await this.writeLegs(tx, user, id, legs, current.legs.map((leg) => leg.id));
-      if (passengers) await this.writePassengers(tx, user, id, passengers, current.passengers.map((p) => p.id));
+      if (legs)
+        await this.writeLegs(
+          tx,
+          user,
+          id,
+          legs,
+          current.legs.map((leg) => leg.id),
+        );
+      if (passengers)
+        await this.writePassengers(
+          tx,
+          user,
+          id,
+          passengers,
+          current.passengers.map((p) => p.id),
+        );
     });
 
     if (dto.tripRequestId && dto.tripRequestId !== current.tripRequestId) {
@@ -1436,7 +1825,11 @@ export class TripsService {
           status: TaskStatus.TODO,
           deletedAt: null,
         },
-        data: { status: TaskStatus.COMPLETED, completedAt: new Date(), updatedById: user.id },
+        data: {
+          status: TaskStatus.COMPLETED,
+          completedAt: new Date(),
+          updatedById: user.id,
+        },
       });
       await this.notifyApprovers(user, id, current.reference, clientId);
     }
@@ -1455,9 +1848,14 @@ export class TripsService {
     legs: LegInput[],
     existingIds: string[],
   ) {
-    const keep = new Set(legs.map((leg) => leg.id).filter((legId): legId is string => Boolean(legId)));
+    const keep = new Set(
+      legs
+        .map((leg) => leg.id)
+        .filter((legId): legId is string => Boolean(legId)),
+    );
     const unknown = [...keep].filter((legId) => !existingIds.includes(legId));
-    if (unknown.length) throw new BadRequestException('A leg id does not belong to this trip');
+    if (unknown.length)
+      throw new BadRequestException('A leg id does not belong to this trip');
 
     const removed = existingIds.filter((legId) => !keep.has(legId));
     if (removed.length) {
@@ -1468,7 +1866,45 @@ export class TripsService {
     }
 
     for (const [index, leg] of legs.entries()) {
+      const previous = leg.id
+        ? await tx.tripLeg.findFirst({
+            where: { id: leg.id, tripId, deletedAt: null },
+            select: {
+              originAirportId: true,
+              destinationAirportId: true,
+              departureFboId: true,
+              arrivalFboId: true,
+            },
+          })
+        : null;
+      const fboFields: {
+        departureFboId?: string | null;
+        arrivalFboId?: string | null;
+      } = {};
+      for (const side of ['departure', 'arrival'] as const) {
+        const key = side === 'departure' ? 'departureFboId' : 'arrivalFboId';
+        const airportKey =
+          side === 'departure' ? 'originAirportId' : 'destinationAirportId';
+        const airportChanged =
+          previous && previous[airportKey] !== leg[airportKey];
+        if (leg[key] !== undefined) {
+          if (leg[key] && (leg[key] !== previous?.[key] || airportChanged)) {
+            const airport = await tx.airport.findFirst({
+              where: { id: leg[airportKey] },
+              select: { icao: true },
+            });
+            await this.airports.assertFbo(
+              leg[key],
+              leg[airportKey],
+              `Leg ${index + 1}'s ${side} FBO (${airport?.icao ?? leg[airportKey]})`,
+              tx,
+            );
+          }
+          fboFields[key] = leg[key];
+        } else if (airportChanged) fboFields[key] = null;
+      }
       const data = {
+        ...fboFields,
         sequence: index + 1,
         originAirportId: leg.originAirportId,
         destinationAirportId: leg.destinationAirportId,
@@ -1479,9 +1915,84 @@ export class TripsService {
       if (leg.id) {
         await tx.tripLeg.update({ where: { id: leg.id }, data });
       } else {
-        await tx.tripLeg.create({ data: { ...data, tripId, createdById: user.id } });
+        await tx.tripLeg.create({
+          data: { ...data, tripId, createdById: user.id },
+        });
       }
     }
+  }
+
+  async updateLegsFromItinerary(
+    tx: Prisma.TransactionClient,
+    user: AuthenticatedUser,
+    tripId: string,
+    edits: {
+      id: string;
+      originAirportId: string;
+      destinationAirportId: string;
+      departureFboId?: string | null;
+      arrivalFboId?: string | null;
+    }[],
+    departureTime?: string | null,
+  ) {
+    if (!canDo(user.access, Module.TRIPS, Action.EDIT))
+      throw new ForbiddenException(
+        'Changing itinerary legs requires Trips · Edit',
+      );
+    const trip = await tx.trip.findFirst({
+      where: { id: tripId, deletedAt: null, ...this.visibilityScope(user) },
+      select: {
+        type: true,
+        legs: {
+          where: { deletedAt: null },
+          orderBy: { sequence: 'asc' },
+          select: {
+            id: true,
+            originAirportId: true,
+            destinationAirportId: true,
+            departureDate: true,
+            departureTime: true,
+          },
+        },
+      },
+    });
+    if (!trip) throw new NotFoundException('Trip not found');
+    const ids = trip.legs.map((l) => l.id);
+    if (
+      new Set(edits.map((l) => l.id)).size !== edits.length ||
+      edits.some((l) => !ids.includes(l.id))
+    )
+      throw new BadRequestException('A leg id does not belong to this trip');
+    const legs = trip.legs.map((leg, index) => ({
+      id: leg.id,
+      originAirportId: leg.originAirportId,
+      destinationAirportId: leg.destinationAirportId,
+      departureDate: leg.departureDate,
+      departureTime: leg.departureTime,
+      ...edits.find((edit) => edit.id === leg.id),
+      ...(index === 0 && departureTime !== undefined ? { departureTime } : {}),
+    }));
+    await this.assertAirports(
+      legs,
+      new Set(
+        trip.legs.flatMap((l) => [l.originAirportId, l.destinationAirportId]),
+      ),
+    );
+    this.assertLegs(trip.type, legs);
+    await this.writeLegs(tx, user, tripId, legs, ids);
+    await tx.trip.update({
+      where: { id: tripId },
+      data: { updatedById: user.id },
+    });
+    await tx.auditLog.create({
+      data: {
+        actorId: user.id,
+        action: 'trip.updated',
+        entityType: 'Trip',
+        entityId: tripId,
+        metadata: { fields: ['legs'], via: 'itinerary' },
+      },
+    });
   }
 
   /** Same replace-by-id rule as the legs. */
@@ -1492,9 +2003,14 @@ export class TripsService {
     passengers: PassengerInput[],
     existingIds: string[],
   ) {
-    const keep = new Set(passengers.map((p) => p.id).filter((pid): pid is string => Boolean(pid)));
+    const keep = new Set(
+      passengers.map((p) => p.id).filter((pid): pid is string => Boolean(pid)),
+    );
     const unknown = [...keep].filter((pid) => !existingIds.includes(pid));
-    if (unknown.length) throw new BadRequestException('A passenger id does not belong to this trip');
+    if (unknown.length)
+      throw new BadRequestException(
+        'A passenger id does not belong to this trip',
+      );
 
     const removed = existingIds.filter((pid) => !keep.has(pid));
     if (removed.length) {
@@ -1516,23 +2032,32 @@ export class TripsService {
       if (passenger.id) {
         await tx.tripPassenger.update({ where: { id: passenger.id }, data });
       } else {
-        await tx.tripPassenger.create({ data: { ...data, tripId, createdById: user.id } });
+        await tx.tripPassenger.create({
+          data: { ...data, tripId, createdById: user.id },
+        });
       }
     }
   }
 
   private assertConfirmationReady(trip: {
-    operatorId?: string | null; operatorConfirmed?: boolean; departureDate?: Date | null;
-    departureTime?: string | null; passengerCount?: number | null; passengers?: readonly unknown[];
+    operatorId?: string | null;
+    operatorConfirmed?: boolean;
+    departureDate?: Date | null;
+    departureTime?: string | null;
+    passengerCount?: number | null;
+    passengers?: readonly unknown[];
   }): void {
     const missing = [
       !trip.operatorId && 'assign an operator',
       !trip.departureDate && 'add a departure date',
-      (!(trip.passengerCount && trip.passengerCount > 0) && !trip.passengers?.length) && 'add passengers',
+      !(trip.passengerCount && trip.passengerCount > 0) &&
+        !trip.passengers?.length &&
+        'add passengers',
       !trip.operatorConfirmed && 'tick Operator confirmed',
       !trip.departureTime && 'add a departure time',
     ].filter(Boolean);
-    if (missing.length) throw new BadRequestException(`Before confirming: ${missing.join(', ')}`);
+    if (missing.length)
+      throw new BadRequestException(`Before confirming: ${missing.join(', ')}`);
   }
 
   /** Latest means most recently created live trip, with deterministic ties. No financial fields. */
@@ -1540,12 +2065,29 @@ export class TripsService {
     return this.prisma.trip.findFirst({
       where: { clientId, deletedAt: null, ...this.visibilityScope(user) },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      select: { id: true, reference: true, type: true, status: true, departureDate: true,
-        passengerCount: true, assignedBroker: ACTOR_SELECT, operator: { select: { name: true } },
-        aircraft: { select: { tailNumber: true, model: true } }, aircraftDescription: true,
-        legs: { where: { deletedAt: null }, orderBy: { sequence: 'asc' },
-          select: { originAirport: AIRPORT_SELECT, destinationAirport: AIRPORT_SELECT,
-            departureDate: true, departureTime: true, estimatedArrival: true } } },
+      select: {
+        id: true,
+        reference: true,
+        type: true,
+        status: true,
+        departureDate: true,
+        passengerCount: true,
+        assignedBroker: ACTOR_SELECT,
+        operator: { select: { name: true } },
+        aircraft: { select: { tailNumber: true, model: true } },
+        aircraftDescription: true,
+        legs: {
+          where: { deletedAt: null },
+          orderBy: { sequence: 'asc' },
+          select: {
+            originAirport: AIRPORT_SELECT,
+            destinationAirport: AIRPORT_SELECT,
+            departureDate: true,
+            departureTime: true,
+            estimatedArrival: true,
+          },
+        },
+      },
     });
   }
 
@@ -1554,7 +2096,11 @@ export class TripsService {
    * a 400 that names the allowed ones, so the screen can explain rather than
    * just refuse.
    */
-  async changeStatus(user: AuthenticatedUser, id: string, dto: ChangeTripStatusInput) {
+  async changeStatus(
+    user: AuthenticatedUser,
+    id: string,
+    dto: ChangeTripStatusInput,
+  ) {
     const current = await this.findLive(user, id);
     if (current.status === dto.status) return this.findOne(user, id);
     if (!canMove(current.status, dto.status)) {
@@ -1567,26 +2113,51 @@ export class TripsService {
     if (dto.status === TripStatus.CONFIRMED) {
       const approvalBlock = confirmBlockedBy(current.approvalStatus);
       if (approvalBlock) throw new BadRequestException(approvalBlock);
-      this.assertConfirmationReady({ operatorId: current.operatorId, operatorConfirmed: Boolean(current.operatorConfirmedAt),
+      this.assertConfirmationReady({
+        operatorId: current.operatorId,
+        operatorConfirmed: Boolean(current.operatorConfirmedAt),
         departureDate: current.departureDate ?? current.legs[0]?.departureDate,
-        departureTime: current.legs[0]?.departureTime, passengerCount: current.passengerCount, passengers: current.passengers });
+        departureTime: current.legs[0]?.departureTime,
+        passengerCount: current.passengerCount,
+        passengers: current.passengers,
+      });
     }
 
-    if (dto.status === TripStatus.IN_FLIGHT || dto.status === TripStatus.COMPLETED) {
+    if (
+      dto.status === TripStatus.IN_FLIGHT ||
+      dto.status === TripStatus.COMPLETED
+    ) {
       const depDate = current.departureDate ?? current.legs[0]?.departureDate;
       if (depDate && depDate > todayUtc()) {
-        const label = dto.status === TripStatus.IN_FLIGHT ? 'in-flight' : 'completed';
-        throw new BadRequestException(`Cannot mark trip as ${label} before its departure date.`);
+        const label =
+          dto.status === TripStatus.IN_FLIGHT ? 'in-flight' : 'completed';
+        throw new BadRequestException(
+          `Cannot mark trip as ${label} before its departure date.`,
+        );
       }
     }
 
     await this.prisma.$transaction(async (tx) => {
-      await tx.trip.update({ where: { id }, data: { status: dto.status, updatedById: user.id } });
-      if (dto.status === TripStatus.COMPLETED) await earnOnTripCompletion(tx, id, user.id);
-      await tx.auditLog.create({ data: {
-        actorId: user.id, action: 'trip.status_changed', entityType: 'Trip', entityId: id,
-        metadata: { reference: current.reference, from: current.status, to: dto.status, note: dto.note ?? null },
-      } });
+      await tx.trip.update({
+        where: { id },
+        data: { status: dto.status, updatedById: user.id },
+      });
+      if (dto.status === TripStatus.COMPLETED)
+        await earnOnTripCompletion(tx, id, user.id);
+      await tx.auditLog.create({
+        data: {
+          actorId: user.id,
+          action: 'trip.status_changed',
+          entityType: 'Trip',
+          entityId: id,
+          metadata: {
+            reference: current.reference,
+            from: current.status,
+            to: dto.status,
+            note: dto.note ?? null,
+          },
+        },
+      });
     });
 
     return this.findOne(user, id);
@@ -1627,28 +2198,27 @@ export class TripsService {
         tripId: id,
         status: TaskStatus.TODO,
         deletedAt: null,
-        systemKind: { in: [TaskSystemKind.TRIP_APPROVAL, TaskSystemKind.TRIP_DECLINED] },
+        systemKind: {
+          in: [TaskSystemKind.TRIP_APPROVAL, TaskSystemKind.TRIP_DECLINED],
+        },
       },
-      data: { status: TaskStatus.COMPLETED, completedAt: new Date(), updatedById: user.id },
+      data: {
+        status: TaskStatus.COMPLETED,
+        completedAt: new Date(),
+        updatedById: user.id,
+      },
     });
 
     // Notify broker
     const brokerId = current.assignedBrokerId ?? current.createdById;
     if (brokerId) {
-      const broker = await this.prisma.user.findUnique({
-        where: { id: brokerId },
-        select: { email: true, firstName: true, lastName: true },
+      await this.notifications?.notify([brokerId], {
+        kind: NotificationKind.TRIP_APPROVAL_DECIDED,
+        title: `Trip TJ-${current.reference} approved`,
+        body: `Your trip has been approved.`,
+        link: `/dashboard/trips/${id}`,
+        actorId: user.id,
       });
-      if (broker?.email) {
-        await this.mail.sendTripApprovalDecisionNotice(
-          broker.email,
-          `${broker.firstName} ${broker.lastName}`.trim() || 'Broker',
-          current.reference,
-          true,
-          null,
-          id,
-        ).catch(() => {});
-      }
     }
 
     return this.findOne(user, id);
@@ -1683,8 +2253,17 @@ export class TripsService {
 
     // The approvers' tasks are answered.
     await this.prisma.task.updateMany({
-      where: { tripId: id, systemKind: TaskSystemKind.TRIP_APPROVAL, status: TaskStatus.TODO, deletedAt: null },
-      data: { status: TaskStatus.COMPLETED, completedAt: new Date(), updatedById: user.id },
+      where: {
+        tripId: id,
+        systemKind: TaskSystemKind.TRIP_APPROVAL,
+        status: TaskStatus.TODO,
+        deletedAt: null,
+      },
+      data: {
+        status: TaskStatus.COMPLETED,
+        completedAt: new Date(),
+        updatedById: user.id,
+      },
     });
 
     // Create a task for the broker to address the rejection and send decision email
@@ -1706,20 +2285,13 @@ export class TripsService {
         },
       });
 
-      const broker = await this.prisma.user.findUnique({
-        where: { id: brokerId },
-        select: { email: true, firstName: true, lastName: true },
+      await this.notifications?.notify([brokerId], {
+        kind: NotificationKind.TRIP_APPROVAL_DECIDED,
+        title: `Trip TJ-${current.reference} declined`,
+        body: `${reason}`,
+        link: `/dashboard/trips/${id}`,
+        actorId: user.id,
       });
-      if (broker?.email) {
-        await this.mail.sendTripApprovalDecisionNotice(
-          broker.email,
-          `${broker.firstName} ${broker.lastName}`.trim() || 'Broker',
-          current.reference,
-          false,
-          reason,
-          id,
-        ).catch(() => {});
-      }
     }
 
     return this.findOne(user, id);
@@ -1752,7 +2324,10 @@ export class TripsService {
     return this.findOne(user, id);
   }
 
-  async removeMany(user: AuthenticatedUser, ids: string[]): Promise<BulkResult> {
+  async removeMany(
+    user: AuthenticatedUser,
+    ids: string[],
+  ): Promise<BulkResult> {
     this.assertMayArchive(user);
     const targets = await this.archiveTrips(user, ids);
     if (targets.length) {
@@ -1763,14 +2338,23 @@ export class TripsService {
         metadata: {
           count: targets.length,
           references: targets.map((row) => row.reference),
-          tasksArchived: targets.reduce((total, row) => total + row.taskCount, 0),
+          tasksArchived: targets.reduce(
+            (total, row) => total + row.taskCount,
+            0,
+          ),
         },
       });
     }
-    return bulkResult(ids, targets.map((row) => row.id));
+    return bulkResult(
+      ids,
+      targets.map((row) => row.id),
+    );
   }
 
-  async restoreMany(user: AuthenticatedUser, ids: string[]): Promise<BulkResult> {
+  async restoreMany(
+    user: AuthenticatedUser,
+    ids: string[],
+  ): Promise<BulkResult> {
     this.assertMayArchive(user);
     const targets = await this.restoreTrips(user, ids);
     if (targets.length) {
@@ -1781,11 +2365,17 @@ export class TripsService {
         metadata: {
           count: targets.length,
           references: targets.map((row) => row.reference),
-          tasksRestored: targets.reduce((total, row) => total + row.taskCount, 0),
+          tasksRestored: targets.reduce(
+            (total, row) => total + row.taskCount,
+            0,
+          ),
         },
       });
     }
-    return bulkResult(ids, targets.map((row) => row.id));
+    return bulkResult(
+      ids,
+      targets.map((row) => row.id),
+    );
   }
 
   private async archiveTrips(user: AuthenticatedUser, ids: string[]) {
@@ -1797,7 +2387,11 @@ export class TripsService {
         orderBy: { id: 'asc' },
       });
       const stamp = archiveData(user.id);
-      const archived: Array<{ id: string; reference: number; taskCount: number }> = [];
+      const archived: Array<{
+        id: string;
+        reference: number;
+        taskCount: number;
+      }> = [];
       for (const trip of targets) {
         const result = await tx.trip.updateMany({
           where: { ...scope, id: trip.id, deletedAt: null },
@@ -1805,7 +2399,12 @@ export class TripsService {
         });
         if (!result.count) continue;
         const tasks = await tx.task.updateMany({
-          where: { tripId: trip.id, deletedAt: null, status: { not: TaskStatus.COMPLETED }, systemKind: { not: null } },
+          where: {
+            tripId: trip.id,
+            deletedAt: null,
+            status: { not: TaskStatus.COMPLETED },
+            systemKind: { not: null },
+          },
           data: { ...stamp, updatedById: user.id },
         });
         archived.push({ ...trip, taskCount: tasks.count });
@@ -1819,19 +2418,36 @@ export class TripsService {
       const scope = this.visibilityScope(user);
       const targets = await tx.trip.findMany({
         where: { ...scope, id: { in: ids }, deletedAt: { not: null } },
-        select: { id: true, reference: true, deletedAt: true, deletedById: true },
+        select: {
+          id: true,
+          reference: true,
+          deletedAt: true,
+          deletedById: true,
+        },
         orderBy: { id: 'asc' },
       });
       const data = { ...restoreData(user.id), updatedById: user.id };
-      const restored: Array<{ id: string; reference: number; taskCount: number }> = [];
+      const restored: Array<{
+        id: string;
+        reference: number;
+        taskCount: number;
+      }> = [];
       for (const { id, reference, deletedAt, deletedById } of targets) {
         if (!deletedAt) continue;
         // Check the original archive stamp again so a concurrent restore or
         // new archive cannot make this request restore a different set.
-        const result = await tx.trip.updateMany({ where: { ...scope, id, deletedAt, deletedById }, data });
+        const result = await tx.trip.updateMany({
+          where: { ...scope, id, deletedAt, deletedById },
+          data,
+        });
         if (!result.count) continue;
         const tasks = await tx.task.updateMany({
-          where: { tripId: id, deletedAt, deletedById, systemKind: { not: null } },
+          where: {
+            tripId: id,
+            deletedAt,
+            deletedById,
+            systemKind: { not: null },
+          },
           data,
         });
         restored.push({ id, reference, taskCount: tasks.count });
@@ -1852,7 +2468,11 @@ export class TripsService {
       select: { id: true, reference: true, deletedAt: true },
     });
     if (!trip) throw new NotFoundException('Trip not found');
-    return { id: trip.id, label: `TJ-${trip.reference}`, archived: trip.deletedAt !== null };
+    return {
+      id: trip.id,
+      label: `TJ-${trip.reference}`,
+      archived: trip.deletedAt !== null,
+    };
   }
 
   /**
@@ -1860,35 +2480,73 @@ export class TripsService {
    * visible to the caller, and belong to the same client. Used by the client
    * credits module — "used towards another trip" as a real link.
    */
-  async assertCreditTarget(user: AuthenticatedUser, tripId: string, clientId: string): Promise<void> {
+  async assertCreditTarget(
+    user: AuthenticatedUser,
+    tripId: string,
+    clientId: string,
+  ): Promise<void> {
     const trip = await this.prisma.trip.findFirst({
       where: { id: tripId, deletedAt: null, ...this.visibilityScope(user) },
       select: { clientId: true },
     });
     if (!trip) throw new BadRequestException('That trip does not exist');
     if (trip.clientId !== clientId) {
-      throw new BadRequestException('Credit can only be applied to one of the same client\'s trips');
+      throw new BadRequestException(
+        "Credit can only be applied to one of the same client's trips",
+      );
     }
   }
 
   /** Used by Clients only after it has resolved its own client scope. */
-  async pastPassengersForClient(user: AuthenticatedUser, clientId: string, query: QueryClientPassengersInput) {
+  async pastPassengersForClient(
+    user: AuthenticatedUser,
+    clientId: string,
+    query: QueryClientPassengersInput,
+  ) {
     const rows = await this.prisma.tripPassenger.findMany({
-      where: { deletedAt: null, trip: { is: { clientId, deletedAt: null, ...this.visibilityScope(user) } } },
+      where: {
+        deletedAt: null,
+        trip: {
+          is: { clientId, deletedAt: null, ...this.visibilityScope(user) },
+        },
+      },
       orderBy: [
         { trip: { departureDate: { sort: 'desc', nulls: 'last' } } },
-        { trip: { createdAt: 'desc' } }, { tripId: 'desc' }, { sequence: 'asc' }, { id: 'asc' },
+        { trip: { createdAt: 'desc' } },
+        { tripId: 'desc' },
+        { sequence: 'asc' },
+        { id: 'asc' },
       ],
-      select: { id: true, fullName: true, dateOfBirth: true, weightLb: true, passportNumber: true, trip: { select: { reference: true } } },
+      select: {
+        id: true,
+        fullName: true,
+        dateOfBirth: true,
+        weightLb: true,
+        passportNumber: true,
+        trip: { select: { reference: true } },
+      },
     });
-    const unique = uniquePastPassengers(rows.map((row) => ({
-      id: row.id, fullName: row.fullName, dateOfBirth: row.dateOfBirth,
-      weightLb: row.weightLb, passportNumber: row.passportNumber, lastTripReference: `TJ-${row.trip.reference}`,
-    })));
+    const unique = uniquePastPassengers(
+      rows.map((row) => ({
+        id: row.id,
+        fullName: row.fullName,
+        dateOfBirth: row.dateOfBirth,
+        weightLb: row.weightLb,
+        passportNumber: row.passportNumber,
+        lastTripReference: `TJ-${row.trip.reference}`,
+      })),
+    );
     const words = query.search?.toLowerCase().split(/\s+/) ?? [];
-    const matches = unique.filter((row) => words.every((word) => row.fullName.toLowerCase().includes(word)));
+    const matches = unique.filter((row) =>
+      words.every((word) => row.fullName.toLowerCase().includes(word)),
+    );
     const { skip, take } = toPrismaPagination(query);
-    return paginate(matches.slice(skip, skip + take), matches.length, query.page, query.limit);
+    return paginate(
+      matches.slice(skip, skip + take),
+      matches.length,
+      query.page,
+      query.limit,
+    );
   }
 
   /** A request reads its bookings through their owner, in the trip's reach. */
@@ -1896,12 +2554,17 @@ export class TripsService {
     const result = new Map<string, { id: string; reference: number }>();
     if (!requestIds.length) return result;
     const rows = await this.prisma.trip.findMany({
-      where: { tripRequestId: { in: requestIds }, deletedAt: null, ...this.visibilityScope(user) },
+      where: {
+        tripRequestId: { in: requestIds },
+        deletedAt: null,
+        ...this.visibilityScope(user),
+      },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: { id: true, reference: true, tripRequestId: true },
     });
     for (const row of rows) {
-      if (row.tripRequestId && !result.has(row.tripRequestId)) result.set(row.tripRequestId, { id: row.id, reference: row.reference });
+      if (row.tripRequestId && !result.has(row.tripRequestId))
+        result.set(row.tripRequestId, { id: row.id, reference: row.reference });
     }
     return result;
   }
@@ -1921,13 +2584,23 @@ export class TripsService {
   // trip scope, rather than as a copy of this `where` in the schedule module.
 
   /** The trip-level half of the calendar's filter: scope, live, and the filters. */
-  private scheduleTripWhere(user: AuthenticatedUser, filter: ScheduleFilter): Prisma.TripWhereInput {
+  private scheduleTripWhere(
+    user: AuthenticatedUser,
+    filter: ScheduleFilter,
+  ): Prisma.TripWhereInput {
     return {
       AND: [
         { deletedAt: null },
         this.visibilityScope(user),
-        equalsAny(filter, ['type', 'assignedBrokerId', 'operatorId', 'aircraftId']),
-        filter.status ? { status: filter.status } : { status: { not: TripStatus.CANCELLED } },
+        equalsAny(filter, [
+          'type',
+          'assignedBrokerId',
+          'operatorId',
+          'aircraftId',
+        ]),
+        filter.status
+          ? { status: filter.status }
+          : { status: { not: TripStatus.CANCELLED } },
         filter.search ? this.searchWhere(filter.search) : {},
       ],
     };
@@ -1965,7 +2638,11 @@ export class TripsService {
         where,
         skip: page.skip,
         take: page.take,
-        orderBy: [{ departureDate: 'asc' }, { departureTime: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }],
+        orderBy: [
+          { departureDate: 'asc' },
+          { departureTime: { sort: 'asc', nulls: 'last' } },
+          { id: 'asc' },
+        ],
         select: LEG_VIEW_SELECT,
       }),
       this.prisma.tripLeg.count({ where }),
@@ -1974,14 +2651,22 @@ export class TripsService {
   }
 
   /** Legs counted per departure day in the window — one grouped query. */
-  async scheduleCountsByDay(user: AuthenticatedUser, filter: ScheduleFilter, from: Date, to: Date) {
+  async scheduleCountsByDay(
+    user: AuthenticatedUser,
+    filter: ScheduleFilter,
+    from: Date,
+    to: Date,
+  ) {
     const rows = await this.prisma.tripLeg.groupBy({
       by: ['departureDate'],
       where: this.scheduleLegWhere(user, filter, from, to),
       _count: { _all: true },
     });
     return rows
-      .filter((row): row is typeof row & { departureDate: Date } => row.departureDate !== null)
+      .filter(
+        (row): row is typeof row & { departureDate: Date } =>
+          row.departureDate !== null,
+      )
       .map((row) => ({ day: row.departureDate, count: row._count._all }));
   }
 
@@ -2003,14 +2688,20 @@ export class TripsService {
           trip: { AND: [this.scheduleTripWhere(user, filter), extra] },
         },
       });
-    const [flightsToday, completedToday, nextSevenDays, inFlight] = await Promise.all([
-      legs(windows.today, windows.today),
-      legs(windows.today, windows.today, { status: TripStatus.COMPLETED }),
-      legs(windows.tomorrow, windows.weekEnd),
-      this.prisma.trip.count({
-        where: { AND: [this.scheduleTripWhere(user, filter), { status: TripStatus.IN_FLIGHT }] },
-      }),
-    ]);
+    const [flightsToday, completedToday, nextSevenDays, inFlight] =
+      await Promise.all([
+        legs(windows.today, windows.today),
+        legs(windows.today, windows.today, { status: TripStatus.COMPLETED }),
+        legs(windows.tomorrow, windows.weekEnd),
+        this.prisma.trip.count({
+          where: {
+            AND: [
+              this.scheduleTripWhere(user, filter),
+              { status: TripStatus.IN_FLIGHT },
+            ],
+          },
+        }),
+      ]);
     return { flightsToday, inFlight, nextSevenDays, completedToday };
   }
 
@@ -2019,14 +2710,21 @@ export class TripsService {
   // A flight is a trip leg. Its state is set by hand — no provider — and
   // written here, beside the leg it belongs to, under the same trip scope.
 
-  private flightWindowWhere(window: FlightWindow | undefined, today: Date): Prisma.TripLegWhereInput {
+  private flightWindowWhere(
+    window: FlightWindow | undefined,
+    today: Date,
+  ): Prisma.TripLegWhereInput {
     const tomorrow = new Date(today.getTime() + DAY_MS);
     switch (window) {
       case 'ACTIVE':
         return {
           OR: [
             { departureDate: { gte: today } },
-            { flightStatus: { in: [FlightStatus.IN_FLIGHT, FlightStatus.DELAYED] } },
+            {
+              flightStatus: {
+                in: [FlightStatus.IN_FLIGHT, FlightStatus.DELAYED],
+              },
+            },
           ],
         };
       case 'TODAY':
@@ -2038,10 +2736,14 @@ export class TripsService {
     }
   }
 
-  private flightWhere(user: AuthenticatedUser, filter: FlightFilter): Prisma.TripLegWhereInput {
+  private flightWhere(
+    user: AuthenticatedUser,
+    filter: FlightFilter,
+  ): Prisma.TripLegWhereInput {
     let status: Prisma.TripLegWhereInput = {};
     if (filter.flightStatus === 'NONE') status = { flightStatus: null };
-    else if (filter.flightStatus) status = { flightStatus: filter.flightStatus };
+    else if (filter.flightStatus)
+      status = { flightStatus: filter.flightStatus };
     return {
       AND: [
         { deletedAt: null },
@@ -2085,19 +2787,29 @@ export class TripsService {
    * window of its own. "Landed today" is counted from when the landing was
    * reported, since no arrival day is recorded anywhere else.
    */
-  async flightStats(user: AuthenticatedUser, filter: ScheduleFilter & { today: Date }) {
-    const base: Prisma.TripLegWhereInput = { deletedAt: null, trip: this.scheduleTripWhere(user, filter) };
+  async flightStats(
+    user: AuthenticatedUser,
+    filter: ScheduleFilter & { today: Date },
+  ) {
+    const base: Prisma.TripLegWhereInput = {
+      deletedAt: null,
+      trip: this.scheduleTripWhere(user, filter),
+    };
     const tomorrow = new Date(filter.today.getTime() + DAY_MS);
     const count = (where: Prisma.TripLegWhereInput) =>
       this.prisma.tripLeg.count({ where: { AND: [base, where] } });
-    const [inFlight, delayed, departingToday, landedToday, awaitingUpdate] = await Promise.all([
-      count({ flightStatus: FlightStatus.IN_FLIGHT }),
-      count({ flightStatus: FlightStatus.DELAYED }),
-      count({ departureDate: { gte: filter.today, lt: tomorrow } }),
-      count({ flightStatus: FlightStatus.LANDED, flightStatusAt: { gte: filter.today, lt: tomorrow } }),
-      // Due out today or earlier, and nobody has reported anything about it.
-      count({ flightStatus: null, departureDate: { lt: tomorrow } }),
-    ]);
+    const [inFlight, delayed, departingToday, landedToday, awaitingUpdate] =
+      await Promise.all([
+        count({ flightStatus: FlightStatus.IN_FLIGHT }),
+        count({ flightStatus: FlightStatus.DELAYED }),
+        count({ departureDate: { gte: filter.today, lt: tomorrow } }),
+        count({
+          flightStatus: FlightStatus.LANDED,
+          flightStatusAt: { gte: filter.today, lt: tomorrow },
+        }),
+        // Due out today or earlier, and nobody has reported anything about it.
+        count({ flightStatus: null, departureDate: { lt: tomorrow } }),
+      ]);
     return { inFlight, delayed, departingToday, landedToday, awaitingUpdate };
   }
 
@@ -2118,7 +2830,12 @@ export class TripsService {
   async flightSubjectRef(user: AuthenticatedUser, legId: string) {
     const leg = await this.prisma.tripLeg.findFirst({
       where: { id: legId, trip: this.visibilityScope(user) },
-      select: { id: true, sequence: true, deletedAt: true, trip: { select: { reference: true, deletedAt: true } } },
+      select: {
+        id: true,
+        sequence: true,
+        deletedAt: true,
+        trip: { select: { reference: true, deletedAt: true } },
+      },
     });
     if (!leg) throw new NotFoundException('Flight not found');
     return {
@@ -2137,7 +2854,11 @@ export class TripsService {
    * Refused on a cancelled or archived trip: a flight that is not happening
    * has nothing to report.
    */
-  async updateFlight(user: AuthenticatedUser, legId: string, dto: FlightUpdateInput): Promise<LegViewRow> {
+  async updateFlight(
+    user: AuthenticatedUser,
+    legId: string,
+    dto: FlightUpdateInput,
+  ): Promise<LegViewRow> {
     const leg = await this.prisma.tripLeg.findFirst({
       where: { id: legId, trip: this.visibilityScope(user) },
       select: {
@@ -2148,23 +2869,36 @@ export class TripsService {
         flightStatus: true,
         estimatedArrival: true,
         trackingUrl: true,
-        trip: { select: { id: true, reference: true, status: true, deletedAt: true } },
+        trip: {
+          select: { id: true, reference: true, status: true, deletedAt: true },
+        },
       },
     });
     if (!leg) throw new NotFoundException('Flight not found');
     const label = `TJ-${leg.trip.reference}`;
     if (leg.trip.deletedAt || leg.deletedAt) {
-      throw new BadRequestException(`${label} has been archived. Restore it before reporting on its flights.`);
+      throw new BadRequestException(
+        `${label} has been archived. Restore it before reporting on its flights.`,
+      );
     }
     if (leg.trip.status === TripStatus.CANCELLED) {
-      throw new BadRequestException(`${label} is cancelled, so there is no flight to report on.`);
+      throw new BadRequestException(
+        `${label} is cancelled, so there is no flight to report on.`,
+      );
     }
 
-    const statusChanged = dto.flightStatus !== undefined && dto.flightStatus !== leg.flightStatus;
-    if (statusChanged && (dto.flightStatus === FlightStatus.IN_FLIGHT || dto.flightStatus === FlightStatus.LANDED)) {
+    const statusChanged =
+      dto.flightStatus !== undefined && dto.flightStatus !== leg.flightStatus;
+    if (
+      statusChanged &&
+      (dto.flightStatus === FlightStatus.IN_FLIGHT ||
+        dto.flightStatus === FlightStatus.LANDED)
+    ) {
       if (leg.departureDate && leg.departureDate > todayUtc()) {
         const statusLabel = dto.flightStatus.toLowerCase().replace('_', ' ');
-        throw new BadRequestException(`Cannot set flight to ${statusLabel} before its departure date.`);
+        throw new BadRequestException(
+          `Cannot set flight to ${statusLabel} before its departure date.`,
+        );
       }
     }
 
@@ -2172,68 +2906,103 @@ export class TripsService {
       (key) => dto[key] !== undefined && dto[key] !== leg[key],
     );
     if (!statusChanged && fields.length === 0 && !dto.note) {
-      throw new BadRequestException('Nothing to report — change the status, the arrival estimate or the link, or add a note.');
+      throw new BadRequestException(
+        'Nothing to report — change the status, the arrival estimate or the link, or add a note.',
+      );
     }
 
     await this.prisma.$transaction(async (tx) => {
       await tx.tripLeg.update({
         where: { id: legId },
         data: {
-          ...(statusChanged ? { flightStatus: dto.flightStatus, flightStatusAt: new Date() } : {}),
+          ...(statusChanged
+            ? { flightStatus: dto.flightStatus, flightStatusAt: new Date() }
+            : {}),
           ...Object.fromEntries(fields.map((key) => [key, dto[key]])),
           updatedById: user.id,
         },
       });
 
-      await tx.auditLog.create({ data: {
-        actorId: user.id,
-        action: statusChanged ? 'flight.status_changed' : 'flight.updated',
-        entityType: 'TripLeg',
-        entityId: legId,
-        metadata: {
-          reference: leg.trip.reference,
-          sequence: leg.sequence,
-          ...(statusChanged ? { from: leg.flightStatus, to: dto.flightStatus } : {}),
-          fields,
-          estimatedArrival: dto.estimatedArrival === undefined ? leg.estimatedArrival : dto.estimatedArrival,
-          note: dto.note ?? null,
+      await tx.auditLog.create({
+        data: {
+          actorId: user.id,
+          action: statusChanged ? 'flight.status_changed' : 'flight.updated',
+          entityType: 'TripLeg',
+          entityId: legId,
+          metadata: {
+            reference: leg.trip.reference,
+            sequence: leg.sequence,
+            ...(statusChanged
+              ? { from: leg.flightStatus, to: dto.flightStatus }
+              : {}),
+            fields,
+            estimatedArrival:
+              dto.estimatedArrival === undefined
+                ? leg.estimatedArrival
+                : dto.estimatedArrival,
+            note: dto.note ?? null,
+          },
         },
-      } });
+      });
 
       if (statusChanged) {
         if (dto.flightStatus === FlightStatus.IN_FLIGHT) {
-          if (leg.trip.status !== TripStatus.IN_FLIGHT && leg.trip.status !== TripStatus.COMPLETED) {
+          if (
+            leg.trip.status !== TripStatus.IN_FLIGHT &&
+            leg.trip.status !== TripStatus.COMPLETED
+          ) {
             await tx.trip.update({
               where: { id: leg.trip.id },
               data: { status: TripStatus.IN_FLIGHT, updatedById: user.id },
             });
-            await tx.auditLog.create({ data: {
-              actorId: user.id,
-              action: 'trip.status_changed',
-              entityType: 'Trip',
-              entityId: leg.trip.id,
-              metadata: { reference: leg.trip.reference, from: leg.trip.status, to: TripStatus.IN_FLIGHT, reason: 'flight_departed' },
-            } });
+            await tx.auditLog.create({
+              data: {
+                actorId: user.id,
+                action: 'trip.status_changed',
+                entityType: 'Trip',
+                entityId: leg.trip.id,
+                metadata: {
+                  reference: leg.trip.reference,
+                  from: leg.trip.status,
+                  to: TripStatus.IN_FLIGHT,
+                  reason: 'flight_departed',
+                },
+              },
+            });
           }
         } else if (dto.flightStatus === FlightStatus.LANDED) {
           const unlanded = await tx.tripLeg.count({
             // An unreported leg has no flight status, and SQL's `<> 'LANDED'` is
             // never true for NULL, so it must be counted explicitly.
-            where: { tripId: leg.trip.id, deletedAt: null, id: { not: legId },
-              OR: [{ flightStatus: null }, { flightStatus: { not: FlightStatus.LANDED } }] },
+            where: {
+              tripId: leg.trip.id,
+              deletedAt: null,
+              id: { not: legId },
+              OR: [
+                { flightStatus: null },
+                { flightStatus: { not: FlightStatus.LANDED } },
+              ],
+            },
           });
           if (unlanded === 0 && leg.trip.status !== TripStatus.COMPLETED) {
             await tx.trip.update({
               where: { id: leg.trip.id },
               data: { status: TripStatus.COMPLETED, updatedById: user.id },
             });
-            await tx.auditLog.create({ data: {
-              actorId: user.id,
-              action: 'trip.status_changed',
-              entityType: 'Trip',
-              entityId: leg.trip.id,
-              metadata: { reference: leg.trip.reference, from: leg.trip.status, to: TripStatus.COMPLETED, reason: 'all_flights_landed' },
-            } });
+            await tx.auditLog.create({
+              data: {
+                actorId: user.id,
+                action: 'trip.status_changed',
+                entityType: 'Trip',
+                entityId: leg.trip.id,
+                metadata: {
+                  reference: leg.trip.reference,
+                  from: leg.trip.status,
+                  to: TripStatus.COMPLETED,
+                  reason: 'all_flights_landed',
+                },
+              },
+            });
             await earnOnTripCompletion(tx, leg.trip.id, user.id);
           }
         }
@@ -2264,7 +3033,10 @@ export class TripsService {
       },
     });
     if (!trip) throw new BadRequestException('That trip does not exist');
-    if (trip.deletedAt) throw new BadRequestException(`TJ-${trip.reference} has been archived. Restore it first.`);
+    if (trip.deletedAt)
+      throw new BadRequestException(
+        `TJ-${trip.reference} has been archived. Restore it first.`,
+      );
 
     const priced =
       trip.basePrice === null
@@ -2299,7 +3071,10 @@ export class TripsService {
       select: { id: true, reference: true, deletedAt: true },
     });
     if (!trip) throw new BadRequestException('That trip does not exist');
-    if (trip.deletedAt) throw new BadRequestException(`TJ-${trip.reference} has been archived. Restore it first.`);
+    if (trip.deletedAt)
+      throw new BadRequestException(
+        `TJ-${trip.reference} has been archived. Restore it first.`,
+      );
     return trip;
   }
 
@@ -2312,10 +3087,19 @@ export class TripsService {
   async commissionTarget(tripId: string) {
     const trip = await this.prisma.trip.findUnique({
       where: { id: tripId },
-      select: { id: true, reference: true, assignedBrokerId: true, clientId: true, deletedAt: true },
+      select: {
+        id: true,
+        reference: true,
+        assignedBrokerId: true,
+        clientId: true,
+        deletedAt: true,
+      },
     });
     if (!trip) throw new BadRequestException('That trip does not exist');
-    if (trip.deletedAt) throw new BadRequestException(`TJ-${trip.reference} has been archived. Restore it first.`);
+    if (trip.deletedAt)
+      throw new BadRequestException(
+        `TJ-${trip.reference} has been archived. Restore it first.`,
+      );
     return trip;
   }
 
@@ -2324,14 +3108,20 @@ export class TripsService {
    * must be live, visible to the caller, and for the referral's own client —
    * a referral cannot claim somebody else's booking (and its commission).
    */
-  async assertReferralTarget(user: AuthenticatedUser, tripId: string, clientId: string): Promise<void> {
+  async assertReferralTarget(
+    user: AuthenticatedUser,
+    tripId: string,
+    clientId: string,
+  ): Promise<void> {
     const trip = await this.prisma.trip.findFirst({
       where: { id: tripId, deletedAt: null, ...this.visibilityScope(user) },
       select: { clientId: true, reference: true },
     });
     if (!trip) throw new BadRequestException('That trip does not exist');
     if (trip.clientId !== clientId) {
-      throw new BadRequestException(`TJ-${trip.reference} is for a different client than this referral`);
+      throw new BadRequestException(
+        `TJ-${trip.reference} is for a different client than this referral`,
+      );
     }
   }
 
@@ -2361,13 +3151,18 @@ export class TripsService {
       legs: {
         some: {
           deletedAt: null,
-          OR: [{ originAirportId: airportId }, { destinationAirportId: airportId }],
+          OR: [
+            { originAirportId: airportId },
+            { destinationAirportId: airportId },
+          ],
         },
       },
     };
     const [total, thisYear] = await this.prisma.$transaction([
       this.prisma.trip.count({ where }),
-      this.prisma.trip.count({ where: { ...where, departureDate: { gte: yearStart } } }),
+      this.prisma.trip.count({
+        where: { ...where, departureDate: { gte: yearStart } },
+      }),
     ]);
     return { total, thisYear };
   }
@@ -2377,16 +3172,27 @@ export class TripsService {
     if (brokerIds.length === 0) return new Map<string, number>();
     const rows = await this.prisma.trip.groupBy({
       by: ['assignedBrokerId'],
-      where: { assignedBrokerId: { in: brokerIds }, deletedAt: null, status: { in: [...ACTIVE_STATUSES] } },
+      where: {
+        assignedBrokerId: { in: brokerIds },
+        deletedAt: null,
+        status: { in: [...ACTIVE_STATUSES] },
+      },
       _count: { _all: true },
     });
-    return new Map(rows.map((row) => [row.assignedBrokerId as string, row._count._all]));
+    return new Map(
+      rows.map((row) => [row.assignedBrokerId as string, row._count._all]),
+    );
   }
 
   private async countBy(field: 'operatorId' | 'aircraftId', ids: string[]) {
-    if (ids.length === 0) return new Map<string, { total: number; thisYear: number }>();
+    if (ids.length === 0)
+      return new Map<string, { total: number; thisYear: number }>();
     const yearStart = new Date(Date.UTC(new Date().getUTCFullYear(), 0, 1));
-    const where = { [field]: { in: ids }, deletedAt: null, status: { not: TripStatus.CANCELLED } };
+    const where = {
+      [field]: { in: ids },
+      deletedAt: null,
+      status: { not: TripStatus.CANCELLED },
+    };
     const [total, thisYear] = await Promise.all([
       this.prisma.trip.groupBy({ by: [field], where, _count: { _all: true } }),
       this.prisma.trip.groupBy({
@@ -2395,9 +3201,17 @@ export class TripsService {
         _count: { _all: true },
       }),
     ]);
-    const year = new Map(thisYear.map((row) => [row[field] as string, row._count._all]));
+    const year = new Map(
+      thisYear.map((row) => [row[field] as string, row._count._all]),
+    );
     return new Map(
-      total.map((row) => [row[field] as string, { total: row._count._all, thisYear: year.get(row[field] as string) ?? 0 }]),
+      total.map((row) => [
+        row[field] as string,
+        {
+          total: row._count._all,
+          thisYear: year.get(row[field] as string) ?? 0,
+        },
+      ]),
     );
   }
 }

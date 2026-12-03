@@ -32,7 +32,9 @@ model Airport {
   longestRunwayFt Int?
 
   /// The FBO the desk defaults to when building an itinerary here.
-  assignedFbo String?
+  defaultFboId String? @db.Uuid
+  defaultFbo AirportFbo? @relation("AirportDefaultFbo", fields: [defaultFboId], references: [id], onDelete: SetNull)
+  fbos AirportFbo[] @relation("AirportFbos")
 
   /// Operational notes: curfews, slot restrictions, customs hours.
   notes String?

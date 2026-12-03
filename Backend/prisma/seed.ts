@@ -75,6 +75,7 @@ async function main(): Promise<void> {
   await prisma.operator.deleteMany({});
   await prisma.charterRate.deleteMany({});
   await prisma.client.deleteMany({});
+  await prisma.airportFbo.deleteMany({});
   await prisma.airport.deleteMany({});
   await prisma.emailTemplate.deleteMany({});
 
@@ -254,18 +255,18 @@ async function main(): Promise<void> {
 
   console.log('--- Seeding reference airports (6 rows) ---');
   const airports = [
-    { icao: 'KTEB', iata: 'TEB', name: 'Teterboro Airport', city: 'Teterboro', state: 'NJ', country: 'USA', latitude: 40.8508, longitude: -74.0613, longestRunwayFt: 7000, assignedFbo: 'Signature Flight Support', notes: 'Primary departure airport for NYC clients.' },
-    { icao: 'KPBI', iata: 'PBI', name: 'Palm Beach International', city: 'West Palm Beach', state: 'FL', country: 'USA', latitude: 26.6832, longitude: -80.0956, longestRunwayFt: 10008, assignedFbo: 'Atlantic Aviation', notes: 'Key winter hub for South Florida private aviation traffic.' },
-    { icao: 'KMIA', iata: 'MIA', name: 'Miami International', city: 'Miami', state: 'FL', country: 'USA', latitude: 25.7959, longitude: -80.287, longestRunwayFt: 13016, assignedFbo: 'Signature Aviation', notes: 'Heavy commercial and cargo traffic; prefer KOPF for light jets.' },
-    { icao: 'KLAS', iata: 'LAS', name: 'Harry Reid International', city: 'Las Vegas', state: 'NV', country: 'USA', latitude: 36.084, longitude: -115.1537, longestRunwayFt: 14515, assignedFbo: 'Signature Flight Support', notes: 'High traffic during major conventions and events.' },
-    { icao: 'KVNY', iata: 'VNY', name: 'Van Nuys Airport', city: 'Los Angeles', state: 'CA', country: 'USA', latitude: 34.2098, longitude: -118.4899, longestRunwayFt: 8001, assignedFbo: 'Castle & Cooke Aviation', notes: "World's busiest dedicated general aviation airport." },
-    { icao: 'KASE', iata: 'ASE', name: 'Aspen/Pitkin County', city: 'Aspen', state: 'CO', country: 'USA', latitude: 39.2232, longitude: -106.8688, longestRunwayFt: 8006, assignedFbo: 'Atlantic Aviation', notes: 'High altitude mountain airport with strict curfew.' },
+    { icao: 'KTEB', iata: 'TEB', name: 'Teterboro Airport', city: 'Teterboro', state: 'NJ', country: 'USA', latitude: 40.8508, longitude: -74.0613, longestRunwayFt: 7000, fboName: 'Signature Flight Support', notes: 'Primary departure airport for NYC clients.' },
+    { icao: 'KPBI', iata: 'PBI', name: 'Palm Beach International', city: 'West Palm Beach', state: 'FL', country: 'USA', latitude: 26.6832, longitude: -80.0956, longestRunwayFt: 10008, fboName: 'Atlantic Aviation', notes: 'Key winter hub for South Florida private aviation traffic.' },
+    { icao: 'KMIA', iata: 'MIA', name: 'Miami International', city: 'Miami', state: 'FL', country: 'USA', latitude: 25.7959, longitude: -80.287, longestRunwayFt: 13016, fboName: 'Signature Aviation', notes: 'Heavy commercial and cargo traffic; prefer KOPF for light jets.' },
+    { icao: 'KLAS', iata: 'LAS', name: 'Harry Reid International', city: 'Las Vegas', state: 'NV', country: 'USA', latitude: 36.084, longitude: -115.1537, longestRunwayFt: 14515, fboName: 'Signature Flight Support', notes: 'High traffic during major conventions and events.' },
+    { icao: 'KVNY', iata: 'VNY', name: 'Van Nuys Airport', city: 'Los Angeles', state: 'CA', country: 'USA', latitude: 34.2098, longitude: -118.4899, longestRunwayFt: 8001, fboName: 'Castle & Cooke Aviation', notes: "World's busiest dedicated general aviation airport." },
+    { icao: 'KASE', iata: 'ASE', name: 'Aspen/Pitkin County', city: 'Aspen', state: 'CO', country: 'USA', latitude: 39.2232, longitude: -106.8688, longestRunwayFt: 8006, fboName: 'Atlantic Aviation', notes: 'High altitude mountain airport with strict curfew.' },
   ];
 
-  for (const airport of airports) {
-    await prisma.airport.create({
-      data: { ...airport, createdById: admin.id, updatedById: admin.id },
-    });
+  for (const { fboName, ...airport } of airports) {
+    const row = await prisma.airport.create({ data: { ...airport, createdById: admin.id, updatedById: admin.id } });
+    const fbo = await prisma.airportFbo.create({ data: { airportId: row.id, name: fboName, createdById: admin.id, updatedById: admin.id } });
+    await prisma.airport.update({ where: { id: row.id }, data: { defaultFboId: fbo.id, updatedById: admin.id } });
   }
 
   console.log('--- Seeding charter rates (4 rows) ---');

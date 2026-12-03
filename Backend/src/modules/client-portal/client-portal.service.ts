@@ -1,3 +1,4 @@
+import { FBO_SELECT } from '../airports/fbo.select.js';
 import {
   BadRequestException,
   ConflictException,
@@ -18,8 +19,14 @@ import { ClientsService } from '../clients/clients.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { UploadsService } from '../uploads/uploads.service.js';
 import { priceQuote } from '../quotes/quotes.pricing.js';
-import { invoiceFigures, invoiceNumber } from '../receivables/receivables.amounts.js';
-import { summarise, toCents } from '../client-credits/client-credits.balance.js';
+import {
+  invoiceFigures,
+  invoiceNumber,
+} from '../receivables/receivables.amounts.js';
+import {
+  summarise,
+  toCents,
+} from '../client-credits/client-credits.balance.js';
 import { SENSITIVE_CATEGORIES } from '../documents/documents.rules.js';
 import { PDF_CONTENT_TYPE } from '../../common/pdf/pdf.document.js';
 import {
@@ -27,15 +34,31 @@ import {
   renderItineraryPdf,
   renderQuotePdf,
 } from '../../common/pdf/pdf.templates.js';
-import { signClientPortalToken, verifyClientPortalToken } from './client-portal.token.js';
+import {
+  signClientPortalToken,
+  verifyClientPortalToken,
+} from './client-portal.token.js';
 import type { RespondQuotePortalInput } from './dto/client-portal.dto.js';
 
 const AIRPORT_SELECT = {
-  select: { id: true, icao: true, iata: true, name: true, city: true, assignedFbo: true },
+  select: {
+    id: true,
+    icao: true,
+    iata: true,
+    name: true,
+    city: true,
+    defaultFbo: { select: FBO_SELECT },
+  },
 } as const;
 
 const BROKER_SELECT = {
-  select: { id: true, firstName: true, lastName: true, email: true, phone: true },
+  select: {
+    id: true,
+    firstName: true,
+    lastName: true,
+    email: true,
+    phone: true,
+  },
 } as const;
 
 @Injectable()
@@ -59,7 +82,9 @@ export class ClientPortalService {
   async issueLink(user: AuthenticatedUser, clientId: string) {
     const client = await this.clients.findOne(user, clientId);
     if (client.deletedAt) {
-      throw new BadRequestException('Cannot issue a portal link for an archived client.');
+      throw new BadRequestException(
+        'Cannot issue a portal link for an archived client.',
+      );
     }
     const { token, expiresAt } = signClientPortalToken(client.id, this.secret);
     return {
@@ -104,161 +129,180 @@ export class ClientPortalService {
   async overview(token: string) {
     const client = await this.resolveClient(token);
 
-    const [quotesRaw, tripsRaw, invoicesRaw, creditsRaw, documentsRaw] = await Promise.all([
-      this.prisma.quote.findMany({
-        where: {
-          clientId: client.id,
-          deletedAt: null,
-          status: { in: [QuoteStatus.SENT, QuoteStatus.VIEWED, QuoteStatus.APPROVED, QuoteStatus.REJECTED, QuoteStatus.EXPIRED] },
-        },
-        orderBy: [{ createdAt: 'desc' }],
-        select: {
-          id: true,
-          reference: true,
-          status: true,
-          version: true,
-          originAirport: AIRPORT_SELECT,
-          destinationAirport: AIRPORT_SELECT,
-          departureDate: true,
-          returnDate: true,
-          passengers: true,
-          aircraft: {
-            select: {
-              id: true,
-              tailNumber: true,
-              model: true,
-              category: true,
-              maxPassengers: true,
-              exteriorImageUrl: true,
-              interiorImageUrl: true,
+    const [quotesRaw, tripsRaw, invoicesRaw, creditsRaw, documentsRaw] =
+      await Promise.all([
+        this.prisma.quote.findMany({
+          where: {
+            clientId: client.id,
+            deletedAt: null,
+            status: {
+              in: [
+                QuoteStatus.SENT,
+                QuoteStatus.VIEWED,
+                QuoteStatus.APPROVED,
+                QuoteStatus.REJECTED,
+                QuoteStatus.EXPIRED,
+              ],
             },
           },
-          quotedAircraft: true,
-          exteriorImageUrl: true,
-          interiorImageUrl: true,
-          basePrice: true,
-          fetEnabled: true,
-          fetRate: true,
-          lineItems: true,
-          terms: true,
-          validUntil: true,
-          sentAt: true,
-          decidedAt: true,
-          decisionNote: true,
-          createdAt: true,
-        },
-      }),
-      this.prisma.trip.findMany({
-        where: {
-          clientId: client.id,
-          deletedAt: null,
-          status: { not: TripStatus.CANCELLED },
-        },
-        orderBy: [{ departureDate: 'desc' }, { createdAt: 'desc' }],
-        select: {
-          id: true,
-          reference: true,
-          status: true,
-          departureDate: true,
-          passengerCount: true,
-          aircraftDescription: true,
-          aircraft: {
-            select: {
-              id: true,
-              tailNumber: true,
-              model: true,
-              category: true,
-              exteriorImageUrl: true,
-              interiorImageUrl: true,
+          orderBy: [{ createdAt: 'desc' }],
+          select: {
+            id: true,
+            reference: true,
+            status: true,
+            version: true,
+            originAirport: AIRPORT_SELECT,
+            destinationAirport: AIRPORT_SELECT,
+            departureDate: true,
+            returnDate: true,
+            passengers: true,
+            aircraft: {
+              select: {
+                id: true,
+                tailNumber: true,
+                model: true,
+                category: true,
+                maxPassengers: true,
+                exteriorImageUrl: true,
+                interiorImageUrl: true,
+              },
+            },
+            quotedAircraft: true,
+            exteriorImageUrl: true,
+            interiorImageUrl: true,
+            basePrice: true,
+            fetEnabled: true,
+            fetRate: true,
+            lineItems: true,
+            terms: true,
+            validUntil: true,
+            sentAt: true,
+            decidedAt: true,
+            decisionNote: true,
+            createdAt: true,
+          },
+        }),
+        this.prisma.trip.findMany({
+          where: {
+            clientId: client.id,
+            deletedAt: null,
+            status: { not: TripStatus.CANCELLED },
+          },
+          orderBy: [{ departureDate: 'desc' }, { createdAt: 'desc' }],
+          select: {
+            id: true,
+            reference: true,
+            status: true,
+            departureDate: true,
+            passengerCount: true,
+            aircraftDescription: true,
+            aircraft: {
+              select: {
+                id: true,
+                tailNumber: true,
+                model: true,
+                category: true,
+                exteriorImageUrl: true,
+                interiorImageUrl: true,
+              },
+            },
+            legs: {
+              where: { deletedAt: null },
+              orderBy: { sequence: 'asc' },
+              select: {
+                id: true,
+                sequence: true,
+                departureFbo: { select: FBO_SELECT },
+                arrivalFbo: { select: FBO_SELECT },
+                originAirport: AIRPORT_SELECT,
+                destinationAirport: AIRPORT_SELECT,
+                departureDate: true,
+                departureTime: true,
+                estimatedArrival: true,
+              },
+            },
+            itinerary: {
+              select: {
+                id: true,
+                status: true,
+                confirmedAt: true,
+                sentAt: true,
+                catering: true,
+                groundTransport: true,
+
+                flightTime: true,
+                miles: true,
+                deletedAt: true,
+              },
             },
           },
-          legs: {
-            orderBy: { sequence: 'asc' },
-            select: {
-              id: true,
-              sequence: true,
-              originAirport: AIRPORT_SELECT,
-              destinationAirport: AIRPORT_SELECT,
-              departureDate: true,
-              departureTime: true,
-              estimatedArrival: true,
+        }),
+        this.prisma.invoice.findMany({
+          where: {
+            clientId: client.id,
+            deletedAt: null,
+            status: InvoiceStatus.SENT,
+          },
+          orderBy: [{ issuedAt: 'desc' }, { createdAt: 'desc' }],
+          select: {
+            id: true,
+            reference: true,
+            status: true,
+            amount: true,
+            fetAmount: true,
+            issuedAt: true,
+            dueDate: true,
+            notes: true,
+            wireInstructions: true,
+            createdAt: true,
+            trip: {
+              select: { id: true, reference: true, departureDate: true },
+            },
+            payments: {
+              where: { deletedAt: null },
+              orderBy: [{ paidAt: 'desc' }],
+              select: {
+                id: true,
+                amount: true,
+                paidAt: true,
+                method: true,
+                reference: true,
+              },
             },
           },
-          itinerary: {
-            select: {
-              id: true,
-              status: true,
-              confirmedAt: true,
-              sentAt: true,
-              catering: true,
-              groundTransport: true,
-              departureFbo: true,
-              arrivalFbo: true,
-              flightTime: true,
-              miles: true,
-              deletedAt: true,
+        }),
+        this.prisma.clientCredit.findMany({
+          where: { clientId: client.id, deletedAt: null },
+          select: { type: true, amount: true },
+        }),
+        this.prisma.document.findMany({
+          where: {
+            deletedAt: null,
+            category: { notIn: SENSITIVE_CATEGORIES },
+            OR: [
+              { clientId: client.id },
+              { trip: { is: { clientId: client.id, deletedAt: null } } },
+            ],
+          },
+          orderBy: [{ createdAt: 'desc' }],
+          select: {
+            id: true,
+            title: true,
+            category: true,
+            createdAt: true,
+            trip: { select: { id: true, reference: true } },
+            upload: {
+              select: {
+                id: true,
+                filename: true,
+                contentType: true,
+                size: true,
+                deletedAt: true,
+              },
             },
           },
-        },
-      }),
-      this.prisma.invoice.findMany({
-        where: {
-          clientId: client.id,
-          deletedAt: null,
-          status: InvoiceStatus.SENT,
-        },
-        orderBy: [{ issuedAt: 'desc' }, { createdAt: 'desc' }],
-        select: {
-          id: true,
-          reference: true,
-          status: true,
-          amount: true,
-          fetAmount: true,
-          issuedAt: true,
-          dueDate: true,
-          notes: true,
-        wireInstructions: true,
-          createdAt: true,
-          trip: { select: { id: true, reference: true, departureDate: true } },
-          payments: {
-            where: { deletedAt: null },
-            orderBy: [{ paidAt: 'desc' }],
-            select: { id: true, amount: true, paidAt: true, method: true, reference: true },
-          },
-        },
-      }),
-      this.prisma.clientCredit.findMany({
-        where: { clientId: client.id, deletedAt: null },
-        select: { type: true, amount: true },
-      }),
-      this.prisma.document.findMany({
-        where: {
-          deletedAt: null,
-          category: { notIn: SENSITIVE_CATEGORIES },
-          OR: [
-            { clientId: client.id },
-            { trip: { is: { clientId: client.id, deletedAt: null } } },
-          ],
-        },
-        orderBy: [{ createdAt: 'desc' }],
-        select: {
-          id: true,
-          title: true,
-          category: true,
-          createdAt: true,
-          trip: { select: { id: true, reference: true } },
-          upload: {
-            select: {
-              id: true,
-              filename: true,
-              contentType: true,
-              size: true,
-              deletedAt: true,
-            },
-          },
-        },
-      }),
-    ]);
+        }),
+      ]);
 
     // 1. Price quotes without exposing operatorCost, grossProfit, or marginPercentage
     const quotes = quotesRaw.map((q) => {
@@ -281,8 +325,10 @@ export class ClientPortalService {
         passengers: q.passengers,
         aircraft: q.aircraft,
         quotedAircraft: q.quotedAircraft,
-        exteriorImageUrl: q.exteriorImageUrl ?? q.aircraft?.exteriorImageUrl ?? null,
-        interiorImageUrl: q.interiorImageUrl ?? q.aircraft?.interiorImageUrl ?? null,
+        exteriorImageUrl:
+          q.exteriorImageUrl ?? q.aircraft?.exteriorImageUrl ?? null,
+        interiorImageUrl:
+          q.interiorImageUrl ?? q.aircraft?.interiorImageUrl ?? null,
         basePrice: priced.basePrice,
         fetEnabled: q.fetEnabled,
         fetRate: priced.fetRate,
@@ -301,8 +347,8 @@ export class ClientPortalService {
 
     // 2. Shape trips with live itinerary only
     const trips = tripsRaw.map((t) => {
-      const liveItinerary = t.itinerary && !t.itinerary.deletedAt ? t.itinerary : null;
-      const firstLeg = t.legs[0] ?? null;
+      const liveItinerary =
+        t.itinerary && !t.itinerary.deletedAt ? t.itinerary : null;
       const lastLeg = t.legs[t.legs.length - 1] ?? null;
       return {
         id: t.id,
@@ -325,8 +371,7 @@ export class ClientPortalService {
               sentAt: liveItinerary.sentAt,
               catering: liveItinerary.catering,
               groundTransport: liveItinerary.groundTransport,
-              departureFbo: liveItinerary.departureFbo ?? firstLeg?.originAirport?.assignedFbo ?? null,
-              arrivalFbo: liveItinerary.arrivalFbo ?? lastLeg?.destinationAirport?.assignedFbo ?? null,
+
               flightTime: liveItinerary.flightTime,
               miles: liveItinerary.miles,
             }
@@ -413,7 +458,11 @@ export class ClientPortalService {
    * Allows a client to Approve or Decline an open (`SENT` / `VIEWED`) quote
    * directly from their portal.
    */
-  async respondToQuote(token: string, quoteId: string, input: RespondQuotePortalInput) {
+  async respondToQuote(
+    token: string,
+    quoteId: string,
+    input: RespondQuotePortalInput,
+  ) {
     const client = await this.resolveClient(token);
     const current = await this.prisma.quote.findFirst({
       where: { id: quoteId, clientId: client.id, deletedAt: null },
@@ -430,8 +479,13 @@ export class ClientPortalService {
     if (current.status === QuoteStatus.DRAFT) {
       throw new BadRequestException('This quote is not open for response.');
     }
-    if (current.status === QuoteStatus.APPROVED || current.status === QuoteStatus.REJECTED) {
-      throw new ConflictException(`Quote Q-${current.reference} has already been ${current.status.toLowerCase()}.`);
+    if (
+      current.status === QuoteStatus.APPROVED ||
+      current.status === QuoteStatus.REJECTED
+    ) {
+      throw new ConflictException(
+        `Quote Q-${current.reference} has already been ${current.status.toLowerCase()}.`,
+      );
     }
 
     if (input.decision === 'APPROVE' && current.tripRequestId) {
@@ -451,7 +505,10 @@ export class ClientPortalService {
       }
     }
 
-    const nextStatus = input.decision === 'APPROVE' ? QuoteStatus.APPROVED : QuoteStatus.REJECTED;
+    const nextStatus =
+      input.decision === 'APPROVE'
+        ? QuoteStatus.APPROVED
+        : QuoteStatus.REJECTED;
     const updated = await this.prisma.quote.update({
       where: { id: quoteId },
       data: {
@@ -459,12 +516,19 @@ export class ClientPortalService {
         decidedAt: new Date(),
         decisionNote: input.notes ?? null,
       },
-      select: { id: true, reference: true, status: true, decidedAt: true, decisionNote: true },
+      select: {
+        id: true,
+        reference: true,
+        status: true,
+        decidedAt: true,
+        decisionNote: true,
+      },
     });
 
     await this.audit.record({
       actorId: null,
-      action: input.decision === 'APPROVE' ? 'quote.approved' : 'quote.rejected',
+      action:
+        input.decision === 'APPROVE' ? 'quote.approved' : 'quote.rejected',
       entityType: 'Quote',
       entityId: quoteId,
       metadata: {
@@ -532,11 +596,14 @@ export class ClientPortalService {
       operatorCost: null,
       lineItems: row.lineItems,
     });
-    const photoUrl = row.exteriorImageUrl ?? row.aircraft?.exteriorImageUrl ?? null;
+    const photoUrl =
+      row.exteriorImageUrl ?? row.aircraft?.exteriorImageUrl ?? null;
     const [brand, exteriorPhoto, interiorPhoto] = await Promise.all([
       this.settings.documentBranding(),
       this.settings.readUploadRaster(photoUrl),
-      this.settings.readUploadRaster(row.interiorImageUrl ?? row.aircraft?.interiorImageUrl ?? null),
+      this.settings.readUploadRaster(
+        row.interiorImageUrl ?? row.aircraft?.interiorImageUrl ?? null,
+      ),
     ]);
 
     const body = await renderQuotePdf(
@@ -595,8 +662,7 @@ export class ClientPortalService {
         miles: true,
         catering: true,
         groundTransport: true,
-        departureFbo: true,
-        arrivalFbo: true,
+
         exteriorImageUrl: true,
         interiorImageUrl: true,
         notes: true,
@@ -605,7 +671,9 @@ export class ClientPortalService {
             reference: true,
             status: true,
             departureDate: true,
-            quote: { select: { exteriorImageUrl: true, interiorImageUrl: true } },
+            quote: {
+              select: { exteriorImageUrl: true, interiorImageUrl: true },
+            },
             aircraftDescription: true,
             aircraft: {
               select: {
@@ -619,9 +687,12 @@ export class ClientPortalService {
             operator: { select: { name: true } },
             assignedBroker: BROKER_SELECT,
             legs: {
+              where: { deletedAt: null },
               orderBy: { sequence: 'asc' },
               select: {
                 sequence: true,
+                departureFbo: { select: FBO_SELECT },
+                arrivalFbo: { select: FBO_SELECT },
                 originAirport: AIRPORT_SELECT,
                 destinationAirport: AIRPORT_SELECT,
                 departureDate: true,
@@ -643,8 +714,16 @@ export class ClientPortalService {
 
     const firstLeg = row.trip.legs[0] ?? null;
     const lastLeg = row.trip.legs[row.trip.legs.length - 1] ?? null;
-    const extUrl = row.exteriorImageUrl ?? row.trip.quote?.exteriorImageUrl ?? row.trip.aircraft?.exteriorImageUrl ?? null;
-    const intUrl = row.interiorImageUrl ?? row.trip.quote?.interiorImageUrl ?? row.trip.aircraft?.interiorImageUrl ?? null;
+    const extUrl =
+      row.exteriorImageUrl ??
+      row.trip.quote?.exteriorImageUrl ??
+      row.trip.aircraft?.exteriorImageUrl ??
+      null;
+    const intUrl =
+      row.interiorImageUrl ??
+      row.trip.quote?.interiorImageUrl ??
+      row.trip.aircraft?.interiorImageUrl ??
+      null;
     const [brand, exteriorPhoto, interiorPhoto] = await Promise.all([
       this.settings.documentBranding(),
       this.settings.readUploadRaster(extUrl),
@@ -663,8 +742,7 @@ export class ClientPortalService {
         miles: row.miles,
         catering: row.catering,
         groundTransport: row.groundTransport,
-        departureFbo: row.departureFbo ?? firstLeg?.originAirport?.assignedFbo ?? null,
-        arrivalFbo: row.arrivalFbo ?? lastLeg?.destinationAirport?.assignedFbo ?? null,
+
         notes: row.notes,
         client,
         originAirport: firstLeg?.originAirport ?? null,

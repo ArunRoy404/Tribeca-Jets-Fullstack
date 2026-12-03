@@ -1,4 +1,8 @@
-import type { MarkedSent, SendFailure } from '../../common/email/marked-sent.js';
+import { FBO_SELECT } from '../airports/fbo.select.js';
+import type {
+  MarkedSent,
+  SendFailure,
+} from '../../common/email/marked-sent.js';
 import {
   BadRequestException,
   ConflictException,
@@ -42,18 +46,37 @@ import type {
 } from './dto/itinerary.dto.js';
 
 const ACTOR_SELECT = {
-  select: { id: true, firstName: true, lastName: true, email: true, phone: true },
+  select: {
+    id: true,
+    firstName: true,
+    lastName: true,
+    email: true,
+    phone: true,
+  },
 } satisfies Prisma.UserDefaultArgs;
 
 /** Enough of an airport to show a route code and its FBO default. */
 const AIRPORT_SELECT = {
-  select: { id: true, icao: true, name: true, city: true, assignedFbo: true },
+  select: {
+    id: true,
+    icao: true,
+    name: true,
+    city: true,
+    defaultFbo: { select: FBO_SELECT },
+  },
 } satisfies Prisma.AirportDefaultArgs;
 
 const ITINERARY_LEG_SELECT = {
   where: { deletedAt: null },
   orderBy: { sequence: 'asc' },
   select: {
+    id: true,
+    originAirportId: true,
+    destinationAirportId: true,
+    departureFboId: true,
+    arrivalFboId: true,
+    departureFbo: { select: FBO_SELECT },
+    arrivalFbo: { select: FBO_SELECT },
     sequence: true,
     originAirport: AIRPORT_SELECT,
     destinationAirport: AIRPORT_SELECT,
@@ -92,7 +115,13 @@ const ITINERARY_TRIP_SELECT = {
     operator: { select: { id: true, name: true } },
     aircraftId: true,
     aircraft: {
-      select: { id: true, tailNumber: true, model: true, exteriorImageUrl: true, interiorImageUrl: true },
+      select: {
+        id: true,
+        tailNumber: true,
+        model: true,
+        exteriorImageUrl: true,
+        interiorImageUrl: true,
+      },
     },
     quote: { select: { exteriorImageUrl: true, interiorImageUrl: true } },
     aircraftDescription: true,
@@ -115,8 +144,6 @@ const ITINERARY_SELECT = {
   arrivalTime: true,
   flightTime: true,
   miles: true,
-  departureFbo: true,
-  arrivalFbo: true,
   catering: true,
   groundTransport: true,
   operatorItineraryUrl: true,
@@ -134,7 +161,9 @@ const ITINERARY_SELECT = {
   ...ARCHIVE_ACTOR_SELECT,
 } satisfies Prisma.ItinerarySelect;
 
-type ItineraryRow = Prisma.ItineraryGetPayload<{ select: typeof ITINERARY_SELECT }>;
+type ItineraryRow = Prisma.ItineraryGetPayload<{
+  select: typeof ITINERARY_SELECT;
+}>;
 
 /**
  * Itineraries (#12) — the passenger-facing document for a trip.
@@ -170,7 +199,9 @@ export class ItinerariesService {
 
   /** An archived trip's document is read-only — the same split Notes makes
    * for an archived subject: the record can still be read, never written. */
-  private assertTripLive(row: { trip: { reference: number; deletedAt: Date | null } }): void {
+  private assertTripLive(row: {
+    trip: { reference: number; deletedAt: Date | null };
+  }): void {
     if (row.trip.deletedAt) {
       throw new BadRequestException(
         `TJ-${row.trip.reference} has been archived. Restore the trip to edit this document.`,
@@ -181,7 +212,7 @@ export class ItinerariesService {
   // ---- Shaping --------------------------------------------------------------
 
   private serialise(row: ItineraryRow) {
-    const { trip, exteriorImageUrl, interiorImageUrl, departureFbo, arrivalFbo, ...rest } = row;
+    const { trip, exteriorImageUrl, interiorImageUrl, ...rest } = row;
     const legs = trip.legs;
     const first = legs[0] ?? null;
     const last = legs.length ? legs[legs.length - 1] : null;
@@ -218,13 +249,16 @@ export class ItinerariesService {
       quotePhotos: trip.quote,
       exteriorImageOverride: exteriorImageUrl,
       interiorImageOverride: interiorImageUrl,
-      exteriorImageUrl: exteriorImageUrl ?? trip.quote?.exteriorImageUrl ?? trip.aircraft?.exteriorImageUrl ?? null,
-      interiorImageUrl: interiorImageUrl ?? trip.quote?.interiorImageUrl ?? trip.aircraft?.interiorImageUrl ?? null,
-
-      departureFboOverride: departureFbo,
-      arrivalFboOverride: arrivalFbo,
-      departureFbo: departureFbo ?? first?.originAirport?.assignedFbo ?? null,
-      arrivalFbo: arrivalFbo ?? last?.destinationAirport?.assignedFbo ?? null,
+      exteriorImageUrl:
+        exteriorImageUrl ??
+        trip.quote?.exteriorImageUrl ??
+        trip.aircraft?.exteriorImageUrl ??
+        null,
+      interiorImageUrl:
+        interiorImageUrl ??
+        trip.quote?.interiorImageUrl ??
+        trip.aircraft?.interiorImageUrl ??
+        null,
 
       confirmed: rest.status === ItineraryStatus.CONFIRMED,
     };
@@ -238,7 +272,14 @@ export class ItinerariesService {
       trip: {
         OR: [
           ...(reference !== null ? [{ reference }] : []),
-          { client: searchAcross(term, ['firstName', 'lastName', 'companyName', 'email']) },
+          {
+            client: searchAcross(term, [
+              'firstName',
+              'lastName',
+              'companyName',
+              'email',
+            ]),
+          },
           { aircraft: searchAcross(term, ['tailNumber', 'model']) },
           { operator: searchAcross(term, ['name']) },
         ],
@@ -248,7 +289,10 @@ export class ItinerariesService {
 
   // ---- Reads --------------------------------------------------------------
 
-  async findAll(user: AuthenticatedUser, query: QueryItinerariesInput): Promise<Paginated<unknown>> {
+  async findAll(
+    user: AuthenticatedUser,
+    query: QueryItinerariesInput,
+  ): Promise<Paginated<unknown>> {
     const { skip, take } = toPrismaPagination(query);
     const where: Prisma.ItineraryWhereInput = {
       AND: [
@@ -268,14 +312,26 @@ export class ItinerariesService {
         // date yet must not sit at the top of a "soonest departure" list.
         orderBy:
           query.sortBy === 'departureDate'
-            ? [{ trip: { departureDate: { sort: query.sortOrder, nulls: 'last' } } }, { createdAt: 'desc' }]
+            ? [
+                {
+                  trip: {
+                    departureDate: { sort: query.sortOrder, nulls: 'last' },
+                  },
+                },
+                { createdAt: 'desc' },
+              ]
             : orderByField(query.sortBy, query.sortOrder),
         select: ITINERARY_SELECT,
       }),
       this.prisma.itinerary.count({ where }),
     ]);
 
-    return paginate(rows.map((row) => this.serialise(row)), total, query.page, query.limit);
+    return paginate(
+      rows.map((row) => this.serialise(row)),
+      total,
+      query.page,
+      query.limit,
+    );
   }
 
   /** Archived documents included — the Archived tab links here. */
@@ -296,7 +352,9 @@ export class ItinerariesService {
     const itinerary = await this.findOne(user, id);
     const brand = await this.settings.documentBranding();
     const [logoBuffer, exteriorBuffer, interiorBuffer] = await Promise.all([
-      brand.showLogo && itinerary.logoUrl ? this.settings.readUploadRaster(itinerary.logoUrl) : Promise.resolve(null),
+      brand.showLogo && itinerary.logoUrl
+        ? this.settings.readUploadRaster(itinerary.logoUrl)
+        : Promise.resolve(null),
       this.settings.readUploadRaster(itinerary.exteriorImageUrl),
       this.settings.readUploadRaster(itinerary.interiorImageUrl),
     ]);
@@ -323,10 +381,15 @@ export class ItinerariesService {
   }
 
   async stats(user: AuthenticatedUser) {
-    const scope: Prisma.ItineraryWhereInput = { deletedAt: null, ...this.visibilityScope(user) };
+    const scope: Prisma.ItineraryWhereInput = {
+      deletedAt: null,
+      ...this.visibilityScope(user),
+    };
     const [total, confirmed] = await Promise.all([
       this.prisma.itinerary.count({ where: scope }),
-      this.prisma.itinerary.count({ where: { ...scope, status: ItineraryStatus.CONFIRMED } }),
+      this.prisma.itinerary.count({
+        where: { ...scope, status: ItineraryStatus.CONFIRMED },
+      }),
     ]);
     return { total, confirmed, pending: total - confirmed };
   }
@@ -351,23 +414,26 @@ export class ItinerariesService {
       );
     }
 
-    const { tripId, departureTime, ...fields } = dto;
-    const created = await this.prisma.itinerary.create({
-      data: {
-        tripId,
-        ...fields,
-        createdById: user.id,
-        updatedById: user.id,
-      },
-      select: { id: true },
-    });
-
-    if (departureTime !== undefined) {
-      await this.prisma.tripLeg.updateMany({
-        where: { tripId, sequence: 1 },
-        data: { departureTime, updatedById: user.id },
+    const { tripId, departureTime, legs, ...fields } = dto;
+    const created = await this.prisma.$transaction(async (tx) => {
+      if (legs !== undefined || departureTime !== undefined)
+        await this.trips.updateLegsFromItinerary(
+          tx,
+          user,
+          tripId,
+          legs ?? [],
+          departureTime,
+        );
+      return tx.itinerary.create({
+        data: {
+          tripId,
+          ...fields,
+          createdById: user.id,
+          updatedById: user.id,
+        },
+        select: { id: true },
       });
-    }
+    });
 
     await this.audit.record({
       actorId: user.id,
@@ -399,25 +465,31 @@ export class ItinerariesService {
     const current = await this.findLive(user, id);
     this.assertTripLive(current);
 
-    const { departureTime, ...fields } = dto;
-    await this.prisma.itinerary.update({
-      where: { id },
-      data: { ...fields, updatedById: user.id },
-    });
-
-    if (departureTime !== undefined) {
-      await this.prisma.tripLeg.updateMany({
-        where: { tripId: current.tripId, sequence: 1 },
-        data: { departureTime, updatedById: user.id },
+    const { departureTime, legs, ...fields } = dto;
+    await this.prisma.$transaction(async (tx) => {
+      if (legs !== undefined || departureTime !== undefined)
+        await this.trips.updateLegsFromItinerary(
+          tx,
+          user,
+          current.tripId,
+          legs ?? [],
+          departureTime,
+        );
+      await tx.itinerary.update({
+        where: { id },
+        data: { ...fields, updatedById: user.id },
       });
-    }
+    });
 
     await this.audit.record({
       actorId: user.id,
       action: 'itinerary.updated',
       entityType: 'Itinerary',
       entityId: id,
-      metadata: { tripReference: current.trip.reference, fields: Object.keys(dto) },
+      metadata: {
+        tripReference: current.trip.reference,
+        fields: Object.keys(dto),
+      },
     });
 
     return this.findOne(user, id);
@@ -430,7 +502,11 @@ export class ItinerariesService {
     if (current.status !== ItineraryStatus.CONFIRMED) {
       await this.prisma.itinerary.update({
         where: { id },
-        data: { status: ItineraryStatus.CONFIRMED, confirmedAt: new Date(), updatedById: user.id },
+        data: {
+          status: ItineraryStatus.CONFIRMED,
+          confirmedAt: new Date(),
+          updatedById: user.id,
+        },
       });
       await this.audit.record({
         actorId: user.id,
@@ -468,7 +544,10 @@ export class ItinerariesService {
 
   async remove(user: AuthenticatedUser, id: string): Promise<void> {
     const current = await this.findLive(user, id);
-    await this.prisma.itinerary.update({ where: { id }, data: { ...archiveData(user.id), updatedById: user.id } });
+    await this.prisma.itinerary.update({
+      where: { id },
+      data: { ...archiveData(user.id), updatedById: user.id },
+    });
     await this.audit.record({
       actorId: user.id,
       action: 'itinerary.archived',
@@ -484,7 +563,10 @@ export class ItinerariesService {
       select: { id: true, trip: { select: { reference: true } } },
     });
     if (!row) throw new NotFoundException('Archived itinerary not found');
-    await this.prisma.itinerary.update({ where: { id }, data: { ...restoreData(user.id), updatedById: user.id } });
+    await this.prisma.itinerary.update({
+      where: { id },
+      data: { ...restoreData(user.id), updatedById: user.id },
+    });
     await this.audit.record({
       actorId: user.id,
       action: 'itinerary.restored',
@@ -495,9 +577,16 @@ export class ItinerariesService {
     return this.findOne(user, id);
   }
 
-  async removeMany(user: AuthenticatedUser, ids: string[]): Promise<BulkResult> {
+  async removeMany(
+    user: AuthenticatedUser,
+    ids: string[],
+  ): Promise<BulkResult> {
     const targets = await this.prisma.itinerary.findMany({
-      where: { id: { in: ids }, deletedAt: null, ...this.visibilityScope(user) },
+      where: {
+        id: { in: ids },
+        deletedAt: null,
+        ...this.visibilityScope(user),
+      },
       select: { id: true, trip: { select: { reference: true } } },
     });
     if (targets.length) {
@@ -509,15 +598,28 @@ export class ItinerariesService {
         actorId: user.id,
         action: 'itinerary.bulk_archived',
         entityType: 'Itinerary',
-        metadata: { count: targets.length, tripReferences: targets.map((row) => row.trip.reference) },
+        metadata: {
+          count: targets.length,
+          tripReferences: targets.map((row) => row.trip.reference),
+        },
       });
     }
-    return bulkResult(ids, targets.map((row) => row.id));
+    return bulkResult(
+      ids,
+      targets.map((row) => row.id),
+    );
   }
 
-  async restoreMany(user: AuthenticatedUser, ids: string[]): Promise<BulkResult> {
+  async restoreMany(
+    user: AuthenticatedUser,
+    ids: string[],
+  ): Promise<BulkResult> {
     const targets = await this.prisma.itinerary.findMany({
-      where: { id: { in: ids }, deletedAt: { not: null }, ...this.visibilityScope(user) },
+      where: {
+        id: { in: ids },
+        deletedAt: { not: null },
+        ...this.visibilityScope(user),
+      },
       select: { id: true, trip: { select: { reference: true } } },
     });
     if (targets.length) {
@@ -529,10 +631,16 @@ export class ItinerariesService {
         actorId: user.id,
         action: 'itinerary.bulk_restored',
         entityType: 'Itinerary',
-        metadata: { count: targets.length, tripReferences: targets.map((row) => row.trip.reference) },
+        metadata: {
+          count: targets.length,
+          tripReferences: targets.map((row) => row.trip.reference),
+        },
       });
     }
-    return bulkResult(ids, targets.map((row) => row.id));
+    return bulkResult(
+      ids,
+      targets.map((row) => row.id),
+    );
   }
 
   /**
@@ -558,32 +666,57 @@ export class ItinerariesService {
    * same `send`, and returns what it was before. The caller has already
    * checked `ITINERARIES · SEND`.
    */
-  async markForEmail(user: AuthenticatedUser, id: string): Promise<MarkedSent | null> {
+  async markForEmail(
+    user: AuthenticatedUser,
+    id: string,
+  ): Promise<MarkedSent | null> {
     const before = await this.findOne(user, id);
     const sent = await this.send(user, id);
     return {
       kind: 'ITINERARY',
       id,
       label: `Itinerary for ${sent.tripReference}`,
-      before: { sentAt: before.sentAt?.toISOString() ?? null, sentById: before.sentById },
-      after: { sentAt: sent.sentAt!.toISOString(), updatedAt: sent.updatedAt.toISOString() },
+      before: {
+        sentAt: before.sentAt?.toISOString() ?? null,
+        sentById: before.sentById,
+      },
+      after: {
+        sentAt: sent.sentAt!.toISOString(),
+        updatedAt: sent.updatedAt.toISOString(),
+      },
     };
   }
 
   /** Puts the sent stamp back after its email finally failed, only if nothing changed since. */
-  async undoEmailSent(mark: MarkedSent, failure: SendFailure): Promise<boolean> {
+  async undoEmailSent(
+    mark: MarkedSent,
+    failure: SendFailure,
+  ): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
       const result = await tx.itinerary.updateMany({
-        where: { id: mark.id, deletedAt: null, sentAt: new Date(mark.after.sentAt!), updatedAt: new Date(mark.after.updatedAt) },
-        data: { sentAt: mark.before.sentAt ? new Date(mark.before.sentAt) : null, sentById: mark.before.sentById, updatedById: null },
+        where: {
+          id: mark.id,
+          deletedAt: null,
+          sentAt: new Date(mark.after.sentAt!),
+          updatedAt: new Date(mark.after.updatedAt),
+        },
+        data: {
+          sentAt: mark.before.sentAt ? new Date(mark.before.sentAt) : null,
+          sentById: mark.before.sentById,
+          updatedById: null,
+        },
       });
-      if (result.count) await tx.auditLog.create({ data: {
-        actorId: null, action: 'itinerary.send_undone', entityType: 'Itinerary', entityId: mark.id,
-        metadata: { ...failure },
-      } });
+      if (result.count)
+        await tx.auditLog.create({
+          data: {
+            actorId: null,
+            action: 'itinerary.send_undone',
+            entityType: 'Itinerary',
+            entityId: mark.id,
+            metadata: { ...failure },
+          },
+        });
       return result.count > 0;
     });
   }
-
 }
-

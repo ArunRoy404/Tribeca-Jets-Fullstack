@@ -8,6 +8,7 @@ const LOGO_ID = '3f2b8c1e-9a4d-4e6f-8b2a-1c3d5e7f9a0b';
 const ON_DARK_ID = '7a1c9e3b-2d4f-4a6b-9c8e-0f1a2b3c4d5e';
 
 const row: SettingsRow = {
+  notificationEmailsEnabled: true,
   companyName: 'Tribeca Jets',
   companyTimeZone: DEFAULT_TIME_ZONE,
   companyEmail: 'fly@example.com',

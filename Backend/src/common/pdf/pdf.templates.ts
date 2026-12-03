@@ -1,3 +1,4 @@
+import { drawFboBlock, type PdfFbo } from './pdf.fbo.js';
 import { BRAND_TYPE } from '../brand/design-tokens.js';
 import { drawTable, drawTotalsBlock, drawNotesBlock } from './pdf.blocks.js';
 import {
@@ -174,10 +175,15 @@ export async function renderQuotePdf(
       label: `Federal Excise Tax (${(Number(quote.fetRate) * 100).toFixed(1)}%)`,
       value: formatPdfMoney(quote.fetAmount),
     });
-  drawTotalsBlock(doc, prices, {
-    label: 'Total Charter Investment',
-    value: formatPdfMoney(quote.totalPrice),
-  }, 'Charter Investment Breakdown');
+  drawTotalsBlock(
+    doc,
+    prices,
+    {
+      label: 'Total Charter Investment',
+      value: formatPdfMoney(quote.totalPrice),
+    },
+    'Charter Investment Breakdown',
+  );
 
   if (
     quote.depositAmount !== null &&
@@ -207,10 +213,12 @@ export async function renderQuotePdf(
 // ---- 2. Itinerary PDF -----------------------------------------------------
 
 export interface ItineraryPdfLeg {
+  departureFbo?: PdfFbo | null;
+  arrivalFbo?: PdfFbo | null;
   sequence: number;
-  originAirport?: (PdfAirportSummary & { assignedFbo?: string | null }) | null;
+  originAirport?: (PdfAirportSummary & { defaultFbo?: PdfFbo | null }) | null;
   destinationAirport?:
-    (PdfAirportSummary & { assignedFbo?: string | null }) | null;
+    (PdfAirportSummary & { defaultFbo?: PdfFbo | null }) | null;
   departureDate?: Date | string | null;
   departureTime?: string | null;
 }
@@ -230,8 +238,6 @@ export interface ItineraryPdfData {
   arrivalTime?: string | null;
   flightTime?: string | null;
   miles?: string | null;
-  departureFbo?: string | null;
-  arrivalFbo?: string | null;
   catering?: string | null;
   groundTransport?: string | null;
   operatorItineraryText?: string | null;
@@ -350,13 +356,28 @@ export async function renderItineraryPdf(
   drawKeyValueGrid(
     doc,
     [
-      { label: 'Departure FBO', value: itinerary.departureFbo ?? DASH },
-      { label: 'Arrival FBO', value: itinerary.arrivalFbo ?? DASH },
       { label: 'In-Flight Catering', value: itinerary.catering ?? DASH },
       { label: 'Ground Transport', value: itinerary.groundTransport ?? DASH },
     ],
     2,
   );
+
+  for (const leg of itinerary.legs ?? []) {
+    drawSectionHeading(
+      doc,
+      `Leg ${leg.sequence}: ${airportCodeLabel(leg.originAirport)} → ${airportCodeLabel(leg.destinationAirport)}`,
+    );
+    drawFboBlock(
+      doc,
+      'Departure FBO',
+      leg.departureFbo ?? leg.originAirport?.defaultFbo,
+    );
+    drawFboBlock(
+      doc,
+      'Arrival FBO',
+      leg.arrivalFbo ?? leg.destinationAirport?.defaultFbo,
+    );
+  }
 
   if (itinerary.legs && itinerary.legs.length > 1) {
     drawSectionHeading(doc, 'Flight Legs');

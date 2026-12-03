@@ -46,8 +46,16 @@ const iataSchema = z
  * field sends `""`, and `Number('')` is 0 — a valid-looking coordinate in the
  * Gulf of Guinea that nothing downstream could tell from a real one.
  */
-const LATITUDE = { min: -90, max: 90, rangeMessage: 'Latitude must be between -90 and 90' };
-const LONGITUDE = { min: -180, max: 180, rangeMessage: 'Longitude must be between -180 and 180' };
+const LATITUDE = {
+  min: -90,
+  max: 90,
+  rangeMessage: 'Latitude must be between -90 and 90',
+};
+const LONGITUDE = {
+  min: -180,
+  max: 180,
+  rangeMessage: 'Longitude must be between -180 and 180',
+};
 const RUNWAY = { min: 0, max: 30_000, int: true };
 
 export const queryAirportsSchema = paginationSchema
@@ -73,14 +81,14 @@ export const createAirportSchema = z.object({
   country: z.string().trim().min(1, 'Country is required').max(100),
   /**
    * Required: a charter desk cannot place an aircraft without coordinates and
-   * a runway length. `iata`, `state` and `assignedFbo` stay optional — many
+   * a runway length. `iata`, `state` and `defaultFbo` stay optional — many
    * airports genuinely have no IATA code, most countries have no state, and
    * the "with assigned FBO" stat only means something if an FBO can be absent.
    */
   latitude: requiredNumber('Latitude is required', LATITUDE),
   longitude: requiredNumber('Longitude is required', LONGITUDE),
   longestRunwayFt: requiredNumber('Longest runway is required', RUNWAY),
-  assignedFbo: z.string().trim().max(200).optional(),
+  defaultFboId: z.uuid().nullable().optional(),
   notes: z.string().trim().max(2_000).optional(),
 });
 
@@ -107,8 +115,11 @@ export const updateAirportSchema = z
     // rather than stored, or silently ignored.
     latitude: requiredNumber('Latitude is required', LATITUDE).optional(),
     longitude: requiredNumber('Longitude is required', LONGITUDE).optional(),
-    longestRunwayFt: requiredNumber('Longest runway is required', RUNWAY).optional(),
-    assignedFbo: z.string().trim().max(200).nullable().optional(),
+    longestRunwayFt: requiredNumber(
+      'Longest runway is required',
+      RUNWAY,
+    ).optional(),
+    defaultFboId: z.uuid().nullable().optional(),
     notes: z.string().trim().max(2_000).nullable().optional(),
   })
   .refine((value) => Object.keys(value).length > 0, {

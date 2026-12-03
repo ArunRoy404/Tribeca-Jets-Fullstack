@@ -1,3 +1,4 @@
+import { FBO_SELECT } from './fbo.select.js';
 import {
   BadRequestException,
   ConflictException,
@@ -45,7 +46,8 @@ const AIRPORT_SELECT = {
   latitude: true,
   longitude: true,
   longestRunwayFt: true,
-  assignedFbo: true,
+  defaultFboId: true,
+  defaultFbo: { select: { id: true, name: true } },
   notes: true,
   createdAt: true,
   createdById: true,
@@ -65,6 +67,7 @@ const ACTOR_SELECT = {
 
 const AIRPORT_DETAIL_SELECT = {
   ...AIRPORT_SELECT,
+  defaultFbo: { select: FBO_SELECT },
   createdBy: ACTOR_SELECT,
   updatedBy: ACTOR_SELECT,
 } satisfies Prisma.AirportSelect;
@@ -108,7 +111,13 @@ export class AirportsService {
       // /archived route would duplicate every filter and sort param.
       ...archiveFilter(query.archived),
       ...equalsAny(query, ['country']),
-      ...searchAcross(query.search, ['icao', 'iata', 'name', 'city', 'country']),
+      ...searchAcross(query.search, [
+        'icao',
+        'iata',
+        'name',
+        'city',
+        'country',
+      ]),
     };
 
     const [rows, total] = await this.prisma.$transaction([
@@ -146,7 +155,10 @@ export class AirportsService {
     // theirs to see, so the count is absent rather than zero.
     // Without a caller (another module resolving an airport) there is no
     // screen to show it on, so it is not counted.
-    const trips = !user || isPartner(user.role) ? null : await this.countTripsThroughAirport(id);
+    const trips =
+      !user || isPartner(user.role)
+        ? null
+        : await this.countTripsThroughAirport(id);
     return { ...this.serialise(row as AirportRow), trips };
   }
 
@@ -158,13 +170,18 @@ export class AirportsService {
       legs: {
         some: {
           deletedAt: null,
-          OR: [{ originAirportId: airportId }, { destinationAirportId: airportId }],
+          OR: [
+            { originAirportId: airportId },
+            { destinationAirportId: airportId },
+          ],
         },
       },
     };
     const [total, thisYear] = await this.prisma.$transaction([
       this.prisma.trip.count({ where }),
-      this.prisma.trip.count({ where: { ...where, departureDate: { gte: yearStart } } }),
+      this.prisma.trip.count({
+        where: { ...where, departureDate: { gte: yearStart } },
+      }),
     ]);
     return { total, thisYear };
   }
@@ -182,9 +199,17 @@ export class AirportsService {
   async usable(id: string, label: string) {
     const row = await this.prisma.airport.findFirst({
       where: { id },
-      select: { id: true, icao: true, name: true, latitude: true, longitude: true, deletedAt: true },
+      select: {
+        id: true,
+        icao: true,
+        name: true,
+        latitude: true,
+        longitude: true,
+        deletedAt: true,
+      },
     });
-    if (!row) throw new BadRequestException(`That ${label} airport does not exist`);
+    if (!row)
+      throw new BadRequestException(`That ${label} airport does not exist`);
     if (row.deletedAt) {
       throw new BadRequestException(
         `${row.icao} has been archived. Restore it on the Airports screen, or pick another ${label} airport.`,
@@ -199,6 +224,23 @@ export class AirportsService {
     };
   }
 
+  async assertFbo(
+    id: string,
+    airportId: string,
+    label: string,
+    tx: Prisma.TransactionClient = this.prisma,
+  ) {
+    const row = await tx.airportFbo.findFirst({
+      where: { id },
+      select: { id: true, airportId: true, deletedAt: true },
+    });
+    if (!row || row.deletedAt || row.airportId !== airportId)
+      throw new BadRequestException(
+        `${label} must be a live FBO at the selected airport`,
+      );
+    return row;
+  }
+
   /** The four tiles above the airports table. */
   async stats() {
     const where: Prisma.AirportWhereInput = { deletedAt: null };
@@ -209,7 +251,7 @@ export class AirportsService {
       // An empty string is not an assigned FBO. Checking only for null would
       // count a row someone saved with the field blank.
       this.prisma.airport.count({
-        where: { ...where, NOT: { assignedFbo: null }, assignedFbo: { not: '' } },
+        where: { ...where, defaultFboId: { not: null } },
       }),
     ]);
 
@@ -256,6 +298,10 @@ export class AirportsService {
    */
   async create(actor: AuthenticatedUser, dto: CreateAirportInput) {
     await this.assertIcaoAvailable(dto.icao);
+    if (dto.defaultFboId)
+      throw new BadRequestException(
+        'Create the airport before choosing its default FBO',
+      );
 
     const airport = await this.prisma.airport.create({
       data: { ...dto, createdById: actor.id, updatedById: actor.id },
@@ -276,12 +322,18 @@ export class AirportsService {
   async update(actor: AuthenticatedUser, id: string, dto: UpdateAirportInput) {
     const target = await this.prisma.airport.findFirst({
       where: { id, deletedAt: null },
-      select: { id: true, icao: true, name: true },
+      select: { id: true, icao: true, name: true, defaultFboId: true },
     });
     if (!target) throw new NotFoundException('Airport not found');
+    if (dto.defaultFboId && dto.defaultFboId !== target.defaultFboId)
+      await this.assertFbo(dto.defaultFboId, id, 'default FBO');
 
     if (dto.icao && dto.icao !== target.icao) {
       await this.assertIcaoAvailable(dto.icao);
+      if (dto.defaultFboId)
+        throw new BadRequestException(
+          'Create the airport before choosing its default FBO',
+        );
     }
 
     const airport = await this.prisma.airport.update({
@@ -365,7 +417,10 @@ export class AirportsService {
       });
     }
 
-    return bulkResult(ids, targets.map((row) => row.id));
+    return bulkResult(
+      ids,
+      targets.map((row) => row.id),
+    );
   }
 
   /**
@@ -405,7 +460,10 @@ export class AirportsService {
       });
     }
 
-    return bulkResult(ids, targets.map((row) => row.id));
+    return bulkResult(
+      ids,
+      targets.map((row) => row.id),
+    );
   }
 
   /**

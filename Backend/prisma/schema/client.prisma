@@ -38,6 +38,9 @@ model Client {
 
   leadSource LeadSource @default(DIRECT)
   leadSourceOther String?
+  referredByUserId String? @db.Uuid
+  referredByUser User? @relation("ClientReferrer", fields: [referredByUserId], references: [id], onDelete: SetNull)
+  referredByName String? @db.VarChar(200)
   leadStage  LeadStage  @default(NEW)
 
   /// Currently responsible broker; brokers only see rows where this is them.
@@ -132,6 +135,7 @@ model Client {
   @@index([status, deletedAt])
   @@index([nextFollowUpAt])
   @@index([email])
+  @@index([referredByUserId])
   @@index([lastName, firstName])
   @@map("clients")
 }

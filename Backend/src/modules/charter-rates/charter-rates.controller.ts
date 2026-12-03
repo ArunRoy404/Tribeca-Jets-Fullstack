@@ -57,7 +57,7 @@ export class CharterRatesController {
   @ApiOperation({
     summary: 'Estimate a route for every aircraft category',
     description:
-      'Great-circle distance between the two airports, then per category: flight hours at its average speed, billed hours (never below its minimum), and estimated operator cost from its hourly rate — doubled for a round trip. A category without a rate returns `estimate: null`, never $0. `fitsParty` compares the passengers to the category\'s typical seats. Winds, routing and positioning are not modelled. Nothing is saved. Both airports must exist and be live — an archived one is a 400 naming it. Needs Quotes · View money.',
+      "Great-circle distance between the two airports, then per category: flight hours at its average speed, billed hours with optional per-leg, per-day or per-trip minimums (off by default), and estimated operator cost from its hourly rate. Round trips have two flight legs; a per-trip or per-day minimum applies to the whole journey. A category without a rate returns `estimate: null`, never $0. `fitsParty` compares the passengers to the category's typical seats. Winds, routing and positioning are not modelled. Nothing is saved. Both airports must exist and be live — an archived one is a 400 naming it. Needs Quotes · View money.",
   })
   estimate(@Body() body: EstimateDto) {
     return this.rates.estimate(body);

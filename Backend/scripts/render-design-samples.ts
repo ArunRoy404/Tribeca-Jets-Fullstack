@@ -74,30 +74,18 @@ for (const variant of [
   );
   await mail.sendPasswordResetCode(recipient, 'Jordan', '654321', 10);
   await mail.sendPasswordChangedNotice(recipient, 'Jordan');
-  await mail.sendTripAssignment(
-    recipient,
-    'Jordan',
-    42,
-    'Alex Morgan',
-    'Nov 29, 2026',
-    'sample-trip',
-  );
-  await mail.sendTripApprovalNotification(
-    recipient,
-    'Jordan',
-    'Sam Avery',
-    42,
-    'Alex Morgan',
-    'sample-trip',
-  );
-  await mail.sendTripApprovalDecisionNotice(
-    recipient,
-    'Jordan',
-    42,
-    false,
-    'Please confirm the departure slot.',
-    'sample-trip',
-  );
+  for (const [eyebrow, title] of [
+    ['Trip assigned', 'Trip TJ-42 assigned'],
+    ['Approval requested', 'Trip TJ-42 needs approval'],
+    ['Approval decision', 'Trip TJ-42 declined'],
+  ]) {
+    await mail.sendNotification(recipient, 'Jordan', {
+      eyebrow: eyebrow!,
+      title: title!,
+      body: 'Please confirm the departure slot.',
+      link: '/dashboard/trips/sample-trip',
+    });
+  }
   await mail.enqueue(
     {
       to: recipient,
@@ -193,8 +181,23 @@ const itinerary = {
   destinationAirport,
   aircraft: quote.aircraft,
   operator: quote.operator,
-  departureFbo: 'Example Departure FBO',
-  arrivalFbo: 'Example Arrival FBO',
+  legs: [
+    {
+      sequence: 1,
+      originAirport,
+      destinationAirport,
+      departureDate: '2026-12-04',
+      departureTime: '14:30',
+      departureFbo: {
+        name: 'Example Departure FBO',
+        addressLine: '100 Aviation Way',
+        city: 'Sample City',
+        phone: '+1 212 555 0100',
+        email: 'ops@example.com',
+      },
+      arrivalFbo: { name: 'Example Arrival FBO' },
+    },
+  ],
   catering: 'Vegetarian lunch',
   groundTransport: 'Car at arrival',
   passengers: [

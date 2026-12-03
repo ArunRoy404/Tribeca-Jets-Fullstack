@@ -15,7 +15,10 @@ const handler = (name: keyof AirportsController) =>
 describe('airports routes', () => {
   it('reads need only a session', () => {
     for (const name of ['findAll', 'stats', 'countries', 'findOne'] as const) {
-      expect(Reflect.getMetadata(ACCESS_KEY, handler(name)), name).toBeUndefined();
+      expect(
+        Reflect.getMetadata(ACCESS_KEY, handler(name)),
+        name,
+      ).toBeUndefined();
     }
   });
 
@@ -29,7 +32,13 @@ describe('airports routes', () => {
       restoreMany: Action.ARCHIVE,
     } as const;
     for (const [name, action] of Object.entries(expected)) {
-      expect(Reflect.getMetadata(ACCESS_KEY, handler(name as keyof AirportsController)), name).toEqual({
+      expect(
+        Reflect.getMetadata(
+          ACCESS_KEY,
+          handler(name as keyof AirportsController),
+        ),
+        name,
+      ).toEqual({
         module: Module.AIRPORTS,
         action,
       });
@@ -40,16 +49,28 @@ describe('airports routes', () => {
 describe('PATCH /airports validation', () => {
   it('changes a required number but never clears it', async () => {
     const { updateAirportSchema } = await import('./dto/airport.dto.js');
-    expect(updateAirportSchema.safeParse({ latitude: 40.85 }).success).toBe(true);
-    expect(updateAirportSchema.safeParse({ notes: 'Curfew 23:00' }).success).toBe(true);
+    expect(updateAirportSchema.safeParse({ latitude: 40.85 }).success).toBe(
+      true,
+    );
+    expect(
+      updateAirportSchema.safeParse({ notes: 'Curfew 23:00' }).success,
+    ).toBe(true);
     for (const field of ['latitude', 'longitude', 'longestRunwayFt']) {
-      expect(updateAirportSchema.safeParse({ [field]: null }).success, field).toBe(false);
-      expect(updateAirportSchema.safeParse({ [field]: '' }).success, field).toBe(false);
+      expect(
+        updateAirportSchema.safeParse({ [field]: null }).success,
+        field,
+      ).toBe(false);
+      expect(
+        updateAirportSchema.safeParse({ [field]: '' }).success,
+        field,
+      ).toBe(false);
     }
   });
 
   it('still clears a genuinely optional field', async () => {
     const { updateAirportSchema } = await import('./dto/airport.dto.js');
-    expect(updateAirportSchema.parse({ assignedFbo: null })).toEqual({ assignedFbo: null });
+    expect(updateAirportSchema.parse({ defaultFboId: null })).toEqual({
+      defaultFboId: null,
+    });
   });
 });

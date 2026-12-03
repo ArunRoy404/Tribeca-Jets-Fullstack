@@ -37,6 +37,9 @@ model Notification {
 /// What happened. A new kind is a value here and a call to `notify()` from
 /// the module where it happens.
 enum NotificationKind {
+  TRIP_APPROVAL_REQUESTED
+  TRIP_APPROVAL_DECIDED
+  TRIP_ASSIGNED
   /// A trip was booked — every Admin and Super Admin (R2-T5).
   TRIP_BOOKED
   /// An email the person sent was finally refused by the mail server (R1-05).

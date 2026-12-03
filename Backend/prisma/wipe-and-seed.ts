@@ -199,7 +199,7 @@ async function main(): Promise<void> {
       latitude: 40.8508,
       longitude: -74.0613,
       longestRunwayFt: 7000,
-      assignedFbo: 'Signature Flight Support',
+      fboName: 'Signature Flight Support',
       notes: 'Primary departure airport for NYC clients.',
     },
     {
@@ -212,7 +212,7 @@ async function main(): Promise<void> {
       latitude: 26.6832,
       longitude: -80.0956,
       longestRunwayFt: 10008,
-      assignedFbo: 'Atlantic Aviation',
+      fboName: 'Atlantic Aviation',
       notes: 'Key winter hub for South Florida private aviation traffic.',
     },
     {
@@ -225,7 +225,7 @@ async function main(): Promise<void> {
       latitude: 25.7959,
       longitude: -80.287,
       longestRunwayFt: 13016,
-      assignedFbo: 'Signature Aviation',
+      fboName: 'Signature Aviation',
       notes: 'Heavy commercial and cargo traffic hub.',
     },
     {
@@ -238,7 +238,7 @@ async function main(): Promise<void> {
       latitude: 34.2098,
       longitude: -118.4899,
       longestRunwayFt: 8001,
-      assignedFbo: 'Castle & Cooke Aviation',
+      fboName: 'Castle & Cooke Aviation',
       notes: "World's busiest dedicated general aviation airport.",
     },
     {
@@ -251,7 +251,7 @@ async function main(): Promise<void> {
       latitude: 36.084,
       longitude: -115.1537,
       longestRunwayFt: 14515,
-      assignedFbo: 'Signature Flight Support',
+      fboName: 'Signature Flight Support',
       notes: 'High traffic during major conventions and events.',
     },
     {
@@ -264,15 +264,15 @@ async function main(): Promise<void> {
       latitude: 51.47,
       longitude: -0.4543,
       longestRunwayFt: 12799,
-      assignedFbo: 'Signature Flight Support',
+      fboName: 'Signature Flight Support',
       notes: 'Slot controlled. 24/7 UK Border Force available.',
     },
   ];
 
-  for (const airport of airports) {
-    await prisma.airport.create({
-      data: { ...airport, createdById: superAdmin.id, updatedById: superAdmin.id },
-    });
+  for (const { fboName, ...airport } of airports) {
+    const row = await prisma.airport.create({ data: { ...airport, createdById: superAdmin.id, updatedById: superAdmin.id } });
+    const fbo = await prisma.airportFbo.create({ data: { airportId: row.id, name: fboName, createdById: superAdmin.id, updatedById: superAdmin.id } });
+    await prisma.airport.update({ where: { id: row.id }, data: { defaultFboId: fbo.id, updatedById: superAdmin.id } });
   }
 
   console.log('5. Seeding operators (curated set)...');

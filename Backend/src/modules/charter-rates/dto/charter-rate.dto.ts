@@ -61,6 +61,28 @@ export const estimateSchema = z
       int: true,
     }),
     roundTrip: z.boolean().default(false),
+    minimum: z
+      .object({
+        mode: z.enum(['NONE', 'PER_LEG', 'PER_DAY', 'PER_TRIP']),
+        hours: optionalNumber('Minimum hours must be between 0.1 and 24', {
+          min: 0.1,
+          max: 24,
+        }).refine(
+          (v) =>
+            v === undefined || Math.abs(v * 10 - Math.round(v * 10)) < 1e-8,
+          'Use one decimal place',
+        ),
+        days: optionalNumber('Days must be a whole number from 1 to 60', {
+          min: 1,
+          max: 60,
+          int: true,
+        }),
+      })
+      .refine((v) => v.mode !== 'PER_DAY' || v.days !== undefined, {
+        path: ['days'],
+        message: 'Days are required for a per-day minimum',
+      })
+      .optional(),
   })
   .refine((value) => value.originAirportId !== value.destinationAirportId, {
     message: 'Origin and destination must be different airports',
@@ -81,4 +103,6 @@ export const queryCharterRatesSchema = paginationSchema
   .pick({ page: true, limit: true })
   .strict();
 export type QueryCharterRatesInput = z.infer<typeof queryCharterRatesSchema>;
-export class QueryCharterRatesDto extends createZodDto(queryCharterRatesSchema) {}
+export class QueryCharterRatesDto extends createZodDto(
+  queryCharterRatesSchema,
+) {}

@@ -149,6 +149,10 @@ model Trip {
 /// is destroyed, and "what was the original routing?" is a question a charter
 /// desk gets asked.
 model TripLeg {
+  departureFboId String? @db.Uuid
+  departureFbo AirportFbo? @relation("LegDepartureFbo", fields: [departureFboId], references: [id], onDelete: SetNull)
+  arrivalFboId String? @db.Uuid
+  arrivalFbo AirportFbo? @relation("LegArrivalFbo", fields: [arrivalFboId], references: [id], onDelete: SetNull)
   id String @id @default(uuid()) @db.Uuid
 
   tripId String @db.Uuid

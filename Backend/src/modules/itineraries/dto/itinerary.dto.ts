@@ -1,9 +1,25 @@
 import { z } from 'zod';
 import { createZodDto } from '../../../common/dto/zod-dto.js';
-import { paginationSchema, sortableBy } from '../../../common/dto/pagination.dto.js';
+import {
+  paginationSchema,
+  sortableBy,
+} from '../../../common/dto/pagination.dto.js';
 import { archiveQuerySchema } from '../../../common/database/archive.js';
 import { uploadUrl } from '../../../common/dto/uploads.js';
 import { ItineraryStatus } from '../../../generated/prisma/enums.js';
+
+const itineraryLegs = z
+  .array(
+    z.object({
+      id: z.uuid(),
+      originAirportId: z.uuid(),
+      destinationAirportId: z.uuid(),
+      departureFboId: z.uuid().nullable().optional(),
+      arrivalFboId: z.uuid().nullable().optional(),
+    }),
+  )
+  .max(20)
+  .optional();
 
 /** Columns a caller may sort by. `departureDate` is the trip's own column,
  * special-cased in the service the same way Trips sorts by it. */
@@ -41,6 +57,7 @@ const clockTime = z
  */
 export const createItinerarySchema = z.object({
   tripId: z.uuid('Choose the trip this document is for'),
+  legs: itineraryLegs,
 
   logoUrl: uploadUrl.optional(),
 
@@ -50,8 +67,6 @@ export const createItinerarySchema = z.object({
   miles: z.string().trim().max(20).optional(),
 
   /** Overrides the airport's own assigned FBO for this document only. */
-  departureFbo: z.string().trim().max(200).optional(),
-  arrivalFbo: z.string().trim().max(200).optional(),
 
   catering: z.string().trim().max(300).optional(),
   groundTransport: z.string().trim().max(300).optional(),
@@ -77,15 +92,13 @@ export class CreateItineraryDto extends createZodDto(createItinerarySchema) {}
  */
 export const updateItinerarySchema = z
   .object({
+    legs: itineraryLegs,
     logoUrl: uploadUrl.nullable().optional(),
 
     departureTime: clockTime.nullable().optional(),
-  arrivalTime: clockTime.nullable().optional(),
+    arrivalTime: clockTime.nullable().optional(),
     flightTime: z.string().trim().max(20).nullable().optional(),
     miles: z.string().trim().max(20).nullable().optional(),
-
-    departureFbo: z.string().trim().max(200).nullable().optional(),
-    arrivalFbo: z.string().trim().max(200).nullable().optional(),
 
     catering: z.string().trim().max(300).nullable().optional(),
     groundTransport: z.string().trim().max(300).nullable().optional(),
