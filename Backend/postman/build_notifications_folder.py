@@ -126,7 +126,7 @@ def build(owner: Session, broker: Session, anonymous: Session) -> dict:
             'request': {
                 'method': 'GET', 'header': [], 'url': url('/notifications', LIST_QUERY),
                 'description': (
-                    'Yours only, newest first: `kind` (TRIP_BOOKED | EMAIL_FAILED), `title`, `body`, `link` (an app '
+                    'Yours only, newest first: `kind` (TRIP_APPROVAL_REQUESTED | TRIP_APPROVAL_DECIDED | TRIP_ASSIGNED | TRIP_BOOKED | EMAIL_FAILED | FOLLOW_UP_DUE | INVOICE_DUE | INVOICE_OVERDUE | OPERATOR_BILL_DUE | OPERATOR_BILL_OVERDUE | QUOTE_EXPIRING | FLIGHT_STATUS), `title`, `body`, `link` (an app '
                     'path), `readAt` (null while unread), `createdAt`, `createdBy` (who caused it; null for the '
                     'system). No permission: every route acts on your own rows.'),
             },
