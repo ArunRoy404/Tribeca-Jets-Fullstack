@@ -37,10 +37,10 @@ SECTIONS_DOC = """One set of settings for the whole company (owner's decision, 7
 | Section | Fields | Read by |
 |---|---|---|
 | `company` | `companyName`, `companyTimeZone` (IANA name, default `America/New_York` — "today" for anyone without their own; never in the public branding), `companyEmail`, `website`, `phone`, `address`, `clientServicesLabel`, `logoUrl`, `showContactBlock`, `logoOnDocuments`, `showBrokerContact` | The public branding (every sidebar, the sign-in page); documents when they are built |
-| `defaults` | `defaultMarkupPercent`, `quoteValidityHours`, `defaultFetPercent`, `applyFetByDefault`, `followUpIntervalDays`, `defaultLeadStage`, `defaultQuoteTerms` | Quotes, Trips, Clients and Leads — each when its module is reviewed. **New records only.** |
+| `defaults` | `defaultMarkupPercent`, `quoteValidityHours`, `defaultFetPercent`, `followUpIntervalDays`, `defaultLeadStage`, `defaultQuoteTerms` | Quotes, Trips, Clients and Leads — each when its module is reviewed. **New records only.** |
 | `security` | `idleLogoutEnabled`, `idleTimeoutMinutes`, `idleWarningMinutes`, `showIdleWarning`, `requireAdminTwoFactor` | Auth, now: whether idle sign-out happens at all (`idleLogoutEnabled`, true/false — off, the browser runs no timer and the API stops refusing idle sessions), the idle limit, the warning (`/auth/me` → `session`) and sign-in |
 | `rateLimits` | `failedSignInLimit`, `failedSignInWindowMinutes`, `signInLockoutMinutes`, `failedSignInScope`, `codeSendLimit`, `codeSendWindowMinutes`, `codeAttemptLimit` | Auth, now: **only failures are limited** (15 Oct 2026). A wrong password counts (an unknown email too); a correct sign-in is never limited and clears the count. The failure that reaches the limit, and every attempt during the pause, answers 429 saying how long. Codes emailed (two-factor resends, reset codes) are counted per address; wrong guesses per code. A wrong current password on My Account follows the same limit, counted apart. |
-| `notifications` | `notificationEmailsEnabled` (boolean, default true; controls all notification emails), `flightAlertsToBrokers`, `followUpReminders`, `paymentReminders`, `quoteExpiryReminders`, `quoteExpiryWarningHours`, `paymentReminderDays`, `followUpReminderMinutes` | Read by NotificationsService, RemindersService and FlightTrackingService.update |
+| `notifications` | `notificationEmailsEnabled` (boolean, default true; controls all notification emails), `flightAlertsToBrokers`, `followUpReminders`, `paymentReminders`, `quoteExpiryReminders`, `quoteExpiryWarningHours`, `paymentReminderDays`, `followUpReminderMinutes`, `fetDueDays` (integer 0–365, default 14), `fetWarningDays` (integer 0–365, default 3), `fetReminders` (boolean, default true) | Read by FET allocation/deadlines and NotificationsService, RemindersService and FlightTrackingService.update |
 
 **Fixed choices (case-sensitive numbers):** `quoteValidityHours` 12 · 24 · 48 · 72 · 168 — `followUpIntervalDays` 1 · 2 · 3 · 5 · 7 — `idleTimeoutMinutes` 5 · 10 · 15 · 30 · 60 — `idleWarningMinutes` 1 · 2 · 5 (less than the timeout) — `quoteExpiryWarningHours` 1 · 2 · 4 · 12 · 24 — `paymentReminderDays` 0 · 1 · 3 · 7 — `followUpReminderMinutes` 0 · 15 · 60 · 1440 — `failedSignInLimit` 3 · 5 · 10 · 20 · `null` (Never) — `failedSignInWindowMinutes` 5 · 15 · 30 · 60 — `signInLockoutMinutes` 1 · 5 · 15 · 30 · 60 · 1440 — `codeSendLimit` 3 · 5 · 10 · `null` — `codeSendWindowMinutes` 15 · 30 · 60 — `codeAttemptLimit` 3 · 5 · 10 · `null`. `failedSignInScope`: ACCOUNT_AND_IP (default — one email on one network) | ACCOUNT (one email from anywhere) | IP (everyone on one network). A `null` limit is \"Never\": nothing is counted, and a pause already running lifts. `defaultLeadStage`: NEW | CONTACTED | QUALIFIED | PROPOSAL | QUOTED | WON | LOST.
 
@@ -73,7 +73,7 @@ def capture() -> dict:
     cap['desk_anonymous'] = anonymous.request('GET', '/settings/desk-defaults')
 
     probe_validity = 48 if saved['defaults']['quoteValidityHours'] != 48 else 72
-    cap['patch_body'] = {'defaults': {'quoteValidityHours': probe_validity}, 'notifications': {'notificationEmailsEnabled': not saved['notifications']['notificationEmailsEnabled']}}
+    cap['patch_body'] = {'defaults': {'quoteValidityHours': probe_validity}, 'notifications': {'notificationEmailsEnabled': not saved['notifications']['notificationEmailsEnabled'], 'fetDueDays': 14, 'fetWarningDays': 3, 'fetReminders': not saved['notifications']['fetReminders']}}
     cap['patch'] = owner.request('PATCH', '/settings', cap['patch_body'])
     cap['patch_option'] = owner.request('PATCH', '/settings', {'defaults': {'quoteValidityHours': 36}})
     cap['patch_key'] = owner.request('PATCH', '/settings', {'defaults': {'quoteValidity': 48}})
@@ -327,7 +327,7 @@ def build(cap: dict) -> dict:
                 'name': '07 · Desk defaults (broker)',
                 'event': [script('prerequest', sign_in_as('brokerEmail', 'broker')), script('test', [
                     "pm.test('200 OK', () => pm.response.to.have.status(200));",
-                    "pm.test('six defaults only', () => pm.expect(Object.keys(pm.response.json().data)).to.have.members(['quoteValidityHours', 'defaultFetPercent', 'applyFetByDefault', 'defaultQuoteTerms', 'defaultLeadStage', 'followUpIntervalDays']));",
+                    "pm.test('five defaults only', () => pm.expect(Object.keys(pm.response.json().data)).to.have.members(['quoteValidityHours', 'defaultFetPercent', 'defaultQuoteTerms', 'defaultLeadStage', 'followUpIntervalDays']));",
                 ])],
                 'request': {'method': 'GET', 'header': [], 'url': url('/settings/desk-defaults'),
                             'description': 'Open to signed-in staff, including broker and assistant; referral agents are refused. Exactly six form defaults. No markup, company banking or security fields. Margin policy is applied on the server by Quotes suggested-price.'},

@@ -160,6 +160,16 @@ def main() -> None:
     captured += bool(set_body(ex['400 · Unsortable column'], *owner.request('GET', '/clients?sortBy=notAColumn')))
     captured += bool(set_body(ex['401 · Not signed in'], *anon.request('GET', '/clients')))
 
+    # B12a: real referred-client filter, under the same scoped list.
+    list_request = by_name['01 · List clients']
+    referred_path = '/clients?referred=true'
+    referred_example = example('200 · Referred clients', 'GET', referred_path, *owner.request('GET', referred_path))
+    list_request['response'] = [r for r in list_request['response'] if r['name'] != referred_example['name']] + [referred_example]
+    params = list_request['request']['url'].setdefault('query', [])
+    for param in [{'key': 'referred', 'value': 'true', 'disabled': True, 'description': 'Optional true/false; omitted by default. REFERRAL clients with a referrer on file, scoped as always.'}, {'key': 'referredByUserId', 'value': '', 'disabled': True, 'description': 'Optional referrer UUID; omitted by default. Keeps the caller client reach.'}]:
+        params[:] = [p for p in params if p['key'] != param['key']]
+        params.append(param)
+
     # 02 · Client tiles
     ex = examples('02 · Client tiles')
     captured += bool(set_body(ex['200 · Tiles'], *owner.request('GET', '/clients/stats')))
