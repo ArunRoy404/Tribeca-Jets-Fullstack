@@ -436,3 +436,35 @@ Reminders run every five minutes, so allow up to five minutes per check.
   the trip's broker is told at once. Change it as that broker: no notice.
 - [ ] **Switches.** Turn one reminder off: it stops. Turn the email
   switch off: bell only.
+
+## B11 — Invoices without a trip, credit before FET (3 Dec 2026) · one migration
+
+Built by Codex, which hit its usage limit during its final checks (no
+Codex report was written); review and finish by Claude (3 Dec). Migrations
+B8–B11 test-applied together to a throwaway copy: clean, empty schema
+diff. **Not yet applied to the dev database or the Postman copy.**
+
+- [ ] **Invoice without a trip.** Invoices → New → "No trip": pick a
+  client, type "Catering 12 Dec", $1,000, tick Charge FET. Saved: FET
+  $75.00 (at the Settings rate), total $1,075.00. Without a description
+  or client it refuses, naming the field.
+- [ ] **Rate copied once.** Change the FET rate in Settings; the invoice
+  above keeps 7.5%. Edit its amount to $2,000: FET becomes $150.00.
+- [ ] **Lists.** The invoice shows its description where a trip would be;
+  "No trip" in the filter finds it; a broker sees it only if they can see
+  that client.
+- [ ] **Reports** show "Other invoiced (no trip)" once it is sent, by issue
+  date; trip revenue does not change.
+- [ ] **Credit before FET.** A client with $5,000 credit; a trip at
+  $20,000 base with FET on. Client → Credit → apply $5,000 to that trip,
+  "Reduce the taxable amount" ticked. The trip's financials show credit
+  −$5,000 (before FET), FET on $15,000 = $1,125, amount due $16,125.
+  Profit is unchanged.
+- [ ] **After FET.** Edit the credit and untick: FET goes back to $1,500,
+  amount due $16,500.
+- [ ] **Limits.** Applying more than the charter price before FET is
+  refused. Invoicing the trip is capped at the amount due, and the message
+  mentions the credit. Withdraw the credit and restore it: the same
+  limits apply.
+- [ ] **No payment.** The credit does not appear as a payment on any
+  invoice or in Transactions' cash, and starts no reminder.

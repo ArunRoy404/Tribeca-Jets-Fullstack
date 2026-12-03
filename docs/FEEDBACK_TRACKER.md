@@ -174,9 +174,9 @@ this section is the record of what is actually true.
 
 | ID | What to do | Status |
 |---|---|---|
-| R2-F1b | **Apply credit to an invoice**: one transaction writes an invoice payment (new method `CLIENT_CREDIT`) and a linked credit APPLICATION; both balance guards apply | open — Ari Q3 |
+| R2-F1b | **Apply credit to an invoice**: one transaction writes an invoice payment (new method `CLIENT_CREDIT`) and a linked credit APPLICATION; both balance guards apply | done differently (B11, 3 Dec) — **Ari Q3: a credit is not a payment.** A credit applied to a trip lowers its amount due and, "before FET" by default, its taxable base (`priceQuote`); profit unchanged; Anthony to confirm |
 | R2-F3 | **Email any invoice** (draft or sent, PDF attached, shared compose form); marks it Sent only when delivered | done (B6, 29 Nov) |
-| R2-F4 | **Invoice without a trip**: `Invoice.tripId` optional; tripless invoices scoped by client; ceiling only with a trip | open — Ari Q17 |
+| R2-F4 | **Invoice without a trip**: `Invoice.tripId` optional; tripless invoices scoped by client; ceiling only with a trip | done (B11, 3 Dec, Ari Q5) — client + description, optional FET at the Settings rate copied on creation, "Other invoiced" in Reports |
 | R2-F5 | **Due dates on the Schedule calendar**: client invoices and operator payables, two colours, "Client payment due" / "Pay operator", each under its own permission | done (B6, 29 Nov) |
 | R2-T5 | **Every booking notifies all Admins and Super Admins** — in-app + email (today: only a broker's booking, as a task + email, to approvers). Needs R2-N | done (B7, 29 Nov) |
 | R2-C1 | Lead source **Other** takes free text (`leadSourceOther`) | done (B3, 27 Nov) |

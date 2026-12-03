@@ -1534,6 +1534,10 @@ of either `where`. Three rules on top:
 
 ## A balance is summed, never stored — and money is counted in cents
 
+A credit applied to a trip is not a payment. It lowers the trip's amount due
+and, when `beforeFet` (default), its taxable base, in `priceQuote`; profit is
+unchanged (Ari Q3, 3 Dec 2026; Anthony to confirm).
+
 `ClientCredit` is a ledger of movements (`CREDIT` / `APPLICATION`) and there is
 **no `balance` column anywhere**. The balance is a sum over the rows, computed
 on every read, exactly as a quote's total is: a stored figure beside the parts
@@ -1595,6 +1599,11 @@ overdue, the overpayment check), `common/database/document-number.ts`
 ("INV-2026-0042"), `common/dto/payments.ts`, and on the screen `PaymentForm`,
 `PaymentLedger` and `toPaymentRow`. Receivables and Operator Payments both
 use them; a third money module adds only what is its own.
+
+An invoice may have no trip (Ari Q5): scoped by its client, needs a description,
+may charge FET at the rate copied from Settings on creation; it is not trip
+revenue. The billed FET is a document snapshot, kept in step by
+`receivables.amounts.ts` when amount or the FET tick changes.
 
 **Receivables is labelled "Invoices"** (Feedback B6, 29 Nov 2026): the
 sidebar, page and route (`/dashboard/invoices`; `proxy.js` redirects

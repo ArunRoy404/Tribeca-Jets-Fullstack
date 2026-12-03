@@ -113,6 +113,11 @@ Done since your answers:
   - Reminders: follow-ups, invoices and operator bills coming due or
     overdue, quotes about to expire, and flight status changes now reach
     the right people in the bell and by email (section 3).
+  - Invoices without a trip (Q5): catering, transport, Wi-Fi and other
+    charges can be invoiced to a client on their own, with a tick to
+    charge FET.
+  - Credits before FET (Q3): a credit used on a trip comes off the charter
+    price before FET is worked out, exactly as in your example (section 2).
   - Passwords (Q15): a new team member now gets an invitation link and
     sets their own password; nobody else ever sees it. A Super Admin can
     send anyone a password-reset link, or require them to change their
@@ -127,16 +132,35 @@ Done since your answers:
 ------------------------------------------------------------------
 FET rules (Q1–Q3). We will build them exactly as you described:
 proportional FET per payment, decided per trip (included / added / not
-applicable, admin override), and credits taken off before FET. On
-international trips, FET will default to "not applicable" and the broker
-or admin picks otherwise. The FET reminder date will be a setting, so
-when Anthony confirms the IRS deadlines it is changed on screen, with no
-new development. We would still like Anthony to review the screens
+applicable, admin override), and credits taken off before FET. Each
+trip's FET is set from its itinerary: flights within the US get FET,
+any flight outside the US defaults to "not applicable". Brokers can
+choose between "FET included in the price" and "FET added"; changing
+whether FET applies at all is the admin override, a permission you can
+give per person. The 14-day due date and the 3-day warning are settings,
+so when Anthony confirms the IRS deadlines they are changed on screen,
+with no new development. We would still like Anthony to review the screens
 before you rely on them.
+
+Credits and invoices without a trip (Q3, Q5). A credit used on a trip
+comes off the charter price before FET, exactly as in your example
+($20,000 less $5,000 credit, FET $1,125, the client pays $16,125). It is
+not treated as a payment and starts no reminder. Two assumptions until
+Anthony confirms: the trip's profit is not reduced by the credit (it is
+money the client already paid you), and each credit used on a trip is
+ticked "before FET" by default, with an option to untick it if Anthony
+says a particular credit must not reduce the taxable amount. Invoices
+without a trip (catering, transport, Wi-Fi, other charges) belong to the
+client, carry a short description, and can charge FET with a tick; they
+are reported as "Other invoiced", separate from trip revenue.
 
 Anthony's login (Q4). A new "Accountant" role that sees only FET Accounting
 and trip dates and references, with no client names and no other part of
 the CRM. Please send us Anthony's email and we will invite him.
+Your 19 November list put client names in the FET report; your later
+answer says Anthony should not see client names. We follow the later
+answer: FET reports identify each line by booking and invoice number,
+with no client names. Tell us if the emailed report should include them.
 
 Receipts (Q7). Whoever may edit a trip may upload its receipt photos, and
 whoever may see the trip may see them. You can change this per person,

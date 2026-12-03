@@ -908,6 +908,9 @@ rules the scope says nobody has agreed.
 
 ## 11. Trips ✅ *(27 Sep 2026)*
 
+**Feedback B11 (3 Dec 2026, built; review and live verification deferred; migration NOT applied):** Trip prices read live credit applications through Client Credits. Before-FET credit lowers taxable base; all applied credit lowers `amountDue`, with profit unchanged pending Anthony. Detail financials show credit timing, taxable base and amount due only when credit exists. Invoice remaining amounts and payment state, completion preflight, Schedule and Flight Tracking use amount due. Reports/Dashboard and Settings trip export use these same figures.
+
+
 **Feedback B8 (3 Dec 2026):** Each live leg carries departure/arrival FBO ids and full contact objects. Omitted FBO keys preserve; null clears; airport changes clear that side unless a valid replacement is sent. Itinerary leg edits delegate to TripsService inside the itinerary transaction and require Trips · Edit. Approval requested/decided and assignment notices now reach the bell and use the company email switch; existing workflow tasks remain.
 
 **Feedback B7 — done 29 Nov 2026 (built and reviewed by Claude; migration on the Postman copy; Postman green):** Every booking — New Trip and booking a quote — notifies every active Admin and Super Admin except the booker, in the bell and by email (R2-T5): the trip, client, booker, departure day, status and whether it waits for approval, linking to the trip. Approvers who were just emailed "approval required" get the bell only, not a second email. Approval tasks are unchanged.
@@ -1322,6 +1325,9 @@ of these cards makes a second request.
 
 ### 16. Receivables ✅ *(28 Sep 2026)*
 
+**Feedback B11 (3 Dec 2026, built; review and live verification deferred; migration NOT applied):** Invoices may have no trip: required live reachable client and description, optional FET copied from Settings and maintained with the saved rate. Tripless scope follows Clients; trip scope follows Trips, with scope/search ORs kept in AND. Kind is fixed at creation. The new form, No trip filter, table/cards/detail, PDFs, portal, WhatsApp and reminders support it (administrators only for tripless reminders). Trip ceilings and uninvoiced use amount due after credit. Postman builder definitions written only; no live captures or Newman.
+
+
 **Feedback B10 (3 Dec 2026, built; migration/live verification deferred):** `ReceivablesService.remindable` computes the owed state from live payments; excludes drafts, cancellations, archived invoices and archived trips. Reminders tell the trip broker plus administrators on coming-due/due days and weekly from the first overdue day; no money amounts appear in the notice.
 
 **Feedback B5 — done 29 Nov 2026 (reviewed; Postman green):** Client invoices use the shared B5 PDF tables/totals, embedded Montserrat, company metadata, running headers and page/contact footers; payment/wire facts and renderer signature retained.
@@ -1451,6 +1457,9 @@ as open; this module records them.
 | ~~Payables on the dashboard~~ | ✅ Shipped with **Dashboard (#24)** — the tile, the Financial Attention column and bills due in Today's Priorities |
 
 ### 19. Transactions ✅ *(28 Sep 2026)*
+
+**Feedback B11 (3 Dec 2026, built; review and live verification deferred; migration NOT applied):** Cash collected against tripless invoices appears as client-payment movements with `trip: null`; credits themselves create no cash movement or InvoicePayment.
+
 
 **Working now**
 
@@ -1832,6 +1841,9 @@ anywhere in the system.
 
 ## 23. Reports ✅ *(4 Oct 2026)*
 
+**Feedback B11 (3 Dec 2026, built; review and live verification deferred; migration NOT applied):** Other invoiced (no trip) sums live SENT tripless charges, before FET, by issuedAt in the selected window; drafts/cancellations excluded. Shown in Financial Summary and CSV/XLSX/PDF exports separately from trip revenue/profit/margin. Cash/FET collected and outstanding AR include tripless invoices. Trip pricing and uninvoiced incorporate applied credits.
+
+
 **Feedback B5 — done 29 Nov 2026 (reviewed; Postman green):** Operations PDF exports use the shared B5 measured table (repeated headings, numeric alignment), Montserrat, company metadata and page/contact footers. Download names derive from the configured company instead of a literal brand.
 
 **Which date counts** — decided 4 Oct 2026 without the client, under deadline
@@ -1899,6 +1911,9 @@ it should is the open question in [CLIENT_ADJUSTMENTS.md](CLIENT_ADJUSTMENTS.md)
 ---
 
 ## 24. Dashboard ✅ *(28 Sep 2026)*
+
+**Feedback B11 (3 Dec 2026, built; review and live verification deferred; migration NOT applied):** Outstanding AR includes scoped tripless invoices; priorities tolerate a null trip and show the description. Trip period figures and uninvoiced incorporate live credit applications through their owning services.
+
 
 **Working now** — every section reads the API; `dummyData/dashboard.js` and
 `useDashboardStore` are deleted.
@@ -2439,6 +2454,9 @@ is now where a client's documents live.
 
 ## 30. Client Credits ✅
 
+**Feedback B11 (3 Dec 2026, built; review and live verification deferred; migration NOT applied):** Linked applications store beforeFet (default true; ignored/stored true without a trip). Create, update and restore enforce balance, charter taxable-base ceiling and total-credit ceiling. Trip audits record applied/changed/withdrawn/restored with amount, timing and credit id only. The client form explains the before-FET tick. No payment, cash movement, invoice-status change or credit reminder is created.
+
+
 **Not in the original queue.** The client's adjustment #9, built as a ledger
 rather than the single editable number he described — see
 [CLIENT_ADJUSTMENTS.md](CLIENT_ADJUSTMENTS.md) for why, and for the sentence in
@@ -2496,7 +2514,7 @@ his own request that settles it.
 | Feature | Blocked by |
 |---|---|
 | ~~"Used towards **which** trip" as a real link~~ | ✅ Shipped with **Trips (#11)** — `appliedToTripId`, a real foreign key, picked from the client's trips on the form |
-| Credit shown against an invoice | **A decision** — Receivables (#16) ✅ shipped. Paying an invoice from credit would record the same money twice (an APPLICATION and a payment) unless one is made to create the other; how the desk wants that to work has not been described |
+| ~~Credit reflected in trip billing~~ | B11: linked applications lower amount due (and taxable base when beforeFet), never create an InvoicePayment. Profit treatment and taxable credit eligibility await Anthony. |
 
 **Deferred by decision: a REFUND type.** Money actually paid back out is a
 third real movement, and it is absent until somebody asks. Recording one today

@@ -50,7 +50,13 @@ for a review, and how the owner likes to work, is in
   stopped the local `start:dev`; the local API cannot start until B8–B10
   are applied to the dev database (the developer applies everything at
   the final deploy).
-- **Next:** the B11 brief (invoices without a trip, credit before FET).
+- **B11 (invoices without a trip, credit before FET) is built and
+  reviewed.** Codex hit its usage limit during its final checks and wrote
+  no report; Claude reviewed and finished it. 1,445 tests green; B8–B11
+  migrations test-applied together on a throwaway copy. Assumptions in
+  `reply-to-ari.txt` for Anthony: profit is not reduced by a credit;
+  trip credits are "before FET" by default.
+- **Next:** the B12 brief (FET Accounting and the Accountant role).
 
 ### Read this first — 2 Dec 2026: Ari answered; redo the analysis first
 

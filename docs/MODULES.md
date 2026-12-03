@@ -718,7 +718,7 @@ Quotes · View money, rather than published in these defaults.
 | Show contact block / logo on PDFs / broker contact (Company) | Every PDF (`documentBranding()`), the letterhead and previews, and the email contact footer — all or nothing — since B5 (29 Nov) | — | ✅ |
 | Default markup (Defaults) | Quotes — `quoteDefaults` on cost-only create; `suggestPrice` when markupRates is absent; Instant Estimate draft | — | ✅ |
 | Quote validity (Defaults) | Quotes — server `quoteDefaults`; new-quote form through `useDeskDefaults()` | — | ✅ |
-| Default FET % (Defaults) | Quotes / Trips create through shared `fetDefaults`; quote preview / suggestions; staff forms through `useDeskDefaults()` | — | ✅ |
+| Default FET % (Defaults) | Quotes / Trips create through shared `fetDefaults`; quote preview / suggestions; tripless invoices copy the rate when FET is ticked; staff forms through `useDeskDefaults()` | — | ✅ |
 | Apply FET by default (Defaults) | Quotes / Trips create, quote preview / suggestions and staff forms | — | ✅ |
 | Default follow-up interval (Defaults) | ClientsService.create for new leads; Add Client / Add Lead through `useDeskDefaults()` | — | ✅ |
 | Default lead stage (Defaults) | ClientsService.create and Add Client / Add Lead through `useDeskDefaults()` | — | ✅ |
