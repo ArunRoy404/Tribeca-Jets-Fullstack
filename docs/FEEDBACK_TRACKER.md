@@ -71,7 +71,7 @@ this section is the record of what is actually true.
 | R1-08 | 26 | Completing a trip **warns** (confirm dialog, not a block) when the operator is unpaid or part of the trip is uninvoiced | Open money is easy to miss; operators are sometimes paid late, so no block | done (B3, 27 Nov) |
 | R1-09 | 12 | **Same From/To airport refused in Add Lead and in the API** (only Add Client checks it) | KTEB → KTEB enquiries | done (B2, 27 Nov) |
 | R1-10 | 29 | Client lifecycle: a **timeline entry** when booking moves the client to Active/Won (none is written); **client stage → QUOTED when a quote is sent**; **summary strip filled from the latest trip** (it was removed, not filled) | Half-done on 30 Oct | done (B3, 27 Nov) |
-| R1-11 | 38 | Instant Estimate → quote: estimate goes in as **operator cost**, base = cost + default markup (needs R1-01). Today both fields get the estimate, so the quote opens at $0 profit | Wrong starting figures | carry-over done (B1, 27 Nov); min-hours rule waits on Ari Q1 |
+| R1-11 | 38 | Instant Estimate → quote: estimate goes in as **operator cost**, base = cost + default markup (needs R1-01). Today both fields get the estimate, so the quote opens at $0 profit | Wrong starting figures | carry-over done (B1, 27 Nov); min-hours rule done (B8, 3 Dec — optional per leg / day / trip, off by default, Ari Q14) |
 | R1-12 | 4 (reports) | **Uninvoiced balance** shown next to Outstanding AR (Reports, Dashboard) | "AR $0" hides money the client still owes | done (B1, 27 Nov) |
 | R1-13 | 31 | **One empty-leg match count** used by the counters, the Dashboard and the cards (stats count stored `MATCHED`, cards count live matches) | "0 matched" beside "1 match" | done (B1, 27 Nov) |
 
@@ -156,7 +156,7 @@ this section is the record of what is actually true.
 | R2-F2 | One Invoices section | **Receivables** is that list — every invoice, trip-raised included | Rename to **Invoices** under Finance (label + route, old route redirects) — **done (B6, 29 Nov)** |
 | R2-F8 | Wire details admin-only | Broker and Assistant can never hold Settings (`access.roles.ts`) | — ; wire details still print on invoices, as intended |
 | R2-T2 | Broker booking → admin approval | `TRIPS · APPROVE`, Approve / Decline, declined held, edit resubmits (9–10 Nov) | **"Edit financials"** shortcut in the approval banner — done (B3, 27 Nov) |
-| R2-C6 | "Contract" document category | `CHARTER_AGREEMENT` ("Charter Agreement") exists | Relabel or separate category — Ari Q16 |
+| R2-C6 | "Contract" document category | `CHARTER_AGREEMENT` ("Charter Agreement") exists | done (B8, 3 Dec) — separate **Contract** category, Charter Agreement kept (Ari Q13) |
 | R2-B5a | Emails use the logo | Every email uses the Settings logo; the wordmark only while none is uploaded | Upload the logo on production |
 
 ### 2.2 Bugs — checked in the code
@@ -167,8 +167,8 @@ this section is the record of what is actually true.
 | R2-B2 | Ask AI covers the bottom of the page | `fixed bottom-5 right-5` trigger | Move into the top navbar | done (B2, 27 Nov) |
 | R2-B3 | Ask AI: bad answers, no auto-scroll | The in-app assistant is keyword matching (`assistant.service.ts` `ask()`), not AI | Run it on the **WhatsApp assistant's OpenAI agent and tools** (same permissions, read tools); fix auto-scroll. Needs Ari's OpenAI OK (pending since 20 Nov) | open |
 | R2-B4 | "Avanode" | `AVANODE_URL` + label in `TripContractCard.jsx` | Avinode, avinode.com | done (B2, 27 Nov) |
-| R2-C5 | Airports missing in the itinerary builder | Not reproducible from the code — the route comes from the picked trip by design and the trip detail sends leg airports | Reproduce — Ari Q11 | open — waits on Q11 |
-| R2-C2b | "Referrals not working at all" | Desk page is wired; most likely empty because the desk cannot add one | Covered by R2-C2 — confirm with Ari Q10 | open — waits on Q10 |
+| R2-C5 | Airports missing in the itinerary builder | Not reproducible from the code — the route comes from the picked trip by design and the trip detail sends leg airports | Reproduce — Ari Q11 | done (B8, 3 Dec) — airports and FBOs editable per leg in the builder, written to the trip's leg; Ari did not name the trip, so the original report was not reproduced |
+| R2-C2b | "Referrals not working at all" | Desk page is wired; most likely empty because the desk cannot add one | Covered by R2-C2 — confirm with Ari Q10 | done (B8, 3 Dec) — Ari confirmed: no way to add one |
 
 ### 2.3 Changes to existing features
 
@@ -180,9 +180,9 @@ this section is the record of what is actually true.
 | R2-F5 | **Due dates on the Schedule calendar**: client invoices and operator payables, two colours, "Client payment due" / "Pay operator", each under its own permission | done (B6, 29 Nov) |
 | R2-T5 | **Every booking notifies all Admins and Super Admins** — in-app + email (today: only a broker's booking, as a task + email, to approvers). Needs R2-N | done (B7, 29 Nov) |
 | R2-C1 | Lead source **Other** takes free text (`leadSourceOther`) | done (B3, 27 Nov) |
-| R2-C2 | **"Referred by"** on clients and leads, shown in Referrals; desk **"Log referral"** form. *Absorbs R1-17* | open — Ari Q9, Q10 |
+| R2-C2 | **"Referred by"** on clients and leads, shown in Referrals; desk **"Log referral"** form. *Absorbs R1-17* | done (B8, 3 Dec) — desk Add Referral; Referred by = agent, broker or typed name (Ari Q9), attribution only |
 | R2-C3 | Operator **"OA needed?"** Yes / No / not set, on operator details | done (B3, 27 Nov) |
-| R2-C4 | **FBO list per airport** — new `AirportFbo` table; airport default FBO and itinerary departure/arrival FBO become links; existing text migrated into it | open — Ari Q12 |
+| R2-C4 | **FBO list per airport** — new `AirportFbo` table; airport default FBO and itinerary departure/arrival FBO become links; existing text migrated into it | done (B8, 3 Dec) — and a departure + arrival FBO on **every leg** (Ari Q12) |
 | R2-B5b | Emails in Tribeca's font (with fallback); swap `plane.png` (`CommonCard` default background) for a private-jet image | open — Ari Q13, Q14 |
 
 ### 2.4 New features
@@ -190,7 +190,7 @@ this section is the record of what is actually true.
 | ID | Feature | Shape | Status |
 |---|---|---|---|
 | R2-FET | **FET Accounting** (13 sub-items, high priority) — admins only, refused on the server | New `FET` permission module, locked for Broker, Assistant and Referral Agent. `FetEntry` (one per client payment, due = payment date + 14 days, at most one per payment; collected / reported / paid-to-IRS kept apart), `FetAdjustment` (corrections after sending, never overwrites), `FetReport` (frozen snapshot + PDF, report number, delivery status — a deliberate snapshot exception like `QuoteVersion`). Accountant details in Settings. Report as PDF / XLSX / CSV (shared PDF engine, `tabular.ts`). Send to Accountant through the mail queue; entries marked sent only when the worker reports SENT. Dashboard with month / quarter totals and filters. Ready for a daily auto-report later; never auto-sends now | open — Ari Q1, Q2, Q3, Q5 |
-| R2-N | **Notifications** — in-app bell + email | Feeds FET reminders (−3 days / due / overdue until sent), booking alerts (R2-T5), transfer approvals (R2-T3). Supersedes Round 1 D9 | done (B7, 29 Nov) — the email opt-out waits on Ari Q15 |
+| R2-N | **Notifications** — in-app bell + email | Feeds FET reminders (−3 days / due / overdue until sent), booking alerts (R2-T5), transfer approvals (R2-T3). Supersedes Round 1 D9 | done (B7, 29 Nov); company-wide email switch done (B8, 3 Dec, Ari Q18) |
 | R2-F6 | **Trip expenses** | `TripExpense`: Catering / Transportation / Other (text) + amount; internal; in Reports | open — Ari Q6 |
 | R2-F7 | **Receipt vault** (Finance) | `Receipt`: uploaded photo, classified Legitimate / Potential / Non-expense before saving | open — Ari Q7 |
 | R2-T1 | **Convert to Trip** on a trip request | New-trip form pre-filled from the request, linked by `tripRequestId` | done (B4, 29 Nov) |

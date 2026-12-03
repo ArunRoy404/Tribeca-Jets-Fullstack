@@ -238,6 +238,8 @@ audit trail pointing at them.
 
 ## 3. Airports ✅ *(reviewed and signed off 8 Oct 2026)*
 
+**Feedback B8 (3 Dec 2026, code built; migration and live checks deferred):** `AirportFbo` directory, staff-only paged reads and Airports · Edit writes, full address/contact fields, audit/archive/restore. The airport detail sheet manages live/archived FBOs and its default; edit uses a paged FBO picker. New unrun Postman builder: `34 · Airport FBOs`.
+
 **B2 · 27 Nov 2026:** latitude and longitude field errors now name their ranges (-90 to 90 and -180 to 180), on create and edit. Builder range examples are written; capture/Newman deferred by the batch brief.
 
 **Working now**
@@ -248,10 +250,7 @@ audit trail pointing at them.
 - ICAO uniqueness across live and archived rows
 - Referenced as a real foreign key by Clients, Aircraft, Trip Requests,
   Quotes, Trips, Empty Legs and Referrals
-- **FBO** — one optional field on the airport (`assignedFbo`), typed in the
-  Add/Edit form; itineraries default to it and may override it per trip.
-  An em dash when none was entered. Not waiting on any module (owner, 8 Oct
-  2026: it stays a single name).
+- **FBO directory** — airport records with names, full addresses and contacts; `defaultFboId` supplies the fallback for trip legs. Managed on the detail sheet, with paged picks and archive/restore.
 - **Trips through each airport** on the detail panel — live, uncancelled
   trips with a leg departing or arriving there, total and this year; a
   round trip counts once (read through `TripsService.countThroughAirport`).
@@ -377,6 +376,8 @@ entered into the operator's fleet.
 ---
 
 ## 5. Clients ✅
+
+**Feedback B8 (3 Dec 2026):** Clients and Leads share optional Referred by (CRM referral agent/broker or typed name), visible only for REFERRAL; source changes clear both. Picked users are checked only on change. List/detail, edit forms, sidebar and timeline labels carry it. This attribution creates no Referral or commission.
 
 **B4 · 28 Nov 2026 — reviewed by Claude, migration `20261128120000_feedback_b4` applied and Postman-verified 29 Nov 2026:** GET /clients/:id/passengers resolves client scope first, then reads visible live trip manifests through TripsService. Server-paginated/searchable suggestions de-duplicate trimmed case-insensitive name plus DOB, retaining the most recent trip’s name, DOB, weight, passport number and reference (passport reuse: developer's decision, 29 Nov 2026, masked to the last four in the picker list); no new table. Most recent means departure day (null last), then booking date, with deterministic ties. Used by both trip passenger editors. Postman captured on the isolated 4100 API (29 Nov); folders pass standalone twice and the full collection twice.
 
@@ -551,6 +552,8 @@ makes the create form work. See **Uploads (#28)**.
 ---
 
 ## 7. Leads & Agents ✅
+
+**Feedback B8 (3 Dec 2026):** Add/Edit Lead uses the same Referred by field and client API as Clients. CRM person or typed name, only for Referral source; no second lead/referral table.
 
 **B3 · 27 Nov 2026 — implemented, awaiting review and unapplied migration `20261127120000_feedback_b3`:** R2-C1: Add/Edit Lead shares the conditional OTHER source description field with Add/Edit Client; description is required for OTHER and preserved on unrelated partial edits. Postman definitions written; live capture/Newman deferred by the B3 brief.
 
@@ -878,6 +881,8 @@ rules the scope says nobody has agreed.
 
 ## 11. Trips ✅ *(27 Sep 2026)*
 
+**Feedback B8 (3 Dec 2026):** Each live leg carries departure/arrival FBO ids and full contact objects. Omitted FBO keys preserve; null clears; airport changes clear that side unless a valid replacement is sent. Itinerary leg edits delegate to TripsService inside the itinerary transaction and require Trips · Edit. Approval requested/decided and assignment notices now reach the bell and use the company email switch; existing workflow tasks remain.
+
 **Feedback B7 — done 29 Nov 2026 (built and reviewed by Claude; migration on the Postman copy; Postman green):** Every booking — New Trip and booking a quote — notifies every active Admin and Super Admin except the booker, in the bell and by email (R2-T5): the trip, client, booker, departure day, status and whether it waits for approval, linking to the trip. Approvers who were just emailed "approval required" get the bell only, not a second email. Approval tasks are unchanged.
 
 **B4 · 28 Nov 2026 — reviewed by Claude, migration `20261128120000_feedback_b4` applied and Postman-verified 29 Nov 2026:** R3-05 / R3-06 / R2-T1 / R2-T4: optional per-passenger weight (1–1,000 lb) in both passenger editors; optional luggage count (0–100) and weight (1–10,000 lb), with a Luggage section below Passengers and honest blanks on detail. Add from past trips uses the client-scoped paginated RecordPicker and fills the first unnamed row (or adds one) with name/DOB/last weight/passport, all editable, with a check-it-is-current hint. Request conversion uses the existing POST /trips with tripRequestId and markConverted; converted requests resolve their trip through this service. No operator data appears in client documents, portal payloads or merge fields. Postman captured on the isolated 4100 API (29 Nov); folders pass standalone twice and the full collection twice.
@@ -996,6 +1001,8 @@ operator bills, where a bill is recorded and paid. Absent for a role without
 
 ## 12. Itineraries ✅ *(28 Sep 2026, reviewed and signed off 11 Oct 2026)*
 
+**Feedback B8 (3 Dec 2026):** The builder edits airports/FBOs on existing trip legs, only with Trips · Edit; no added/removed legs here. Per-leg FBO name, full address, phone and email appear in preview, PDF and client portal, falling back to the airport default, then FBO not on file. Legacy itinerary FBO strings migrate to the first live leg only.
+
 **Feedback B5 — done 29 Nov 2026 (reviewed; Postman green):** Passenger PDFs and live/saved previews share the B5 section order, flight-leg and manifest columns, branding and advisor/footer blocks. PDF tables repeat headings after breaks; names, dates of birth and passports stay client-visible, weights/luggage stay excluded (D15). Shared image conversion supports WebP/GIF/AVIF photos and logos.
 
 **Feedback B6 — done 29 Nov 2026 (built and reviewed by Claude; migrations on the Postman copy; Postman green):** Emailing an itinerary marks it sent on the server (`markSent`, ITINERARIES · SEND, only when deliverable) and stores `itineraryId` on the email (it used to be dropped). A final delivery failure restores the previous sent stamp if unchanged and tasks the sender.
@@ -1027,14 +1034,7 @@ trip it claimed to be linked to, which is exactly that bug.
   speeds make; catering; ground transport; the operator's own itinerary file
   and a text fallback, attached for reference and never parsed (no extraction
   pipeline exists anywhere in this system); notes
-- **FBO is a document-level override over a fact Airports already had.**
-  `Airport.assignedFbo` — "the FBO the desk defaults to when building an
-  itinerary here" — shipped with Airports and sat unused until now. An
-  itinerary's `departureFbo` / `arrivalFbo` override it only when set; the API
-  returns the *effective* value (override, or the airport's own default) and
-  the raw override separately, so the edit form can tell "using the default"
-  from "deliberately blank". No FBO directory exists for address, phone or
-  email — none are stored or invented, on the airport row or here
+- **FBOs belong to trip legs.** Departure and arrival FBOs are picked from each airport's directory; an absent leg choice falls back to that airport's default. Each leg's full on-file contacts are included in client documents.
 - **Aircraft photos are the same override `Quote.exteriorImageUrl` makes** —
   absent falls back to the trip's own aircraft's fleet photos (Aircraft, #6),
   with the photo library available on both fields
@@ -1708,6 +1708,8 @@ anywhere in the system.
 
 ## 22. Document Vault ✅ *(29 Sep 2026; reviewed 11 Oct 2026)*
 
+**Feedback B8 (3 Dec 2026):** Contract category follows Charter Agreement, including operator filing. Contract is not sensitive; Charter Agreement is unchanged.
+
 **Reviewed 11 Oct 2026 (Module #28 in queue):**
 - **Backend architecture & per-person access (`Module.DOCUMENTS`):**
   - Controller decorated with `@UseGuards(AccessGuard)` and `@StaffOnly()`, barring external partner accounts (referral agents) with 403.
@@ -1951,6 +1953,8 @@ role.
 ---
 
 ## 26. Settings / Import / Export / Backup — Settings ✅, Import/Export 🟡 *(screens 6 Oct, API 7 Oct, signed off 8 Oct 2026)*
+
+**Feedback B8 (3 Dec 2026):** Notification channels now offers one company-wide `notificationEmailsEnabled` switch (default on), read by `NotificationsService.notify()`. Bell is always on. Account security mail and composed email are unaffected. Legacy channel columns remain for compatibility and no longer appear as competing controls.
 
 **Feedback B5 — done 29 Nov 2026 (reviewed; Postman green):** Branding preview uses shared B5 PDF blocks and company-derived metadata/filename. Public logo and logo-on-dark accept optional format=png; omission preserves stored bytes/type. Shared raster conversion supports PDF logos/photos in WebP, first-frame GIF and AVIF. Settings Postman builder includes PNG 200/404 definitions only; capture/Newman deliberately deferred until review.
 
@@ -2468,6 +2472,8 @@ inventing the value now would be guessing at a workflow nobody has described.
 
 ## 31. Charter Rates / Instant Estimate ✅ *(client adjustment #6 — reviewed and signed off 8 Oct 2026)*
 
+**Feedback B8 (3 Dec 2026):** Minimum hours default to None; optional Per leg / Per day / Per trip with an editable category-rate suggestion. PER_DAY requires 1–60 days. Estimate returns total billed hours and minimumApplied; no suggested minimum means none, never an invented value. Rate-table minimumHours is unchanged.
+
 **Working now**
 
 - `GET /charter-rates` — every aircraft category, priced or not
@@ -2515,6 +2521,8 @@ inventing the value now would be guessing at a workflow nobody has described.
 ---
 
 ## 32. Referrals / Referral Agent ✅ *(client adjustment #11, 27 Sep 2026)*
+
+**Feedback B8 (3 Dec 2026):** Desk Add Referral is hidden without Referrals · Create, reuses the portal field block, requires a referral agent and posts agentId to the existing endpoint. Toast/invalidation stay in useSubmitReferral; newest-first list. Portal Resources has the requested explanatory line.
 
 **Working now — the desk half**
 
@@ -2811,12 +2819,14 @@ their modules are finished.
 
 ## Notifications *(Feedback B7, 29 Nov 2026)*
 
+**Feedback B8 (3 Dec 2026):** Company-wide email switch, default on, is read on notify(). Off writes every bell row and queues no emails. Added TRIP_APPROVAL_REQUESTED, TRIP_APPROVAL_DECIDED, TRIP_ASSIGNED, with existing recipients/tasks and booking email dedupe based on successfully queued recipient ids. New kinds have bell labels. Migration not applied; Postman captures not run.
+
 **Working:** `notifications` table and `NotificationKind` (TRIP_BOOKED, EMAIL_FAILED); `NotificationsService.notify()` writes each active recipient's row and queues the same notice as an email in the B5 design; `GET /notifications` (yours, newest first, `unread`), `GET /notifications/unread-count`, `POST /notifications/:id/read`, `POST /notifications/read-all` — own rows only, no permission, someone else's is a 404. The top-bar bell has two tabs: **Notifications** (latest ten, mark all read, "View all") and **Tasks due** (the previous bell, unchanged); the badge counts both and polls on the `live` preset. `/dashboard/notifications` is the full paged list with All / Unread tabs in the URL. First users: bookings (R2-T5) and failed emails (R1-05). Postman `33 · Notifications`.
 
 **Waiting:**
 
 | What | Waiting on |
 |---|---|
-| Turning notification emails off (per person or one company switch) | Ari's Q15 — then a setting read by `notify()` |
+| Notification email switch | Built B8; migration/live verification deferred by request |
 | FET reminders (−3 days, due, overdue until sent) | FET Accounting (B9) — will call `notify()` |
 | Trip transfer requests and approvals | Trip transfer (B11, Ari's Q8) — will call `notify()` |

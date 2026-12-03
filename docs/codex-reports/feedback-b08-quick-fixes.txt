@@ -1,0 +1,375 @@
+Feedback B8 — quick fixes from Ari’s answers
+3 December 2026
+
+Implementation is complete in the working tree. Migration application, live database/API tests, Postman capture/Newman and visual browser checks are deliberately deferred.
+
+1. Files changed (one line each)
+
+AGENTS.md — Adds only the durable FBO-record/per-leg/default-fallback rule.
+Backend/postman/build_airport_fbos_folder.py — New serial 34 directory builder, own login, live examples/status checks, archive/restore and final teardown; NOT run.
+Backend/postman/build_airports_folder.py — Removes obsolete free-text FBO payloads and documents defaultFboId; NOT run.
+Backend/postman/build_b08_examples.py — Supplemental Clients/Estimate/Itinerary error captures and field docs; isolated API guard and fixture cleanup; NOT run.
+Backend/postman/build_charter_rates_folder.py — Documents minimum modes/hours/days in estimate body; NOT run.
+Backend/postman/build_itineraries_folder.py — Replaces legacy FBO strings with optional existing-leg edits in docs; NOT run.
+Backend/postman/build_settings_folder.py — Documents and captures the notification email switch; restores original settings; NOT run.
+Backend/postman/build_trips_folder.py — Documents optional FBO ids on legs with keep/clear semantics; NOT run.
+Backend/prisma/migrations/20261203090000_b08_quick_fixes/migration.sql — One hand-written transactional migration: referrers, Contract, FBO directory/backfill, notification setting/kinds; NOT applied.
+Backend/prisma/schema/airport-fbo.prisma — New FBO model with contact fields, audit and archive relations.
+Backend/prisma/schema/airport.prisma — Replaces text FBO with defaultFbo relation and directory.
+Backend/prisma/schema/client.prisma — Optional CRM-person/typed referrer and index.
+Backend/prisma/schema/document.prisma — Adds CONTRACT after CHARTER_AGREEMENT.
+Backend/prisma/schema/itinerary.prisma — Removes the obsolete scalar FBO pair.
+Backend/prisma/schema/notification.prisma — Adds approval requested/decided and trip assigned kinds.
+Backend/prisma/schema/settings.prisma — Adds notificationEmailsEnabled, default true.
+Backend/prisma/schema/trip.prisma — Adds the two per-leg FBO relations.
+Backend/prisma/schema/user.prisma — Adds inverse referrer and FBO audit/archive relations.
+Backend/prisma/seed.ts — Updates source fixtures to create FBO records/defaults (and seed cleanup order); NOT executed.
+Backend/prisma/wipe-and-seed.ts — Updates source fixtures to create FBO records/defaults (and seed cleanup order); NOT executed.
+Backend/scripts/render-design-samples.ts — Updates offline sample source to generic notifications and per-leg FBO contacts; NOT executed.
+Backend/src/common/pdf/pdf.fbo.ts — Shared per-leg FBO contact rendering for PDFs.
+Backend/src/common/pdf/pdf.spec.ts — Removes obsolete scalar FBO fixture fields.
+Backend/src/common/pdf/pdf.templates.ts — Renders departure/arrival FBO contact blocks for every itinerary leg, with airport-default fallback.
+Backend/src/core/mail/mail.service.spec.ts — Removes deleted direct-trip-mail expectations; retains account/composed/generic-notification design tests.
+Backend/src/core/mail/mail.service.ts — Deletes the three direct trip email methods/templates; notifications use sendNotification.
+Backend/src/modules/airports/airport-fbos.controller.ts — Session-only staff reads; all FBO writes require Airports · Edit; restore explicitly returns 200.
+Backend/src/modules/airports/airport-fbos.service.ts — Paged directory, archive/restore, airport usability check and airport timeline audit events.
+Backend/src/modules/airports/airports.controller.spec.ts — Replaces the legacy clear-field test with defaultFboId.
+Backend/src/modules/airports/airports.module.ts — Registers the FBO controller/service inside Airports.
+Backend/src/modules/airports/airports.service.ts — Returns/default-validates FBO relations and counts airports with defaults.
+Backend/src/modules/airports/b08.spec.ts — 19 B8 regression cases covering referrers, minimums, FBOs, itinerary transaction/permissions and notification behavior.
+Backend/src/modules/airports/dto/airport-fbo.dto.ts — Independent create/update/query schemas with limits and archive/sort filters.
+Backend/src/modules/airports/dto/airport.dto.ts — Uses defaultFboId in place of free-text FBO.
+Backend/src/modules/airports/fbo.select.ts — Shared explicit FBO contact allowlist; private desk notes stay in directory selects.
+Backend/src/modules/charter-rates/charter-rates.controller.ts — Documents optional minimums and two-leg round trips accurately.
+Backend/src/modules/charter-rates/charter-rates.estimate.ts — Pure total estimate arithmetic for NONE/PER_LEG/PER_DAY/PER_TRIP and minimumApplied.
+Backend/src/modules/charter-rates/charter-rates.service.ts — Uses the total estimate calculator while retaining all existing response fields.
+Backend/src/modules/charter-rates/dto/charter-rate.dto.ts — Validates optional mode, one-decimal hours and required PER_DAY days.
+Backend/src/modules/client-portal/client-portal.service.ts — Selects per-leg FBO contacts/defaults, filters live legs and removes obsolete itinerary strings.
+Backend/src/modules/clients/clients.service.ts — Normalizes/refuses referrer combinations, validates changed picked users and selects person/name on reads.
+Backend/src/modules/clients/dto/client.dto.ts — Adds nullable referrer DTO fields without update defaults.
+Backend/src/modules/itineraries/dto/itinerary.dto.ts — Replaces scalar FBO inputs with optional existing-leg edits.
+Backend/src/modules/itineraries/itineraries.service.ts — Reads full per-leg FBO contacts and delegates trip edits in the itinerary transaction.
+Backend/src/modules/notifications/notifications.service.spec.ts — Updates notify return-value checks while preserving existing dedupe/own-bell coverage.
+Backend/src/modules/notifications/notifications.service.ts — Reads the company switch, always writes bell rows, reports successfully queued recipient ids and new-kind eyebrows.
+Backend/src/modules/settings/dto/settings.dto.ts — Adds the notificationEmailsEnabled field to the settings section contract.
+Backend/src/modules/settings/settings.spec.ts — Adds the new setting to the typed settings fixture.
+Backend/src/modules/settings/settings.view.ts — Adds the notificationEmailsEnabled field to the settings section contract.
+Backend/src/modules/trips/dto/trip.dto.ts — Accepts optional nullable FBO ids on trip legs.
+Backend/src/modules/trips/trips.approval.spec.ts — Checks approval notices/decision recipients through notify(), retaining tasks.
+Backend/src/modules/trips/trips.service.ts — Preserves/validates/clears leg FBOs, owns itinerary leg edits/audit, and routes trip events through notify().
+Frontend/src/components/airports/AddAirportDialog.jsx — Edit-only default-FBO picker replaces free text.
+Frontend/src/components/airports/AirportDetailsSidebar.jsx — Adds the directory and displays the default FBO.
+Frontend/src/components/airports/AirportFbos.jsx — Airport detail directory with URL-backed archive/paging state, default selection and permission-gated management.
+Frontend/src/components/airports/FboDialog.jsx — Shared add/edit contact form, optionalText payloads and unsaved-change confirmation.
+Frontend/src/components/airports/FboPicker.jsx — Paged RecordPicker by airport; permission-gated inline Add FBO selects the saved row.
+Frontend/src/components/client-portal/ClientPortalView.jsx — Shows both FBO contact blocks per trip leg.
+Frontend/src/components/clients/AddClientDialog.jsx — Seeds/posts optional referrer values and uses the shared field.
+Frontend/src/components/clients/ClientDetailSidebar.jsx — Shows Referred by only for Referral-source clients.
+Frontend/src/components/clients/ReferredByField.jsx — Shared CRM-person/typed-name control over a paginated, role-filtered RecordPicker.
+Frontend/src/components/common/FboBlock.jsx — One React FBO contact renderer for preview and portal.
+Frontend/src/components/itineraries/BuildItineraryDialog.jsx — Existing-leg airport/FBO editor, read-only without Trips · Edit, changed-only payloads and live preview.
+Frontend/src/components/itineraries/ItineraryPreview.jsx — Shows per-leg departure/arrival FBOs with full on-file contacts.
+Frontend/src/components/leads-agents/AddLeadDialog.jsx — Uses the same referrer field and client API payload contract.
+Frontend/src/components/operators/AddOperatorDialog.jsx — Adds Contract to operator filing categories.
+Frontend/src/components/portal/SubmitReferralForm.jsx — Portal wrapper around the shared form, retaining its behavior.
+Frontend/src/components/quotes/estimate/InstantEstimateDialog.jsx — None by default, optional minimum mode/hours/days and category-rate prefill; re-estimates and keeps quote carry-over.
+Frontend/src/components/referrals/AddReferralDialog.jsx — Permission-gated desk create dialog with unsaved-change protection.
+Frontend/src/components/referrals/ReferralFields.jsx — Extracted portal referral field block, shared by portal and desk.
+Frontend/src/components/referrals/ReferralForm.jsx — Reuses referral payload/validation with optional staff agent selection.
+Frontend/src/components/referrals/ReferralResourcesCard.jsx — Adds the exact requested explanatory line.
+Frontend/src/components/settings/sections/NotificationsSection.jsx — One active company email-copy switch; explains bell/security/composed mail behavior.
+Frontend/src/components/table/airports/AirportCard.jsx — Displays the default FBO name on mobile.
+Frontend/src/components/table/airports/AirportsTable.jsx — Labels the FBO column Default FBO.
+Frontend/src/components/table/airports/AirportsTableRow.jsx — Displays the default FBO name.
+Frontend/src/hooks/airports/README.md — Updates the FBO mapper description.
+Frontend/src/hooks/airports/airportQuery.js — Shared query options for single and multiple airport detail reads.
+Frontend/src/hooks/airports/index.js — Exports the additional detail-read hook.
+Frontend/src/hooks/airports/useAirport.js — Uses shared query options; existing call signature is unchanged.
+Frontend/src/hooks/airports/useAirportDetails.js — Loads full airport/default-FBO contacts for unsaved itinerary airport edits.
+Frontend/src/hooks/fbos/index.js — Exports the FBO hooks.
+Frontend/src/hooks/fbos/useArchiveFbo.js — FBO query/mutation hook using shared keys/presets; mutations own notifications and invalidation.
+Frontend/src/hooks/fbos/useCreateFbo.js — FBO query/mutation hook using shared keys/presets; mutations own notifications and invalidation.
+Frontend/src/hooks/fbos/useFbo.js — FBO query/mutation hook using shared keys/presets; mutations own notifications and invalidation.
+Frontend/src/hooks/fbos/useFbos.js — FBO query/mutation hook using shared keys/presets; mutations own notifications and invalidation.
+Frontend/src/hooks/fbos/useRestoreFbo.js — FBO query/mutation hook using shared keys/presets; mutations own notifications and invalidation.
+Frontend/src/hooks/fbos/useUpdateFbo.js — FBO query/mutation hook using shared keys/presets; mutations own notifications and invalidation.
+Frontend/src/lib/airport.js — Maps defaultFboId and the default FBO name.
+Frontend/src/lib/auditLabels.js — Labels both referrer fields as referred by.
+Frontend/src/lib/client.js — Maps stored referrer fields and readable referrer name.
+Frontend/src/lib/document.js — Adds Contract immediately after Charter Agreement.
+Frontend/src/lib/fbo.js — Shared React-side contact lines and per-leg default fallback.
+Frontend/src/lib/itinerary.js — Removes legacy scalar FBO/override mapping.
+Frontend/src/lib/lead.js — Maps the same client referrer fields for Leads.
+Frontend/src/lib/notification.js — Adds readable labels for the three new kinds.
+Frontend/src/lib/queryKeys.js — Adds central FBO list/detail query keys.
+Frontend/src/lib/settings.js — Adds the new boolean to SETTINGS_FIELDS.
+Frontend/src/services/fbos.service.js — Thin paginated FBO CRUD/archive/restore API client.
+Frontend/src/templates/AirportsPage.jsx — Labels the default-FBO count accurately.
+Frontend/src/templates/ReferralsPage.jsx — Adds the desk create control.
+docs/MODULES.md — Marks notification channels wired and updates the FBO/minimum architecture.
+docs/MODULE_FEATURE_STATUS.md — Records B8 behavior in every touched module and the deferred migration/live verification.
+docs/codex-reports/feedback-b08-quick-fixes.txt — This implementation report, full SQL and final check evidence.
+
+Pre-existing work preserved, not authored or overwritten by this batch:
+- docs/FEEDBACK_IMPLEMENTATION_PLAN.md (already modified at start)
+- docs/codex-prompts/feedback-b08-quick-fixes.md (already untracked at start)
+- reply-to-ari.txt (already untracked at start)
+
+2. Per item
+
+1 — DONE (code): Desk Add Referral and shared portal fields; optional Referred by for clients/leads, validation, read selects, forms/sidebar and timeline labels. Existing POST /referrals already supported agentId, so no referral backend change was needed. Referred by does NOT create a Referral or a commission; use Add Referral for a referral the agent should be paid on.
+2 — DONE (code): CONTRACT follows Charter Agreement, including operator categories. It is not sensitive; Charter Agreement is unchanged.
+3 — DONE (code): Optional NONE/PER_LEG/PER_DAY/PER_TRIP minimums, off by default, hours override/category suggestion, days validation, pure arithmetic and minimumApplied. PER_TRIP/PER_DAY return billedHoursPerLeg: null because that quantity is not meaningful for those modes. CharterRate.minimumHours is unchanged.
+4 — DONE (code): FBO directory under Airports; full address/contact fields, audit/archive/restore, airport default, per-leg links, omission/clear rules and live-at-the-right-airport checks. Every itinerary leg displays departure and arrival FBO blocks in preview, PDF and portal. Missing choice uses the airport default, otherwise FBO not on file. Private FBO directory notes are not in client contact selects.
+5 — DONE (code): Itinerary builder changes existing trip legs through TripsService inside its transaction and requires Trips · Edit. Read-only pickers and omitted legs without that permission; only changed legs are submitted. Add/remove stays on the trip form. Mismatch found: the existing itinerary service also wrote outbound departure time directly into trip_legs; that write now uses the same owning-service/transaction/permission path.
+6 — DONE (code): notificationEmailsEnabled, default true, controls every notify() email copy; bell always written. Approval requested/decision/assignment use notify(), retain tasks and retain booking-email dedupe from successfully queued recipients. Invitations, password resets/codes, two-factor codes, password-changed notices and composed POST /emails are unaffected.
+
+Postman — BUILDERS WRITTEN; LIVE CAPTURE/NEWMAN NOT DONE BY REQUEST. The collection JSON remains its prior live captures; no response was invented or relabeled. New folder builder is serial 34. Run the ordinary affected builders first, then build_b08_examples.py for supplemental Clients/Estimate/Itinerary examples, then rewrite_body_comments.py from postman/. All such execution is left to the reviewer. The supplemental builder uses an isolated limited-broker fixture to reach the actual no-Trip-Edit service check; it archives its business probes and suspends its signed-in user fixture because users cannot be archived.
+
+3. Migration SQL in full (NOT APPLIED)
+
+BEGIN;
+
+ALTER TYPE "DocumentCategory" ADD VALUE 'CONTRACT' AFTER 'CHARTER_AGREEMENT';
+ALTER TYPE "NotificationKind" ADD VALUE 'TRIP_APPROVAL_REQUESTED';
+ALTER TYPE "NotificationKind" ADD VALUE 'TRIP_APPROVAL_DECIDED';
+ALTER TYPE "NotificationKind" ADD VALUE 'TRIP_ASSIGNED';
+ALTER TABLE "clients" ADD COLUMN "referredByUserId" UUID,
+ ADD COLUMN "referredByName" VARCHAR(200),
+ ADD CONSTRAINT "clients_referredByUserId_fkey" FOREIGN KEY ("referredByUserId") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+CREATE INDEX "clients_referredByUserId_idx" ON "clients"("referredByUserId");
+CREATE TABLE "airport_fbos" (
+ "id" UUID NOT NULL PRIMARY KEY,
+ "airportId" UUID NOT NULL,
+ "name" VARCHAR(200) NOT NULL,
+ "addressLine" VARCHAR(300), "city" VARCHAR(120), "region" VARCHAR(120),
+ "postalCode" VARCHAR(20), "country" VARCHAR(120), "phone" VARCHAR(40),
+ "email" VARCHAR(254), "notes" TEXT,
+ "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ "createdById" UUID, "updatedAt" TIMESTAMP(3) NOT NULL, "updatedById" UUID,
+ "deletedAt" TIMESTAMP(3), "deletedById" UUID,
+ "restoredAt" TIMESTAMP(3), "restoredById" UUID,
+ CONSTRAINT "airport_fbos_airportId_fkey" FOREIGN KEY ("airportId") REFERENCES "airports"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+ CONSTRAINT "airport_fbos_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE,
+ CONSTRAINT "airport_fbos_updatedById_fkey" FOREIGN KEY ("updatedById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE,
+ CONSTRAINT "airport_fbos_deletedById_fkey" FOREIGN KEY ("deletedById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE,
+ CONSTRAINT "airport_fbos_restoredById_fkey" FOREIGN KEY ("restoredById") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE
+);
+CREATE INDEX "airport_fbos_airportId_deletedAt_idx" ON "airport_fbos"("airportId", "deletedAt");
+ALTER TABLE "airports" ADD COLUMN "defaultFboId" UUID,
+ ADD CONSTRAINT "airports_defaultFboId_fkey" FOREIGN KEY ("defaultFboId") REFERENCES "airport_fbos"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "trip_legs" ADD COLUMN "departureFboId" UUID, ADD COLUMN "arrivalFboId" UUID,
+ ADD CONSTRAINT "trip_legs_departureFboId_fkey" FOREIGN KEY ("departureFboId") REFERENCES "airport_fbos"("id") ON DELETE SET NULL ON UPDATE CASCADE,
+ ADD CONSTRAINT "trip_legs_arrivalFboId_fkey" FOREIGN KEY ("arrivalFboId") REFERENCES "airport_fbos"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "company_settings" ADD COLUMN "notificationEmailsEnabled" BOOLEAN NOT NULL DEFAULT true;
+-- Preserve airport defaults, including archived airports.
+WITH inserted AS (
+ INSERT INTO "airport_fbos" ("id", "airportId", "name", "updatedAt")
+ SELECT gen_random_uuid(), "id", btrim("assignedFbo"), CURRENT_TIMESTAMP FROM "airports"
+ WHERE nullif(btrim("assignedFbo"), '') IS NOT NULL
+ RETURNING "id", "airportId"
+)
+UPDATE "airports" a SET "defaultFboId" = i."id" FROM inserted i WHERE a."id" = i."airportId";
+-- A document's old single pair belongs to its trip's first live leg only.
+-- Fail rather than discard legacy text if the trip has no live leg.
+DO $$
+DECLARE r RECORD; f UUID; side TEXT; airport UUID; label TEXT;
+BEGIN
+ FOR r IN SELECT i."departureFbo", i."arrivalFbo", l."id" AS leg_id,
+   l."originAirportId", l."destinationAirportId"
+   FROM "itineraries" i LEFT JOIN LATERAL (
+     SELECT * FROM "trip_legs" WHERE "tripId" = i."tripId" AND "deletedAt" IS NULL ORDER BY "sequence", "id" LIMIT 1
+   ) l ON true
+ LOOP
+  FOREACH side IN ARRAY ARRAY['departure', 'arrival'] LOOP
+   label := nullif(btrim(CASE WHEN side = 'departure' THEN r."departureFbo" ELSE r."arrivalFbo" END), '');
+   IF label IS NULL THEN CONTINUE; END IF;
+   IF r.leg_id IS NULL THEN RAISE EXCEPTION 'Legacy itinerary FBO has no live trip leg'; END IF;
+   airport := CASE WHEN side = 'departure' THEN r."originAirportId" ELSE r."destinationAirportId" END;
+   SELECT "id" INTO f FROM "airport_fbos" WHERE "airportId" = airport AND lower("name") = lower(label) ORDER BY "createdAt", "id" LIMIT 1;
+   IF f IS NULL THEN
+    f := gen_random_uuid();
+    INSERT INTO "airport_fbos" ("id", "airportId", "name", "updatedAt") VALUES (f, airport, label, CURRENT_TIMESTAMP);
+   END IF;
+   IF side = 'departure' THEN
+    UPDATE "trip_legs" SET "departureFboId" = f WHERE "id" = r.leg_id AND "departureFboId" IS NULL;
+   ELSE
+    UPDATE "trip_legs" SET "arrivalFboId" = f WHERE "id" = r.leg_id AND "arrivalFboId" IS NULL;
+   END IF;
+  END LOOP;
+ END LOOP;
+END $$;
+-- Data moved to airport_fbos and airports.defaultFboId above.
+ALTER TABLE "airports" DROP COLUMN "assignedFbo";
+-- Data moved to the first live trip leg's departureFboId above.
+ALTER TABLE "itineraries" DROP COLUMN "departureFbo";
+-- Data moved to the first live trip leg's arrivalFboId above.
+ALTER TABLE "itineraries" DROP COLUMN "arrivalFbo";
+
+COMMIT;
+
+Backfill interpretation: every old itinerary departure/arrival string lands on the trip’s FIRST LIVE LEG only — departure at that leg’s origin, arrival at that same leg’s destination, including a multi-leg itinerary. Remaining legs use their own choices or airport defaults. Airport defaults and case-insensitive matching are preserved. If legacy nonblank text has no live leg, the migration raises before dropping anything; BEGIN/COMMIT makes this fail without a partial schema/data change. Migration execution/drift were not tested because database access was forbidden.
+
+4. Implementation decisions
+
+- FBO controller/service/DTO live inside modules/airports, using AIRPORTS · EDIT and existing module wiring; no new catalogue entry or cross-module service cycle.
+- ReferredByField is the thin RecordPicker wrapper itself, filtered with the existing BROKER_ROLES plus REFERRAL_AGENT. It shares one control between Clients and Leads; no fixed-size user fetch.
+- FBO airportId is immutable on edit: moving an FBO would invalidate existing leg and default-airport relationships. Create checks AirportsService.usable().
+- Common FBO contact selects are intentionally explicit; desk-only notes remain on the FBO directory, while documents receive names/addresses/phone/email.
+- Legacy emailNotifications/inAppNotifications columns and API compatibility remain, but their old unused competing controls are replaced by the requested single effective email switch; the bell has no off switch.
+- Existing seed and offline sample source files were updated to the new schema so future explicit runs do not reference removed strings. No seed, wipe script or sample script was executed.
+- AGENTS.md: added only the requested durable FBO-record/per-leg/default-fallback rule.
+- PostgreSQL/Prisma remains the implementation assumption specified by the brief’s SQL; no database-engine redesign.
+
+5. Final permitted check output
+
+$ cd Backend && npx prisma generate
+Loaded Prisma config from prisma7.config.ts.
+Prisma schema loaded from prisma/schema.
+Generated Prisma Client (7.10.0) to ./src/generated/prisma. No datasource query or migration command was run.
+
+$ cd Backend && npm run lint
+> tribeca-jets-api@0.0.1 lint
+> oxlint --type-aware src/ test/
+Exit 0; no errors or warnings.
+
+$ cd Backend && npx tsc --noEmit
+Exit 0; no diagnostics.
+
+$ cd Backend && npm test
+ Test Files  122 passed (122)
+      Tests  1331 passed (1331)
+   Start at  15:02:17
+   Duration  10.34s (import 81%, transform 14%, tests 5%, worker 1%)
+Exit 0. 19 new B8 cases; existing tests adjusted for the new notification contract. Intentional mock failure-path logs are expected. Earlier obsolete direct-mail expectations, a generated-client/type-check overlap, and a swapped test-fixture argument were corrected; the final run is green.
+
+$ cd Frontend && npm run lint
+> tribeca-jets@0.1.0 lint
+> eslint
+Exit 0; no diagnostics.
+
+$ cd Frontend && npm run build
+✓ Compiled successfully in 4.6s
+  Generating static pages using 9 workers (0/46) ...
+  Generating static pages using 9 workers (11/46) 
+  Generating static pages using 9 workers (22/46) 
+  Generating static pages using 9 workers (34/46) 
+✓ Generating static pages using 9 workers (46/46) in 467ms
+Exit 0. Existing Next warning: multiple lockfiles cause workspace-root inference. No config or environment file was changed to silence it.
+
+Static checks:
+- git diff --check: clean.
+- Seven changed/new Postman Python files: AST syntax parsed only; no import/execution of a builder.
+- Removed direct MailService method names: no remaining source/script callers.
+- assignedFbo: no remaining runtime/seed/builder source references. Historical SQL migrations and the unchanged prior Postman captured JSON retain their historical text. departureFbo/arrivalFbo now name per-leg relations, not scalar itinerary fields.
+- 24-hour grep of changed source: no AM/PM/hour12/toLocale…(undefined matches.
+
+Not run: migration apply/drift, real database/API requests, Postman builders, rewrite_body_comments.py, Newman, seed/wipe scripts, browser screenshots at 375/768/1440, live email delivery or manual PDF inspection. Responsive form grids/cards use the existing mobile-first components, but visual sign-off remains with the reviewer.
+
+6. Confirmation and git status
+
+Nothing committed or pushed. The migration is NOT applied. No database was accessed or changed. No .env file was edited. No API server, builder, Newman, seed or wipe script was run. All B8 changes are intentionally uncommitted, as requested. HANDOFF.md, FEEDBACK_TRACKER.md, DEVELOPER_TEST_CHECKLIST.md, feedback-replies/ and reply-to-ari.txt were not edited by this batch.
+
+git status --short (pre-existing files identified above):
+
+ M AGENTS.md
+ M Backend/postman/build_airports_folder.py
+ M Backend/postman/build_charter_rates_folder.py
+ M Backend/postman/build_itineraries_folder.py
+ M Backend/postman/build_settings_folder.py
+ M Backend/postman/build_trips_folder.py
+ M Backend/prisma/schema/airport.prisma
+ M Backend/prisma/schema/client.prisma
+ M Backend/prisma/schema/document.prisma
+ M Backend/prisma/schema/itinerary.prisma
+ M Backend/prisma/schema/notification.prisma
+ M Backend/prisma/schema/settings.prisma
+ M Backend/prisma/schema/trip.prisma
+ M Backend/prisma/schema/user.prisma
+ M Backend/prisma/seed.ts
+ M Backend/prisma/wipe-and-seed.ts
+ M Backend/scripts/render-design-samples.ts
+ M Backend/src/common/pdf/pdf.spec.ts
+ M Backend/src/common/pdf/pdf.templates.ts
+ M Backend/src/core/mail/mail.service.spec.ts
+ M Backend/src/core/mail/mail.service.ts
+ M Backend/src/modules/airports/airports.controller.spec.ts
+ M Backend/src/modules/airports/airports.module.ts
+ M Backend/src/modules/airports/airports.service.ts
+ M Backend/src/modules/airports/dto/airport.dto.ts
+ M Backend/src/modules/charter-rates/charter-rates.controller.ts
+ M Backend/src/modules/charter-rates/charter-rates.estimate.ts
+ M Backend/src/modules/charter-rates/charter-rates.service.ts
+ M Backend/src/modules/charter-rates/dto/charter-rate.dto.ts
+ M Backend/src/modules/client-portal/client-portal.service.ts
+ M Backend/src/modules/clients/clients.service.ts
+ M Backend/src/modules/clients/dto/client.dto.ts
+ M Backend/src/modules/itineraries/dto/itinerary.dto.ts
+ M Backend/src/modules/itineraries/itineraries.service.ts
+ M Backend/src/modules/notifications/notifications.service.spec.ts
+ M Backend/src/modules/notifications/notifications.service.ts
+ M Backend/src/modules/settings/dto/settings.dto.ts
+ M Backend/src/modules/settings/settings.spec.ts
+ M Backend/src/modules/settings/settings.view.ts
+ M Backend/src/modules/trips/dto/trip.dto.ts
+ M Backend/src/modules/trips/trips.approval.spec.ts
+ M Backend/src/modules/trips/trips.service.ts
+ M Frontend/src/components/airports/AddAirportDialog.jsx
+ M Frontend/src/components/airports/AirportDetailsSidebar.jsx
+ M Frontend/src/components/client-portal/ClientPortalView.jsx
+ M Frontend/src/components/clients/AddClientDialog.jsx
+ M Frontend/src/components/clients/ClientDetailSidebar.jsx
+ M Frontend/src/components/itineraries/BuildItineraryDialog.jsx
+ M Frontend/src/components/itineraries/ItineraryPreview.jsx
+ M Frontend/src/components/leads-agents/AddLeadDialog.jsx
+ M Frontend/src/components/operators/AddOperatorDialog.jsx
+ M Frontend/src/components/portal/SubmitReferralForm.jsx
+ M Frontend/src/components/quotes/estimate/InstantEstimateDialog.jsx
+ M Frontend/src/components/referrals/ReferralResourcesCard.jsx
+ M Frontend/src/components/settings/sections/NotificationsSection.jsx
+ M Frontend/src/components/table/airports/AirportCard.jsx
+ M Frontend/src/components/table/airports/AirportsTable.jsx
+ M Frontend/src/components/table/airports/AirportsTableRow.jsx
+ M Frontend/src/hooks/airports/README.md
+ M Frontend/src/hooks/airports/index.js
+ M Frontend/src/hooks/airports/useAirport.js
+ M Frontend/src/lib/airport.js
+ M Frontend/src/lib/auditLabels.js
+ M Frontend/src/lib/client.js
+ M Frontend/src/lib/document.js
+ M Frontend/src/lib/itinerary.js
+ M Frontend/src/lib/lead.js
+ M Frontend/src/lib/notification.js
+ M Frontend/src/lib/queryKeys.js
+ M Frontend/src/lib/settings.js
+ M Frontend/src/templates/AirportsPage.jsx
+ M Frontend/src/templates/ReferralsPage.jsx
+ M docs/FEEDBACK_IMPLEMENTATION_PLAN.md
+ M docs/MODULES.md
+ M docs/MODULE_FEATURE_STATUS.md
+?? Backend/postman/build_airport_fbos_folder.py
+?? Backend/postman/build_b08_examples.py
+?? Backend/prisma/migrations/20261203090000_b08_quick_fixes/
+?? Backend/prisma/schema/airport-fbo.prisma
+?? Backend/src/common/pdf/pdf.fbo.ts
+?? Backend/src/modules/airports/airport-fbos.controller.ts
+?? Backend/src/modules/airports/airport-fbos.service.ts
+?? Backend/src/modules/airports/b08.spec.ts
+?? Backend/src/modules/airports/dto/airport-fbo.dto.ts
+?? Backend/src/modules/airports/fbo.select.ts
+?? Frontend/src/components/airports/AirportFbos.jsx
+?? Frontend/src/components/airports/FboDialog.jsx
+?? Frontend/src/components/airports/FboPicker.jsx
+?? Frontend/src/components/clients/ReferredByField.jsx
+?? Frontend/src/components/common/FboBlock.jsx
+?? Frontend/src/components/referrals/AddReferralDialog.jsx
+?? Frontend/src/components/referrals/ReferralFields.jsx
+?? Frontend/src/components/referrals/ReferralForm.jsx
+?? Frontend/src/hooks/airports/airportQuery.js
+?? Frontend/src/hooks/airports/useAirportDetails.js
+?? Frontend/src/hooks/fbos/
+?? Frontend/src/lib/fbo.js
+?? Frontend/src/services/fbos.service.js
+?? docs/codex-prompts/feedback-b08-quick-fixes.md
+?? docs/codex-reports/feedback-b08-quick-fixes.txt
+?? reply-to-ari.txt

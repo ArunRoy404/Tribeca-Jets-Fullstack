@@ -339,3 +339,43 @@ B4–B6's.
 - [ ] **Widths.** The bell and the notifications page at about 375px, 768px
   and 1440px (not checked in a browser).
 
+
+## B8 — Quick fixes from Ari's answers (3 Dec 2026) · one migration
+
+Built by Codex, reviewed by Claude (3 Dec). Migration
+`20261203090000_b08_quick_fixes` was test-applied to a throwaway copy of
+the dev database: it applies cleanly, Prisma's schema diff is empty, and
+both airports' FBO text became directory entries set as their defaults.
+**Not yet applied to the dev database or the Postman copy; Postman not
+captured or run** (waiting on the developer's go). Screen checks:
+
+- [ ] **Add Referral.** Referrals page → Add Referral (as Admin): pick a
+  referral agent, fill the client, save. It is first in the table. As a
+  broker without Referrals · Create, the button is not there.
+- [ ] **Portal Resources** shows its one-line explanation under the header.
+- [ ] **Referred by.** Add Client with source Referral: "Person in the CRM"
+  lists agents and brokers; "Type a name" takes text. Save, reopen: it is
+  kept, and the client sidebar shows "Referred by". Change the source to
+  Direct and save: the referrer is gone. Same on Add Lead.
+- [ ] **Contract** is in the document category list (vault and operator
+  documents), right after Charter Agreement.
+- [ ] **Instant Estimate.** Minimum hours default None. Per leg / Per day /
+  Per trip change the billed hours; the hours box prefills from the rate
+  table and can be changed; Per day asks for days. Create Quote still
+  carries the estimate.
+- [ ] **FBOs on an airport.** Airports → open one → FBOs: add one with
+  address, phone, email; edit; Make default; archive and restore. The
+  table's Default FBO column shows it.
+- [ ] **Itinerary builder.** Build an itinerary on a multi-leg trip: each
+  leg shows airports and a departure and arrival FBO picker; "Add FBO"
+  from the picker works. Change an airport and an FBO, save: the trip page
+  shows the change too. The preview and PDF show each leg's FBO name,
+  address and contact; a leg with none shows the airport's default.
+- [ ] **Without Trips · Edit** (an Assistant with Itineraries edit only):
+  the leg pickers and departure time are read-only and saving still works.
+- [ ] **Email switch.** Settings → Notifications → turn email copies off.
+  Book a trip as a broker: admins get the bell notice and no email. Turn
+  it back on: emails resume. Approval requested / approved / declined and
+  trip assigned now appear in the bell as well as by email.
+- [ ] **Widths.** The FBO section, the builder's leg rows and the estimate
+  controls at about 375px, 768px and 1440px (not checked in a browser).

@@ -518,12 +518,7 @@ flight time and miles as free text, catering, ground transport, an FBO
 parsed — no extraction pipeline exists anywhere in this system), a
 document-specific aircraft photo, and notes.
 
-**The FBO override sits on a fact Airports already had.** `Airport.assignedFbo`
-— "the FBO the desk defaults to when building an itinerary here" — shipped
-with Airports and sat unused until this module gave it a reader. An
-itinerary's own `departureFbo` / `arrivalFbo` override it only when set; the
-API returns the *effective* value on read, never inventing an address, phone
-or email that has nowhere to live.
+**FBOs are airport records, picked per leg** (B8, 3 Dec 2026). `AirportFbo` stores the full address and contacts; an absent leg choice falls back to `Airport.defaultFbo`. The itinerary builder writes airport/FBO edits through TripsService in its own transaction, with Trips · Edit, so the trip and every client document agree.
 
 **One document per trip**, unique across live and archived rows — the same
 rule Aircraft's tail number and Airport's ICAO already make, so a second
@@ -739,7 +734,7 @@ Quotes · View money, rather than published in these defaults.
 | **Company timezone** (Company & Branding, default `America/New_York`) | WhatsApp assistant ✅; desk rules (`todayUtc()`) ⬜ | UTC for desk rules | 🟡 |
 | Failed sign-ins allowed, counting window, pause length, whose failures count (Rate Limiting, 15 Oct) | Auth — `SignInThrottleService` on sign-in and on My Account's password re-check | `@RateLimit` 5 requests / 15 min per IP on `/auth/login` (counted correct sign-ins too) — removed | ✅ |
 | Codes per address + window, wrong guesses per code (Rate Limiting, 15 Oct) | Auth — reset codes and two-factor resends; code verification | `@RateLimit` 3 / 15 min per IP on resends; `VERIFICATION_MAX_ATTEMPTS` env var — both removed | ✅ |
-| Email / in-app channels (Notifications) | `NotificationsService.notify()` (B7, 29 Nov) — the bell is not optional; turning the email copy off (per person or one company switch) waits on Ari's Q15 | both always on | ⬜ waits on Q15 |
+| Email / in-app channels (Notifications) | `NotificationsService.notify()` reads `notificationEmailsEnabled`; the bell is always on. Account security and composed emails are unaffected | email default on; one company switch (B8) | ✅ |
 | Flight alerts to brokers (Notifications) | Flight Tracking — status change, through `notify()` (B7 built the delivery) | — | ⬜ next independent work (HANDOFF) |
 | Follow-up / payment / quote-expiry reminders + timing (Notifications) | A reminder scheduler (new) reading Clients, Receivables, Operator Payments, Quotes, delivering through `notify()` (B7) | no scheduler | ⬜ next independent work (HANDOFF) |
 | Import type, export scope and dates (Data) | Import / Export API (#31) — Import hidden until then | — | ⬜ not settings; screen state |
@@ -953,7 +948,7 @@ a number a developer guessed. The table ships empty; a size with no rate says
 with before and after.
 
 **Deliberately not modelled:** positioning legs, overnight fees, winds. The
-estimate is flight time × hourly rate with a minimum per leg, and says what it
+estimate is flight time × hourly rate with an optional minimum (off by default), per leg, day or trip, and says what it
 leaves out. If the client's real formula differs, `charter-rates.estimate.ts`
 changes and nothing else.
 

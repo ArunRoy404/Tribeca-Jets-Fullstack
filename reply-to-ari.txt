@@ -1,0 +1,242 @@
+REPLY TO ARI — running draft
+Started 3 Dec 2026. Updated as the work progresses; send when ready.
+==================================================================
+
+Hi Ari,
+
+Thank you for the written answers and the three additional requests. We
+are going ahead with everything as you described it. Below: what is
+already done from your earlier feedback, how we will build the points
+that were left open, the answers to your questions, and the few things we
+still need from you.
+
+
+0. ALREADY DONE FROM YOUR EARLIER FEEDBACK
+------------------------------------------------------------------
+Money and Settings
+  - New quotes use your Settings automatically: default markup, FET rate,
+    validity and terms, for every broker, not just admins.
+  - A deposit can't be more than the quote total; the form shows the
+    maximum.
+  - An Instant Estimate becomes a quote with the estimate as the operator
+    cost and your default markup on top, so it no longer opens at $0
+    profit.
+  - Reports and the Dashboard show "Not yet invoiced" beside Outstanding
+    AR: what your booked trips are worth that hasn't been invoiced yet.
+  - Empty-leg matches show the same number on the tiles, the Dashboard
+    and the cards.
+
+Small fixes
+  - The client's requirements go into the quote's internal notes and
+    never appear on the client's quote.
+  - A trip, lead, enquiry or quote can't have the same departure and
+    arrival airport.
+  - The made-up figures on the sign-in page are gone.
+  - "Book Trip" straight from the quote list's menu.
+  - The timeline says what changed in plain words ("updated phone and
+    email"), and new client payments appear on the client's timeline.
+  - Clear messages on airport coordinates, one list of lead stages
+    everywhere, and aircraft years allowed up to the current year.
+  - "Passenger Names" opens the passenger list for editing on the trip
+    page.
+  - Ask AI sits in the top bar instead of floating over the page.
+  - The Avinode link is corrected.
+
+Workflow rules
+  - Marking a commission paid asks how it was paid and for the reference,
+    then asks you to confirm. The referral agent sees the date, method and
+    reference in their portal.
+  - A commission becomes Earned automatically when its trip is completed
+    (or its last flight lands).
+  - A trip can't be confirmed until the operator has confirmed and a
+    departure time is set; the trip page lists what's missing.
+  - Completing a trip warns you if the operator isn't fully paid or part
+    of the trip isn't invoiced. You can still complete it.
+  - Clients move to Quoted when a quote is sent and to Active / Won when
+    they book, and both show on their timeline. The client page shows
+    their latest trip.
+  - "Edit financials" button on the approval banner.
+  - A box to write the lead source when it is "Other".
+  - "OA required" (Yes / No / Not set) on each operator.
+
+Trip details
+  - Quotes carry interior and exterior photos, and both go on to the
+    itinerary.
+  - Passenger weight (lb), and luggage: number of bags and total weight.
+    Weights and luggage go to the operator, never on the client's
+    documents.
+  - Turn a trip request into a trip in one click, with everything filled
+    in.
+  - Passengers from the client's past trips offered with one click: name,
+    date of birth, weight and passport. The broker is asked to check the
+    passport is still current.
+
+Emails and PDFs
+  - Every email redesigned: clean, aligned, and easy to read on a phone.
+  - Your logo and company details from Settings on every email and PDF.
+  - Quote, itinerary, invoice and report PDFs redesigned in one style.
+  - "Ask an Operator" emails the operator for real and is kept in Sent.
+  - If an email fails, the quote, itinerary or invoice is no longer marked
+    Sent and the person who sent it is told.
+  - Email any invoice to the client with its PDF attached.
+  - "Receivables" is renamed "Invoices".
+  - Invoice and operator payment due dates appear on the Schedule.
+
+Notifications
+  - A notification bell in the top bar, with a list of what's new.
+  - Notifications also arrive by email.
+  - You and your admins are notified of every booking.
+
+
+1. WHAT WE WILL BUILD, FROM YOUR ANSWERS
+------------------------------------------------------------------
+Everything in your 19 answers and the three additional requests
+(commission per broker, commission history, agent reimbursements) is
+going into the build as you wrote it.
+
+Done since your answers:
+  - Referrals: an "Add Referral" button for the desk, and a "Referred
+    by" field on clients and leads: a referral agent, a broker, or a
+    typed name (Q9, Q10).
+  - "Contract" is its own document category; "Charter Agreement" stays
+    (Q13).
+  - Instant Estimate: minimum billable hours are optional, per leg, per
+    day or per trip, off unless chosen, and can be adjusted or overridden
+    (Q14).
+  - FBOs: each airport has a list of FBOs with name, full address, phone
+    and email. Every leg of a trip has its own departure and arrival FBO,
+    and the itinerary shows both, with contact details, on every leg (Q12).
+  - Itinerary builder: airports and FBOs can be changed per leg right in
+    the builder, and the trip updates with them (Q11).
+  - Notification emails: one company-wide on/off switch in Settings. The
+    bell inside the CRM always shows them (Q18).
+
+
+2. POINTS YOU LEFT OPEN — HOW WE WILL HANDLE THEM
+   (tell us if you want any of these done differently)
+------------------------------------------------------------------
+FET rules (Q1–Q3). We will build them exactly as you described:
+proportional FET per payment, decided per trip (included / added / not
+applicable, admin override), and credits taken off before FET. On
+international trips, FET will default to "not applicable" and the broker
+or admin picks otherwise. The FET reminder date will be a setting, so
+when Anthony confirms the IRS deadlines it is changed on screen, with no
+new development. We would still like Anthony to review the screens
+before you rely on them.
+
+Anthony's login (Q4). A new "Accountant" role that sees only FET Accounting
+and trip dates and references, with no client names and no other part of
+the CRM. Please send us Anthony's email and we will invite him.
+
+Receipts (Q7). Whoever may edit a trip may upload its receipt photos, and
+whoever may see the trip may see them. You can change this per person,
+like every other permission.
+
+Airports in the itinerary builder (Q11). Airports will be editable in the
+builder. Changing one there also updates the trip, so the trip, the
+schedule and the itinerary never show different airports.
+
+Jet image (Q16). We will choose a top-down private jet image and send it
+to you to approve before it goes live.
+
+Font (Q17). Sofia Pro is a paid font, so we need the font files from your
+licence (the "Light" weight, as .otf or .ttf files). Until they arrive,
+emails and PDFs keep the current font, and switching takes minutes once
+we have them.
+
+Notification emails (Q18). The company-wide switch is built (section 1).
+The list of events you asked for is in section 3. Tell us if you want any
+event added, removed or sent to different people.
+
+Commission per broker (additional request 1). Unless you tell us
+otherwise:
+  - "Broker-generated" or "Tribeca-generated" is set on each booking,
+    pre-filled from the client's lead source, and an admin can change it.
+  - The management fee is a percentage set per broker (0 = waived) and
+    is taken out before the broker's commission is worked out.
+  - Each booking keeps the rates in force when it was confirmed, so
+    changing a broker's rates later never changes past bookings.
+
+
+3. ANSWERS TO YOUR QUESTIONS
+------------------------------------------------------------------
+"Portal Resources" (Q10)
+This is the library your referral agents see in their portal: brochures,
+the aircraft category guide, programme terms and marketing material. An
+admin uploads a file there and every agent can open it. The Referrals
+page will also get an "Add Referral" button, so the desk can log a
+referral on an agent's behalf.
+
+Notifications — every event and who receives it (Q18)
+Sent today:
+  - A trip is booked: every Admin and Super Admin except the person who
+    booked it.
+  - A trip needs approval (a broker's booking): everyone allowed to
+    approve trips, by email plus a task on their board.
+  - A trip is approved or declined: the trip's broker.
+  - A trip is assigned to a broker by someone else: that broker.
+  - An email someone sent could not be delivered: the person who sent it.
+Account emails, always sent and not covered by the switch:
+  - invitations, password resets, sign-in verification codes, and the
+    "your password was changed" security notice.
+Being added next:
+  - a client follow-up is due: the client's broker.
+  - an invoice is coming due or is overdue: the trip's broker and the
+    admins.
+  - an operator bill is coming due: the admins.
+  - a quote is about to expire: the quote's broker.
+  - a flight's status changes: the trip's broker.
+Every one of these also appears in the bell inside the CRM. The switch
+turns off only the email copy; the bell always shows them.
+
+Ask AI and the WhatsApp assistant — how client data is handled (Q19)
+  - Only what a question needs. The AI never receives the database or a
+    whole record. It asks the CRM a specific question ("trips this week",
+    "balance on invoice 42"), and the CRM answers with a fixed, short list
+    of fields for that question and nothing else.
+  - What it can receive, depending on the question: client and company
+    names, client email and phone, the assigned broker, trip references,
+    airports, dates and times, aircraft and operator, operator contact
+    details, passenger names and count, prices, invoice and payment
+    figures, commission amounts, tasks, follow-ups, and the text of
+    client notes (up to 500 characters each).
+  - What it never receives: passport numbers, ID documents, dates of
+    birth, passenger weights, luggage, and bank or wire details. The CRM
+    does not hand these to the AI at all. Documents (quotes, itineraries,
+    invoices) are produced by the CRM and sent straight to the phone; the
+    AI never sees them.
+  - One caution: notes are free text. If someone types a passport number
+    into a client note, a question about that client's notes would pass
+    it on. Sensitive numbers belong in the Document Vault, not in notes.
+  - Permissions: the WhatsApp assistant works only for the Super Admin,
+    only from phones they have verified, and sees exactly what that
+    account can see in the CRM. Ask AI will work the same way for every
+    user: each person's assistant sees only what they can see, so a
+    broker's cannot see another broker's clients.
+  - It never acts on its own. Any change ("mark the quote sent") is
+    proposed first and happens only when the person replies CONFIRM.
+    Every question, action and document sent is recorded in the CRM's
+    history, without the message text.
+  - Transmission and storage: encrypted (HTTPS) to OpenAI's business API.
+    We tell OpenAI not to keep the conversation (store = off). Our side
+    keeps only the last six questions and answers, for 30 minutes, so
+    follow-up questions make sense; the data the CRM looked up is
+    discarded after each answer.
+  - Training: under OpenAI's API terms, data sent through the API is not
+    used to train their models. OpenAI may keep requests for up to 30
+    days for abuse monitoring only. A zero-retention arrangement can be
+    requested from OpenAI if you want that too.
+  - Your control: the WhatsApp assistant has an on/off switch in Settings
+    and is off until you approve. Ask AI will get its own switch, also
+    off until you approve.
+  May we switch them on?
+
+
+4. WHAT WE NEED FROM YOU
+------------------------------------------------------------------
+  1. Anthony's email address, for his login.
+  2. The Sofia Pro Light font files from your licence.
+  3. Anthony's confirmation of the FET rules and IRS deadlines (he can
+     check them on screen once built).
+  4. Your OK on Ask AI and WhatsApp after reading section 3.
+  5. Your OK on the jet image when we send it.

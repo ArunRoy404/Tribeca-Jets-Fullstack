@@ -15,6 +15,30 @@ for a review, and how the owner likes to work, is in
 
 ## Part 1 — Where we are
 
+### Read this first — 3 Dec 2026: re-planned to B15; B8 built and reviewed
+
+- **The developer's decisions (3 Dec):** Ari's 2 Dec answers are taken
+  as written; where one was partial, Claude's recommendation is built and
+  stated in **`reply-to-ari.txt`** (root), kept current per batch and
+  **sent once every batch is done**, together with the B1–B7 summary
+  (never sent; now its section 0). Nothing waits on Ari any more. Codex
+  builds, Claude briefs and reviews. All data, production included, is
+  test data.
+- **New order** (`docs/FEEDBACK_IMPLEMENTATION_PLAN.md` → "Re-plan"):
+  B8 quick fixes · B9 invitations · B10 reminders · B11 invoices and
+  credit · B12 FET + Accountant role · B13 expenses and receipts ·
+  B14 commissions (A1, A2, transfer) · B15 reimbursements (A3) + Ask AI.
+- **B8 is built (Codex) and reviewed (Claude), uncommitted.** Backend
+  1,331 tests, lint, tsc; frontend lint and build (46 pages). The
+  migration `20261203090000_b08_quick_fixes` was test-applied to a
+  throwaway copy (clean, empty schema diff) but **not to the dev database
+  or the Postman copy, and Postman is not captured or run** — waiting on
+  the developer. Screen checks are in `DEVELOPER_TEST_CHECKLIST.md` → B8.
+- **The AI section of the reply was checked against the code** (fields
+  sent, `store: false`, memory, permissions). The OpenAI policy sentence
+  is to be checked against OpenAI's page before sending.
+- **Next:** the B9 brief (invitations).
+
 ### Read this first — 2 Dec 2026: Ari answered; redo the analysis first
 
 **No code changed since 29 Nov.** On 2 Dec, Ari answered the 19 questions

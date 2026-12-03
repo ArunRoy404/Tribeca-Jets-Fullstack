@@ -701,6 +701,10 @@ when nothing changed. OTHER lead sources require their description and clear
 it on a source change. An operator's `oaRequired` is true / false / null;
 null means Not set and must never become No by default.
 
+**An FBO is a record, not a string:** `AirportFbo`, picked per leg
+(`TripLeg.departureFboId` / `arrivalFboId`); absent on a leg falls back to
+the airport's default.
+
 ## This is not the Nest/Prisma you know
 
 Version specifics that break habits learned from older releases:
