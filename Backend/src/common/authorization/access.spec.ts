@@ -57,9 +57,9 @@ describe('defaultGrants', () => {
     for (const actions of Object.values(grants)) expect(actions?.[0]).toBe(Action.VIEW);
   });
 
-  it('gives an administrator everything', () => {
+  it('gives an administrator everything except the optional reset power', () => {
     const grants = defaultGrants(UserRole.ADMIN);
-    for (const definition of MODULES) expect(grants[definition.module]).toEqual(definition.actions);
+    for (const definition of MODULES) expect(grants[definition.module]).toEqual(definition.actions.filter((action) => action !== Action.RESET_PASSWORD));
   });
 });
 

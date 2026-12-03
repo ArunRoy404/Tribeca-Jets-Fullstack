@@ -81,10 +81,34 @@ export class UsersController {
   @ApiOperation({
     summary: 'Invite a team member',
     description:
-      'Creates the account in INVITED status with the first password the inviter set, emailed with the invitation; the first sign-in activates it. `permissions` defaults to the role\'s; sending it needs Users & Roles · Change roles & permissions, and anything the role can never hold is refused.',
+      'Creates an INVITED account and emails a single-use link (7 days); choosing a password activates it. `permissions` defaults to the role\'s; sending it needs Users & Roles · Change roles & permissions, and anything the role can never hold is refused.',
   })
   invite(@CurrentUser() user: AuthenticatedUser, @Body() dto: InviteUserDto) {
     return this.users.invite(user, dto);
+  }
+
+  @Post(':id/invitation/resend')
+  @HttpCode(HttpStatus.OK)
+  @RequireAccess(Module.USERS, Action.CREATE)
+  @ApiOperation({ summary: 'Resend a pending invitation; invalidate the earlier link' })
+  resendInvitation(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.users.resendInvitation(user, id);
+  }
+
+  @Post(':id/password-reset')
+  @HttpCode(HttpStatus.OK)
+  @RequireAccess(Module.USERS, Action.RESET_PASSWORD)
+  @ApiOperation({ summary: 'Email a single-use password reset link (24 hours)' })
+  passwordReset(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.users.sendPasswordReset(user, id);
+  }
+
+  @Post(':id/require-password-change')
+  @HttpCode(HttpStatus.OK)
+  @RequireAccess(Module.USERS, Action.RESET_PASSWORD)
+  @ApiOperation({ summary: 'End every session and require a password change at sign-in' })
+  requirePasswordChange(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.users.requirePasswordChange(user, id);
   }
 
   @Patch(':id')

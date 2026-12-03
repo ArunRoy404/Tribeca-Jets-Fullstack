@@ -45,6 +45,7 @@ export function paginate<T>(
 
 /** The authenticated principal attached to each request by JwtStrategy. */
 export interface AuthenticatedUser {
+  passwordChangeRequired?: boolean;
   id: string;
   email: string;
   role: import('../../generated/prisma/enums.js').UserRole;

@@ -1,5 +1,6 @@
 import { DiscoveryModule } from '@nestjs/core';
 import { Module } from '@nestjs/common';
+import { PasswordChangeGuard } from './common/guards/password-change.guard.js';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 
 import { AppConfigModule } from './config/config.module.js';
@@ -123,6 +124,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
      * @RequirePermissions) was deleted on 10 Nov 2026.
      */
     { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: PasswordChangeGuard },
     { provide: APP_GUARD, useClass: CsrfGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: AccessGuard },

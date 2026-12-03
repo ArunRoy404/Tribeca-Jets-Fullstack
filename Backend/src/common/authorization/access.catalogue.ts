@@ -62,6 +62,7 @@ export const Action = {
   VIEW_SENSITIVE: 'VIEW_SENSITIVE',
   /** Change a person's role and permissions. */
   MANAGE_ACCESS: 'MANAGE_ACCESS',
+  RESET_PASSWORD: 'RESET_PASSWORD',
 } as const;
 export type Action = (typeof Action)[keyof typeof Action];
 
@@ -89,6 +90,7 @@ export const ACTION_LABELS: Record<Action, string> = {
   VIEW_MONEY: 'See cost & profit',
   VIEW_SENSITIVE: 'Passports & IDs',
   MANAGE_ACCESS: 'Change roles & permissions',
+  RESET_PASSWORD: 'Reset passwords',
 };
 
 export interface ModuleDefinition {
@@ -232,7 +234,7 @@ export const MODULES: ModuleDefinition[] = [
     module: Module.USERS,
     label: 'Users & Roles',
     section: 'System',
-    actions: [VIEW, CREATE, EDIT, MANAGE_ACCESS],
+    actions: [VIEW, CREATE, EDIT, MANAGE_ACCESS, Action.RESET_PASSWORD],
     actionLabels: { CREATE: 'Invite users', EDIT: 'Edit / suspend users' },
   },
   { module: Module.SETTINGS, label: 'Settings', section: 'System', actions: [VIEW, EDIT] },

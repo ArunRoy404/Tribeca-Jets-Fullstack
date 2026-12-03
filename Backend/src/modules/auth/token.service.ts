@@ -18,6 +18,7 @@ import { AppConfigService } from '../../config/config.service.js';
 import { PrismaService } from '../../core/prisma/prisma.service.js';
 import type { AuthenticatedUser } from '../../common/types/api.types.js';
 import { resolveAccess, type AccessMap } from '../../common/authorization/access.js';
+import type { Prisma } from '../../generated/prisma/client.js';
 import { UserRole } from '../../generated/prisma/enums.js';
 
 /**
@@ -460,8 +461,8 @@ export class TokenService {
     return count;
   }
 
-  async revokeAllForUser(userId: string): Promise<void> {
-    await this.prisma.refreshToken.updateMany({
+  async revokeAllForUser(userId: string, tx?: Prisma.TransactionClient): Promise<void> {
+    await (tx ?? this.prisma).refreshToken.updateMany({
       where: { userId, revokedAt: null },
       data: { revokedAt: new Date() },
     });

@@ -47,3 +47,9 @@ export const resetPasswordSchema = z
 
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export class ResetPasswordDto extends createZodDto(resetPasswordSchema) {}
+
+const linkTokenSchema = z.string().min(1).max(128);
+export const checkPasswordLinkSchema = z.object({ token: linkTokenSchema }).strict();
+export class CheckPasswordLinkDto extends createZodDto(checkPasswordLinkSchema) {}
+export const setPasswordLinkSchema = z.object({ token: linkTokenSchema, password: passwordSchema }).strict();
+export class SetPasswordLinkDto extends createZodDto(setPasswordLinkSchema) {}

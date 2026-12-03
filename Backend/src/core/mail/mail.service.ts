@@ -155,51 +155,26 @@ export class MailService {
     });
   }
 
-  /**
-   * The invitation, carrying the first password the administrator chose
-   * (owner's decision, 6 Oct 2026). It is a credential in an inbox, so the
-   * email says so and asks for it to be changed from My Account.
-   */
-  async sendInvitation(
-    to: string,
-    firstName: string,
-    invitedByName: string,
-    password: string,
-  ): Promise<void> {
+  /** Ari Q15: the invitee alone chooses their password. */
+  async sendInvitation(to: string, firstName: string, invitedByName: string, url: string): Promise<void> {
     const brand = await this.brand();
-    const signIn = `${this.config.webAppUrl}/sign-in`;
-    const advice =
-      'For your security, change this password after you sign in: open your profile menu, choose My Account, then Change Password.';
-    await this.send(to, `You\u2019re invited to ${brand.name} Command Center`, {
-      text: lines(brand, [
-        `Hi ${firstName},`,
-        '',
-        `${invitedByName} has created an account for you at ${brand.name} Command Center.`,
-        '',
-        `Sign in at ${signIn}`,
-        `Email: ${to}`,
-        `Password: ${password}`,
-        '',
-        advice,
-        '',
-        'Not expecting this? You can ignore this email.',
-      ]),
-      html: renderEmail({
-        brand,
-        preheader: `${invitedByName} has invited you to ${brand.name} Command Center.`,
-        eyebrow: 'Invitation',
-        heading: 'Welcome aboard',
-        paragraphs: [
-          `Hi ${firstName},`,
-          `${invitedByName} has created an account for you at ${brand.name} Command Center. Here are your sign-in details:`,
-        ],
-        credentials: [
-          { label: 'Email', value: to },
-          { label: 'Password', value: password },
-        ],
-        button: { label: 'Sign In', href: signIn },
-        notice: advice,
-      }),
+    const notice = 'This link works once and expires in 7 days. Not expecting this? You can ignore this email.';
+    const invitation = `${invitedByName} invited you to ${brand.name} Command Center.`;
+    await this.send(to, `You’re invited to ${brand.name} Command Center`, {
+      text: lines(brand, [`Hi ${firstName},`, '', invitation, '', `Set your password: ${url}`, '', notice]),
+      html: renderEmail({ brand, preheader: invitation, eyebrow: 'Invitation', heading: 'Welcome aboard',
+        paragraphs: [`Hi ${firstName},`, invitation], button: { label: 'Set your password', href: url }, notice }),
+    });
+  }
+
+  async sendPasswordResetLink(to: string, firstName: string, adminName: string, url: string): Promise<void> {
+    const brand = await this.brand();
+    const message = `${adminName} sent you a link to set a new password.`;
+    const notice = "This link works once and expires in 24 hours. If you weren't expecting this, tell your administrator.";
+    await this.send(to, `Reset your ${brand.name} password`, {
+      text: lines(brand, [`Hi ${firstName},`, '', message, '', `Set a new password: ${url}`, '', notice]),
+      html: renderEmail({ brand, preheader: message, eyebrow: 'Password reset', heading: 'Set a new password',
+        paragraphs: [`Hi ${firstName},`, message], button: { label: 'Set a new password', href: url }, notice }),
     });
   }
 

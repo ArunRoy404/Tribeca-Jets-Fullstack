@@ -40,6 +40,10 @@ const ADMIN_GRANTS: RoleGrants = Object.fromEntries(
   MODULES.map((m) => [m.module, grant(ALL, [...m.actions])]),
 );
 
+// New power: optional for Admin, never silently granted to stored sets.
+ADMIN_GRANTS[Module.USERS] = grant(ALL,
+  [VIEW, CREATE, EDIT, Action.MANAGE_ACCESS], [Action.RESET_PASSWORD]);
+
 const BROKER_GRANTS: RoleGrants = {
   [Module.DASHBOARD]: grant(OWN, [VIEW, VIEW_MONEY]),
   // APPROVE is locked: a broker's trip is what waits for approval (client

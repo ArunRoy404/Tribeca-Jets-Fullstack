@@ -1,3 +1,4 @@
+import { PasswordLinkService } from './password-link.service.js';
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
@@ -16,7 +17,7 @@ import { SignInThrottleService } from './sign-in-throttle.service.js';
     JwtModule.register({}),
   ],
   controllers: [AuthController],
-  providers: [AuthService, TokenService, JwtStrategy, VerificationService, SignInThrottleService],
-  exports: [AuthService, TokenService, VerificationService, SignInThrottleService],
+  providers: [PasswordLinkService, AuthService, TokenService, JwtStrategy, VerificationService, SignInThrottleService],
+  exports: [PasswordLinkService, AuthService, TokenService, VerificationService, SignInThrottleService],
 })
 export class AuthModule {}

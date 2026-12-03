@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { passwordSchema } from '../../auth/dto/verification.dto.js';
 import { createZodDto } from '../../../common/dto/zod-dto.js';
 import {
   paginationSchema,
@@ -89,15 +88,8 @@ export const queryUsersSchema = paginationSchema.extend({
 export type QueryUsersInput = z.infer<typeof queryUsersSchema>;
 export class QueryUsersDto extends createZodDto(queryUsersSchema) {}
 
-/**
- * An invitation carries the first password (owner's decision, 6 Oct 2026).
- *
- * The administrator chooses it, the invitation email delivers it, and the
- * account stays INVITED until that password is first used to sign in. Same
- * policy as every other password. The trade-off is deliberate: the inviter
- * knows it and it sits in an inbox, so the email tells the invitee to change
- * it from My Account.
- */
+/** Ari Q15, 3 Dec 2026: the invitee chooses their own password through a
+ * single-use invitation link, valid for seven days. */
 const phoneSchema = z
   .string()
   .trim()
@@ -106,7 +98,6 @@ const phoneSchema = z
 
 export const inviteUserSchema = z.object({
   email: z.email().toLowerCase().trim(),
-  password: passwordSchema,
   firstName: z.string().trim().min(1, 'First name is required').max(100),
   lastName: z.string().trim().min(1, 'Last name is required').max(100),
   phone: phoneSchema.optional(),

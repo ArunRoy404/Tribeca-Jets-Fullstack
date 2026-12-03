@@ -17,7 +17,7 @@ model VerificationCode {
   purpose VerificationPurpose
 
   /// SHA-256 of the 6-digit code.
-  codeHash      String
+  codeHash      String?
   /// SHA-256 of the opaque challenge token carried in the cookie.
   challengeHash String @unique
 
@@ -53,10 +53,9 @@ enum VerificationPurpose {
   TWO_FACTOR
   PASSWORD_RESET
 
-  /// Still present in the database and on one live row, so the schema
-  /// declares it. Dropping the value was the drift that made `migrate diff`
-  /// emit a stray AlterEnum into three unrelated migrations, each of which had
-  /// to be stripped by hand. No code issues it today.
+  /// Single-use invitation link (7 days); legacy rows remain valid schema.
   INVITATION
+  /// Administrator-issued password reset link (24 hours).
+  PASSWORD_LINK
   WHATSAPP_LINK
 }

@@ -191,7 +191,7 @@ export class VerificationService {
       );
     }
 
-    if (!this.codeMatches(record.codeHash, code)) {
+    if (!record.codeHash || !this.codeMatches(record.codeHash, code)) {
       const attempts = record.attempts + 1;
       await this.prisma.verificationCode.update({
         where: { id: record.id },

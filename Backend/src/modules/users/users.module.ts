@@ -1,3 +1,4 @@
+import { AuthModule } from '../auth/auth.module.js';
 import { Module } from '@nestjs/common';
 import { RolesController } from './roles.controller.js';
 import { UsersController } from './users.controller.js';
@@ -10,7 +11,7 @@ import { TripsModule } from '../trips/trips.module.js';
  * it rather than querying the users table directly.
  */
 @Module({
-  imports: [TripsModule],
+  imports: [TripsModule, AuthModule],
   controllers: [UsersController, RolesController],
   providers: [UsersService],
   exports: [UsersService],

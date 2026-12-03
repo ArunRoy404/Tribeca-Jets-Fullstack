@@ -1,3 +1,6 @@
+import { PasswordLinkService } from './password-link.service.js';
+import { CheckPasswordLinkDto, SetPasswordLinkDto } from './dto/verification.dto.js';
+import { AllowedWhilePasswordChangeRequired } from '../../common/decorators/password-change.decorator.js';
 import {
   BadRequestException,
   Body,
@@ -64,6 +67,7 @@ import {
 export class AuthController {
   constructor(
     private readonly auth: AuthService,
+    private readonly passwordLinks: PasswordLinkService,
     private readonly tokens: TokenService,
     private readonly storage: StorageService,
     private readonly settingsService: SettingsService,
@@ -72,6 +76,26 @@ export class AuthController {
   // ---------------------------------------------------------------------------
   // Sign in
   // ---------------------------------------------------------------------------
+
+  @Public()
+  @RateLimit({ limit: 30, windowSeconds: 900 })
+  @Post('set-password/check')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Check a single-use password link' })
+  async checkPasswordLink(@Body() dto: CheckPasswordLinkDto) {
+    const row = await this.passwordLinks.check(dto.token);
+    return { purpose: row.purpose, firstName: row.user.firstName };
+  }
+
+  @Public()
+  @RateLimit({ limit: 10, windowSeconds: 900 })
+  @Post('set-password')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Set a password through an invitation or reset link' })
+  async setPasswordLink(@Body() dto: SetPasswordLinkDto) {
+    await this.passwordLinks.redeem(dto.token, dto.password);
+    return { success: true };
+  }
 
   @Public()
   // No request counter: only *failed* sign-ins are limited, by the company's
@@ -206,6 +230,7 @@ export class AuthController {
    */
   @Public()
   @RateLimit({ limit: 120, windowSeconds: 900 })
+  @AllowedWhilePasswordChangeRequired()
   @Post('activity')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -222,6 +247,7 @@ export class AuthController {
   }
 
   @Public()
+  @AllowedWhilePasswordChangeRequired()
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Sign out and revoke the refresh token' })
@@ -233,6 +259,7 @@ export class AuthController {
     await this.tokens.endSession(res, presented);
   }
 
+  @AllowedWhilePasswordChangeRequired()
   @Get('me')
   @ApiOperation({
     summary: 'Current user',
@@ -325,6 +352,7 @@ export class AuthController {
   }
 
   // A wrong current password follows the failed sign-in limit (AuthService).
+  @AllowedWhilePasswordChangeRequired()
   @Post('change-password')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({

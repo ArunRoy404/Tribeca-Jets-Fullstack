@@ -146,7 +146,7 @@ export class AuthService {
       throw new UnauthorizedException('This account has been suspended. Contact an administrator.');
     }
 
-    // The invitation carried the first password, so signing in with it *is*
+    // Legacy invitations sent before B9 carried a password; signing in with it is
     // accepting the invitation. Only INVITED is promoted — a suspension is
     // refused above and never lifted by signing in.
     if (user.status === UserStatus.INVITED) {
@@ -515,6 +515,8 @@ export class AuthService {
         where: { id: userId },
         data: {
           passwordHash,
+          passwordChangeRequired: false,
+          updatedById: userId,
           ...(redeemsInvitation ? { status: UserStatus.ACTIVE } : {}),
         },
       }),
@@ -626,7 +628,7 @@ export class AuthService {
 
     const passwordHash = await AuthService.hashPassword(input.newPassword);
     const [, revoked] = await this.prisma.$transaction([
-      this.prisma.user.update({ where: { id: userId }, data: { passwordHash, updatedById: userId } }),
+      this.prisma.user.update({ where: { id: userId }, data: { passwordHash, passwordChangeRequired: false, updatedById: userId } }),
       this.prisma.refreshToken.updateMany({
         where: { userId, revokedAt: null, ...(keepSessionId ? { id: { not: keepSessionId } } : {}) },
         data: { revokedAt: new Date() },
@@ -689,6 +691,7 @@ export class AuthService {
           avatarUrl: true,
           timeZone: true,
           twoFactorEnabled: true,
+          passwordChangeRequired: true,
           lastLoginAt: true,
           createdAt: true,
           commissionBasis: true,

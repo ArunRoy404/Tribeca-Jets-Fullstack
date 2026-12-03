@@ -1,3 +1,6 @@
+import { randomBytes } from 'node:crypto';
+import { PasswordLinkService } from '../auth/password-link.service.js';
+import { TokenService } from '../auth/token.service.js';
 import {
   BadRequestException,
   ConflictException,
@@ -67,6 +70,7 @@ const USER_SELECT = {
   status: true,
   avatarKey: true,
   twoFactorEnabled: true,
+  passwordChangeRequired: true,
   lastLoginAt: true,
   commissionBasis: true,
   commissionPercentage: true,
@@ -105,6 +109,8 @@ export class UsersService {
     private readonly mail: MailService,
     // Trips (#11)'s second pass: active trips per person on the team table.
     private readonly trips: TripsService,
+    private readonly links: PasswordLinkService,
+    private readonly tokens: TokenService,
   ) {}
 
   // ---------------------------------------------------------------------------
@@ -406,11 +412,10 @@ export class UsersService {
       throw new ConflictException('An account with that email already exists');
     }
 
-    // The first password, chosen by the inviter and mailed with the
-    // invitation. Hashed exactly as every other password is.
-    const passwordHash = await AuthService.hashPassword(dto.password);
+    // An unusable initial secret: only the invitee ever chooses a password.
+    const passwordHash = await AuthService.hashPassword(randomBytes(32).toString('base64url'));
 
-    const { commissionBasis, commissionPercentage, commissionAmount, password, permissions, ...profile } = dto;
+    const { commissionBasis, commissionPercentage, commissionAmount, permissions, ...profile } = dto;
     const grants = this.grantsFor(actor, dto.role, permissions);
     const commission = this.commissionStructure(dto.role, {
       commissionBasis,
@@ -418,17 +423,21 @@ export class UsersService {
       commissionAmount,
     });
 
-    const user = await this.prisma.user.create({
-      data: {
-        ...profile,
-        ...commission,
-        permissions: grants as Prisma.InputJsonValue,
-        passwordHash,
-        status: UserStatus.INVITED,
-        createdById: actor.id,
-        updatedById: actor.id,
-      },
-      select: USER_SELECT,
+    const { user, token } = await this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
+        data: {
+          ...profile,
+          ...commission,
+          permissions: grants as Prisma.InputJsonValue,
+          passwordHash,
+          status: UserStatus.INVITED,
+          createdById: actor.id,
+          updatedById: actor.id,
+        },
+        select: USER_SELECT,
+      });
+      const token = await this.links.issue(user.id, 'INVITATION', tx);
+      return { user, token };
     });
 
     await this.audit.record({
@@ -439,7 +448,7 @@ export class UsersService {
       metadata: { email: user.email, role: user.role, permissions: grants },
     });
 
-    const delivered = await this.sendInvitation(actor, user.email, user.firstName, password);
+    const delivered = await this.sendInvitation(actor, user.email, user.firstName, this.links.url(token));
 
     return {
       // The inviter manages users, so this is the full projection — with the
@@ -458,7 +467,7 @@ export class UsersService {
     actor: AuthenticatedUser,
     email: string,
     firstName: string,
-    password: string,
+    url: string,
   ) {
     // The invitee reads a name, not an address; the email is the fallback.
     const inviter = await this.prisma.user.findUnique({
@@ -466,16 +475,68 @@ export class UsersService {
       select: { firstName: true, lastName: true },
     });
     const inviterName = inviter ? `${inviter.firstName} ${inviter.lastName}`.trim() : '';
-    await this.mail.sendInvitation(email, firstName, inviterName || actor.email, password);
+    await this.mail.sendInvitation(email, firstName, inviterName || actor.email, url);
 
     if (this.mail.driverName === 'log') {
       return {
         emailSent: false,
         notice:
-          'SMTP is not configured, so no invitation email was sent. Give the user their email address and the password you set — their first sign-in activates the account.',
+          "No mail server is configured, so no invitation email was sent. The link is in the API server's log.",
       };
     }
     return { emailSent: true, notice: null };
+  }
+
+  async resendInvitation(actor: AuthenticatedUser, id: string) {
+    const target = await this.passwordTarget(actor, id);
+    if (target.status !== UserStatus.INVITED) {
+      throw new ConflictException('This account has already accepted its invitation, so there is nothing to resend');
+    }
+    const token = await this.links.issue(id, 'INVITATION');
+    const result = await this.sendInvitation(actor, target.email, target.firstName, this.links.url(token));
+    await this.audit.record({ actorId: actor.id, action: 'user.invitation_resent', entityType: 'User', entityId: id });
+    return result;
+  }
+
+  private async passwordTarget(actor: AuthenticatedUser, id: string, reset = false) {
+    if (reset && id === actor.id) throw new BadRequestException('Use My Account to change your own password');
+    const target = await this.prisma.user.findFirst({
+      where: { id, deletedAt: null },
+      select: { id: true, role: true, status: true, email: true, firstName: true, passwordChangeRequired: true },
+    });
+    if (!target) throw new NotFoundException('User not found');
+    this.assertMayAdminister(actor, target);
+    if (reset && target.status === UserStatus.INVITED) throw new ConflictException('Resend the invitation instead');
+    if (reset && target.status === UserStatus.SUSPENDED) throw new ConflictException('Reactivate the account first');
+    return target;
+  }
+
+  async sendPasswordReset(actor: AuthenticatedUser, id: string) {
+    const target = await this.passwordTarget(actor, id, true);
+    const token = await this.links.issue(id, 'PASSWORD_LINK');
+    const admin = await this.prisma.user.findUnique({ where: { id: actor.id }, select: { firstName: true, lastName: true } });
+    const name = admin ? `${admin.firstName} ${admin.lastName}`.trim() : actor.email;
+    await this.mail.sendPasswordResetLink(target.email, target.firstName, name, this.links.url(token));
+    await this.audit.record({ actorId: actor.id, action: 'user.password_reset_sent', entityType: 'User', entityId: id });
+    return { emailSent: this.mail.driverName !== 'log', notice: this.mail.driverName === 'log'
+      ? "No mail server is configured, so no reset email was sent. The link is in the API server's log." : null };
+  }
+
+  async requirePasswordChange(actor: AuthenticatedUser, id: string) {
+    await this.passwordTarget(actor, id, true);
+    await this.prisma.$transaction(async (tx) => {
+      // Conditional write makes repeats (including concurrent ones) idempotent.
+      const changed = await tx.user.updateMany({
+        where: { id, passwordChangeRequired: false, status: UserStatus.ACTIVE, deletedAt: null },
+        data: { passwordChangeRequired: true, updatedById: actor.id },
+      });
+      if (!changed.count) return;
+      await this.tokens.revokeAllForUser(id, tx);
+      await tx.auditLog.create({ data: {
+        actorId: actor.id, action: 'user.password_change_required', entityType: 'User', entityId: id,
+      } });
+    });
+    return { passwordChangeRequired: true };
   }
 
   async update(actor: AuthenticatedUser, id: string, dto: UpdateUserInput) {

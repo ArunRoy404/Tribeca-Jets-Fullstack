@@ -29,6 +29,7 @@ interface ErrorBody {
   success: false;
   statusCode: number;
   message: string;
+  code?: string;
   errors?: Record<string, string>;
   path: string;
   timestamp: string;
@@ -52,7 +53,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     // (Meta's verify token) and private search terms.
     const path = request.url.split('?', 1)[0];
 
-    const { status, message, errors } = this.resolve(exception);
+    const { status, message, errors, code } = this.resolve(exception);
 
     // 5xx is our bug and needs the stack; 4xx is the caller's and does not.
     if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
@@ -69,6 +70,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       statusCode: status,
       message,
       ...(errors ? { errors } : {}),
+      ...(code ? { code } : {}),
       path,
       timestamp: new Date().toISOString(),
     };
@@ -79,6 +81,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
   private resolve(exception: unknown): {
     status: number;
     message: string;
+    code?: string;
     errors?: Record<string, string>;
   } {
     if (exception instanceof HttpException) {
@@ -86,13 +89,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
       if (typeof res === 'string') {
         return { status: exception.getStatus(), message: res };
       }
-      const obj = res as { message?: string | string[]; errors?: Record<string, string> };
+      const obj = res as { message?: string | string[]; code?: string; errors?: Record<string, string> };
       return {
         status: exception.getStatus(),
         message: Array.isArray(obj.message)
           ? obj.message.join(', ')
           : (obj.message ?? exception.message),
         errors: obj.errors,
+        ...(obj.code === 'PASSWORD_CHANGE_REQUIRED' ? { code: obj.code } : {}),
       };
     }
 

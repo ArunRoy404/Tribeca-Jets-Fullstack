@@ -41,7 +41,7 @@ export type Outcome =
 
 const ADMIN_SELECT = {
   id: true, email: true, role: true, status: true, deletedAt: true,
-  permissions: true, timeZone: true,
+  permissions: true, timeZone: true, passwordChangeRequired: true,
 } satisfies Prisma.UserSelect;
 const ACTIVE_ADMIN = { deletedAt: null, status: UserStatus.ACTIVE, role: UserRole.SUPER_ADMIN } as const;
 const outgoingReceipt = z.object({
@@ -138,7 +138,7 @@ export class WhatsappService {
     }
 
     const { user } = linked;
-    if (user.deletedAt || user.status !== UserStatus.ACTIVE || user.role !== UserRole.SUPER_ADMIN) return 'no_admin';
+    if (user.passwordChangeRequired || user.deletedAt || user.status !== UserStatus.ACTIVE || user.role !== UserRole.SUPER_ADMIN) return 'no_admin';
     return { admin: identity(user), phone: phoneSnapshot(linked) };
   }
 

@@ -248,7 +248,7 @@ describe('WhatsappService gates', () => {
 
   /** Suspended, archived or demoted in the web app: the bot stops at once. */
   it.each([
-    { status: 'SUSPENDED' }, { role: 'ADMIN' }, { deletedAt: new Date() },
+    { status: 'SUSPENDED' }, { role: 'ADMIN' }, { deletedAt: new Date() }, { passwordChangeRequired: true },
   ])('answers nobody when the linked account is no longer an active Super Admin: %j', async (change) => {
     Object.assign(admin, change);
     expect(await service.receive([message()])).toEqual(['no_admin']);
