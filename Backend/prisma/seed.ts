@@ -58,6 +58,9 @@ async function main(): Promise<void> {
   await prisma.itinerary.deleteMany({});
   await prisma.clientCredit.deleteMany({});
   await prisma.referral.deleteMany({});
+  // The commission history points at trips (Restrict); a dev reset clears it
+  // with them. Rates hang off the preserved users and are kept.
+  await prisma.commissionChange.deleteMany({});
   await prisma.commission.deleteMany({});
   await prisma.invoicePayment.deleteMany({});
   await prisma.invoice.deleteMany({});
@@ -230,6 +233,21 @@ async function main(): Promise<void> {
     where: { id: broker.id },
     data: { maxActiveLeads: 15, defaultFollowUpMethod: FollowUpMethod.CALL },
   });
+
+  // B14a: the demo broker's commission rates, so a new booking raises its
+  // automatic commission. Append-only — written once, never reset.
+  if (!(await prisma.brokerCommissionRate.count({ where: { brokerId: broker.id } }))) {
+    await prisma.brokerCommissionRate.create({
+      data: {
+        brokerId: broker.id,
+        effectiveFrom: new Date('2026-01-01T00:00:00Z'),
+        ownLeadPercent: '40.00',
+        tribecaLeadPercent: '25.00',
+        managementFeePercent: '10.00',
+        reason: 'Seeded starting rates (development data)',
+      },
+    });
+  }
 
   console.log('--- Upserting company settings ---');
   await prisma.companySettings.upsert({

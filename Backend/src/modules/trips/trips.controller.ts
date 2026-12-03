@@ -23,6 +23,7 @@ import { BulkIdsDto } from '../../common/dto/bulk.dto.js';
 import { TripsService } from './trips.service.js';
 import {
   BookQuoteDto,
+  ChangeLeadOriginDto,
   ChangeTripStatusDto,
   CreateTripDto,
   QueryTripsDto,
@@ -132,6 +133,21 @@ export class TripsController {
     @Body() body: UpdateTripDto,
   ) {
     return this.trips.update(user, id, body);
+  }
+
+  @Patch(':id/lead-origin')
+  @RequireAccess(Module.COMMISSIONS, Action.EDIT)
+  @ApiOperation({
+    summary: "Change a booking's lead origin",
+    description:
+      'Commissions · Set rates & overrides (A1), with a `reason` (A2). The trip must be in reach (404 otherwise). A PENDING, not-overridden automatic broker commission is re-copied from the same rate row for the new origin; an earned, paid or overridden one is left alone and the answer carries `commissionUnchanged: true` with the reason. Writes the history row in the same transaction.',
+  })
+  changeLeadOrigin(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ChangeLeadOriginDto,
+  ) {
+    return this.trips.changeLeadOrigin(user, id, body);
   }
 
   @Post(':id/status')

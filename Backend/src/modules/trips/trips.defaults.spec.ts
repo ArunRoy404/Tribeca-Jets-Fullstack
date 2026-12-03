@@ -13,7 +13,7 @@ describe('trip create FET defaults', () => {
     const stoppedAtWrite = new Error('Mocked write');
     const trip = { create: vi.fn().mockRejectedValue(stoppedAtWrite) };
     const prisma = { trip, client: { findUnique: vi.fn().mockResolvedValue({ deletedAt: null }) },
-      $transaction: vi.fn(async (run) => run({ trip })) };
+      $transaction: vi.fn(async (run) => run({ trip, client: prisma.client })) };
     const settings = { read: vi.fn().mockResolvedValue({ defaultFetPercent: 8.25 }) };
     const service = new TripsService(prisma as never, {} as never, {} as never, {} as never,
       { findOne: vi.fn().mockResolvedValue({ country: 'USA' }), usable: vi.fn() } as never, settings as never, {} as never);

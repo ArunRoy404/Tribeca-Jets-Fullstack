@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { createZodDto } from '../../../common/dto/zod-dto.js';
 import { calendarDate } from '../../../common/dto/dates.js';
 import {
+  pageFields,
   paginationSchema,
   sortableBy,
 } from '../../../common/dto/pagination.dto.js';
@@ -9,6 +10,7 @@ import { archiveQuerySchema } from '../../../common/database/archive.js';
 import { money } from '../../../common/dto/numbers.js';
 import {
   CommissionBasis,
+  CommissionChangeKind,
   PaymentMethod,
   CommissionRecipientType,
   CommissionStatus,
@@ -43,6 +45,11 @@ const AMOUNT = { min: 0.01, max: 10_000_000 };
 
 const percentage = money('The percentage must be a number between 0 and 100', PERCENT);
 const amount = money('The amount must be a number', AMOUNT);
+/** B14a: a rate or a management fee, 0–100 inclusive (0 = none / waived). */
+const ratePercent = money('The percentage must be a number between 0 and 100', { min: 0, max: 100 });
+/** Why a broker's earnings changed (A2). Required wherever one is. */
+const reason = z.string('Give a reason for the change').trim()
+  .min(3, 'Give a reason for the change (at least 3 characters)').max(500, 'Keep the reason under 500 characters');
 
 /**
  * Raising a commission. `basis` may be left out for a referral agent: their
@@ -107,6 +114,10 @@ export const updateCommissionSchema = z
     percentage: percentage.nullable().optional(),
     amount: amount.nullable().optional(),
     finalAmount: amount.nullable().optional(),
+    /** B14a: the fee Tribeca keeps off profit first. Percentage-of-profit only. */
+    managementFeePercent: ratePercent.nullable().optional(),
+    /** Required when this edit changes a broker commission's terms (A2). */
+    reason: reason.optional(),
 
     status: z.enum(CommissionStatus).optional(),
     method: z.enum(PaymentMethod).nullable().optional(),
@@ -125,3 +136,39 @@ export const updateCommissionSchema = z
 
 export type UpdateCommissionInput = z.infer<typeof updateCommissionSchema>;
 export class UpdateCommissionDto extends createZodDto(updateCommissionSchema) {}
+
+// ---- Broker rates and history (B14a, Ari A1 / A2) ------------------------
+
+export const queryRatesSchema = z.object({
+  ...pageFields,
+  brokerId: z.uuid('Choose the broker'),
+}).strict();
+export type QueryRatesInput = z.infer<typeof queryRatesSchema>;
+export class QueryRatesDto extends createZodDto(queryRatesSchema) {}
+
+/** A rate change. Append-only: it starts on `effectiveFrom` and replaces nothing that came before. */
+export const createRateSchema = z.object({
+  brokerId: z.uuid('Choose the broker'),
+  ownLeadPercent: ratePercent,
+  tribecaLeadPercent: ratePercent,
+  managementFeePercent: ratePercent,
+  /** Today or later, in the company's time zone. */
+  effectiveFrom: calendarDate,
+  reason,
+});
+export type CreateRateInput = z.infer<typeof createRateSchema>;
+export class CreateRateDto extends createZodDto(createRateSchema) {}
+
+// Newest first, always: `.strict()` refuses a sort it would ignore.
+export const queryHistorySchema = z.object({
+  ...pageFields,
+  search: z.string().trim().min(1).max(200).optional(),
+  brokerId: z.uuid().optional(),
+  tripId: z.uuid().optional(),
+  kind: z.enum(CommissionChangeKind).optional(),
+  /** On `createdAt`, inclusive, as calendar days. */
+  from: calendarDate.optional(),
+  to: calendarDate.optional(),
+}).strict();
+export type QueryHistoryInput = z.infer<typeof queryHistorySchema>;
+export class QueryHistoryDto extends createZodDto(queryHistorySchema) {}

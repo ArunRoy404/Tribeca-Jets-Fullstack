@@ -22,6 +22,27 @@ export interface CommissionTerms {
   amount: Money;
   /** What was actually settled, once it is. */
   finalAmount: Money;
+  /**
+   * B14a: the share of profit Tribeca keeps before the broker's percentage
+   * is applied, 0–100. Null is none. Read only for PERCENT_OF_PROFIT.
+   */
+  managementFeePercent: Money;
+}
+
+/**
+ * The management fee Tribeca keeps off a trip's profit, in cents — or null
+ * when the profit is unknown. A loss carries no fee. Zero when the row has no
+ * fee or is not a share of profit.
+ */
+function feeCents(terms: Pick<CommissionTerms, 'basis' | 'managementFeePercent'>, profitCents: number): number {
+  if (terms.basis !== CommissionBasis.PERCENT_OF_PROFIT || terms.managementFeePercent === null) return 0;
+  return Math.round((Math.max(0, profitCents) * toCents(terms.managementFeePercent)) / 10_000);
+}
+
+/** The management fee as money (the amount Tribeca keeps), null while profit is unknown. */
+export function managementFee(terms: Pick<CommissionTerms, 'basis' | 'managementFeePercent'>, profit: number | null): number | null {
+  if (profit === null) return null;
+  return fromCents(feeCents(terms, toCents(profit)));
 }
 
 /**
@@ -36,10 +57,12 @@ export function estimateCommission(terms: CommissionTerms, grossProfit: number |
     if (grossProfit === null || terms.percentage === null) return null;
     // Profit in cents × percentage in hundredths-of-a-percent, rounded once,
     // at the end. A loss-making trip earns no commission rather than a
-    // negative one.
+    // negative one. The management fee (B14a) comes off first: the broker's
+    // percentage applies to what is left.
     const profitCents = Math.max(0, toCents(grossProfit));
+    const base = profitCents - feeCents(terms, profitCents);
     const basisPoints = toCents(terms.percentage);
-    return fromCents(Math.round((profitCents * basisPoints) / 10_000));
+    return fromCents(Math.round((base * basisPoints) / 10_000));
   }
   return terms.amount === null ? null : fromCents(toCents(terms.amount));
 }
@@ -55,7 +78,12 @@ export function commissionValue(terms: CommissionTerms, grossProfit: number | nu
  * The basis decides which figure it needs; the other must be absent, so a row
  * never carries a rate it does not use.
  */
-export function termsProblem(terms: Pick<CommissionTerms, 'basis' | 'percentage' | 'amount'>): string | null {
+export function termsProblem(
+  terms: Pick<CommissionTerms, 'basis' | 'percentage' | 'amount'> & { managementFeePercent?: Money },
+): string | null {
+  if (terms.basis !== CommissionBasis.PERCENT_OF_PROFIT && terms.managementFeePercent != null) {
+    return 'A management fee applies only to a percentage-of-profit commission.';
+  }
   if (terms.basis === CommissionBasis.PERCENT_OF_PROFIT) {
     if (terms.percentage === null) return 'A percentage-of-profit commission needs its percentage.';
     if (terms.amount !== null) return 'A percentage-of-profit commission takes a percentage, not an amount.';
@@ -106,4 +134,25 @@ export function tally(rows: { status: CommissionStatus; value: number | null }[]
     unvalued,
     count,
   };
+}
+
+/**
+ * Tribeca's net profit (A1): the trip's profit after included expenses, less
+ * every live, non-cancelled commission on it, in cents. Null when either is
+ * unknown — a share of an unknown profit makes the commissions unknown too.
+ */
+export function netProfit(profit: number | null, commissionsCents: number | null): number | null {
+  if (profit === null || commissionsCents === null) return null;
+  return fromCents(toCents(profit) - commissionsCents);
+}
+
+/** The cents sum of commission values; null as soon as one is unknown. Cancelled rows count nothing. */
+export function commissionsCents(rows: { status: CommissionStatus; value: number | null }[]): number | null {
+  let cents = 0;
+  for (const row of rows) {
+    if (row.status === CommissionStatus.CANCELLED) continue;
+    if (row.value === null) return null;
+    cents += toCents(row.value);
+  }
+  return cents;
 }

@@ -37,7 +37,7 @@ describe('B13 pricing and commissions',()=>{
     let included=0;
     const tripOwner={profitByTrip:vi.fn(async()=>new Map([['trip',priceQuote(trip,undefined,{includedCents:included}).profit]]))};
     const row={id:'commission',basis:CommissionBasis.PERCENT_OF_PROFIT,percentage:10,amount:null,finalAmount:null,trip:{id:'trip',reference:42,status:'BOOKED',departureDate:null,client:null},recipientType:'MANUAL',recipientName:'Agent'};
-    const service=new CommissionsService({commission:{findFirst:vi.fn(async()=>row)}} as never,{} as never,tripOwner as never);
+    const service=new CommissionsService({commission:{findFirst:vi.fn(async()=>row)}} as never,{} as never,tripOwner as never,{} as never);
     for(const [amount,value] of [[0,1000],[50000,950],[0,1000]]) {
       included=amount;expect(await service.findOne(actor,'commission')).toMatchObject({estimatedAmount:value,value});
     }

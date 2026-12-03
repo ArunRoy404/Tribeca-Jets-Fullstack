@@ -48,6 +48,19 @@ model Commission {
   /// stored; until it is set, the estimate is the working figure.
   finalAmount Decimal? @db.Decimal(12, 2)
 
+  /// B14a, the automatic broker commission. Copied at booking and never
+  /// rewritten by a later rate change (A1): the lead origin the percentage was
+  /// chosen for, the management fee Tribeca keeps off profit before the
+  /// broker's percentage (null = none), and the rate row the terms came from.
+  leadOrigin           LeadOrigin?
+  managementFeePercent Decimal?              @db.Decimal(5, 2)
+  rateId               String?               @db.Uuid
+  rate                 BrokerCommissionRate? @relation("CommissionRate", fields: [rateId], references: [id], onDelete: SetNull)
+  /// A person changed the copied terms (a per-booking override, with a reason
+  /// in the history). Stays true even when reset to the broker's rate.
+  overridden           Boolean               @default(false)
+  changes              CommissionChange[]    @relation("CommissionChangeCommission")
+
   status CommissionStatus @default(PENDING)
   method PaymentMethod?
   paymentReference String?
@@ -77,7 +90,85 @@ model Commission {
   @@index([recipientUserId, deletedAt])
   @@index([brokerId])
   @@index([referralId])
+  @@index([rateId])
   @@map("commissions")
+}
+
+/// Who generated a booking's lead (A1): the broker, or Tribeca Jets.
+enum LeadOrigin {
+  BROKER
+  TRIBECA
+}
+
+/// A broker's commission rates from a day onwards (A1, B14a).
+///
+/// **Append-only** — a change is a new row, never an edit, and nothing is
+/// archived: the history A2 asks for is a record nobody can change. Exempt
+/// from `updatedAt`/`updatedById` and the archive trail for that reason
+/// (AGENTS, "Seven models are exempt"). The rate in force on a day is the row
+/// with the greatest (effectiveFrom, createdAt) on or before it.
+model BrokerCommissionRate {
+  id String @id @default(uuid()) @db.Uuid
+
+  brokerId String @db.Uuid
+  broker   User   @relation("BrokerCommissionRateBroker", fields: [brokerId], references: [id], onDelete: Restrict)
+
+  /// A day, today or later in the company's zone when it was written.
+  effectiveFrom        DateTime @db.Date
+  ownLeadPercent       Decimal  @db.Decimal(5, 2)
+  tribecaLeadPercent   Decimal  @db.Decimal(5, 2)
+  /// Kept by Tribeca off profit before the broker's percentage. 0 = waived.
+  managementFeePercent Decimal  @default(0) @db.Decimal(5, 2)
+  reason               String   @db.VarChar(500)
+
+  commissions Commission[] @relation("CommissionRate")
+
+  createdAt   DateTime @default(now())
+  createdById String?  @db.Uuid
+  createdBy   User?    @relation("BrokerCommissionRateCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([brokerId, effectiveFrom(sort: Desc), createdAt(sort: Desc)])
+  @@map("broker_commission_rates")
+}
+
+enum CommissionChangeKind {
+  /// A broker's rates changed (from a day).
+  RATE
+  /// One booking's commission terms changed by a person.
+  OVERRIDE
+  /// A booking's lead origin changed.
+  LEAD_ORIGIN
+}
+
+/// The permanent, searchable history of every change to how much a broker
+/// earns (A2, B14a). Written once, in the same transaction as the change, and
+/// never edited or archived — exempt from the update and archive columns for
+/// that reason. `before`/`after` hold the named figures.
+model CommissionChange {
+  id String @id @default(uuid()) @db.Uuid
+
+  kind CommissionChangeKind
+
+  brokerId     String?     @db.Uuid
+  broker       User?       @relation("CommissionChangeBroker", fields: [brokerId], references: [id], onDelete: SetNull)
+  tripId       String?     @db.Uuid
+  trip         Trip?       @relation("CommissionChangeTrip", fields: [tripId], references: [id], onDelete: Restrict)
+  commissionId String?     @db.Uuid
+  commission   Commission? @relation("CommissionChangeCommission", fields: [commissionId], references: [id], onDelete: SetNull)
+
+  before        Json
+  after         Json
+  reason        String   @db.VarChar(500)
+  effectiveDate DateTime @db.Date
+
+  createdAt   DateTime @default(now())
+  createdById String?  @db.Uuid
+  createdBy   User?    @relation("CommissionChangeCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([brokerId, createdAt(sort: Desc)])
+  @@index([tripId, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
+  @@map("commission_changes")
 }
 
 enum CommissionRecipientType {

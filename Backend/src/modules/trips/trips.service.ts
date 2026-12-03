@@ -62,9 +62,15 @@ import {
   UserRole,
   UserStatus,
   NotificationKind,
+  LeadOrigin,
 } from '../../generated/prisma/enums.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { earnOnTripCompletion } from '../commissions/commissions.completion.js';
+import { changeLeadOrigin, raiseForBooking } from '../commissions/commissions.booking.js';
+import { commissionCentsByTrip } from '../commissions/commissions.values.js';
+import { leadOriginFor } from '../commissions/commissions.rates.js';
+import { netProfit } from '../commissions/commissions.amounts.js';
+import { companyToday } from '../../common/dates/reminders.js';
 import { TripExpensesService } from '../trip-expenses/trip-expenses.service.js';
 import { ClientCreditsService } from '../client-credits/client-credits.service.js';
 import type { TripCredits } from '../quotes/quotes.pricing.js';
@@ -216,6 +222,7 @@ const PAYABLE_SELECT = {
 const TRIP_LIST_SELECT = {
   id: true,
   reference: true,
+  leadOrigin: true,
   clientId: true,
   client: CLIENT_SELECT,
   assignedBrokerId: true,
@@ -630,12 +637,14 @@ export class TripsService {
             grossProfit: priced?.grossProfit ?? null,
             profit: priced?.profit ?? null,
             marginPercentage: priced?.marginPercentage ?? null,
+            leadOrigin: row.leadOrigin,
           }
         : {
             operatorCost: undefined,
             grossProfit: undefined,
             profit: undefined,
             marginPercentage: undefined,
+            leadOrigin: undefined,
           }),
       /**
        * The client's billing position across this trip's invoices (#16) —
@@ -700,6 +709,35 @@ export class TripsService {
   }
 
   // ---- Link checks ------------------------------------------------------
+
+  /** The booking's lead origin, from its client's lead source (A1, B14a). Read on the server; never sent. */
+  private async leadOriginOf(tx: Prisma.TransactionClient, clientId: string) {
+    const client = await tx.client.findUnique({ where: { id: clientId }, select: { leadSource: true } });
+    return leadOriginFor(client?.leadSource);
+  }
+
+  /**
+   * Changes who generated the booking's lead (Commissions · Set rates &
+   * overrides, with a reason). A pending, not-overridden automatic commission
+   * is re-copied from the same rate row; anything else is left and the
+   * answer says so. The history and audit rows are written with it.
+   */
+  async changeLeadOrigin(user: AuthenticatedUser, id: string, dto: { leadOrigin: LeadOrigin; reason: string }) {
+    const current = await this.findLive(user, id);
+    if (current.leadOrigin === dto.leadOrigin) {
+      throw new BadRequestException(`This booking is already ${dto.leadOrigin === LeadOrigin.TRIBECA ? 'Tribeca-generated' : 'broker-generated'}.`);
+    }
+    const today = companyToday(new Date(), (await this.settings.read()).companyTimeZone);
+    return this.prisma.$transaction((tx) =>
+      changeLeadOrigin(tx, {
+        trip: { id, reference: current.reference, leadOrigin: current.leadOrigin, assignedBrokerId: current.assignedBrokerId },
+        leadOrigin: dto.leadOrigin,
+        reason: dto.reason,
+        actorId: user.id,
+        today,
+      }),
+    );
+  }
 
   private async assertClient(id: string): Promise<void> {
     const client = await this.prisma.client.findUnique({
@@ -1080,8 +1118,17 @@ export class TripsService {
       select: TRIP_DETAIL_SELECT,
     });
     if (!row) throw new NotFoundException('Trip not found');
+    const figures = (await this.pricedRows([row]))[0].figures;
+    // B14a (A1): Tribeca's net profit — profit after included expenses, less
+    // every live, non-cancelled commission. Money-side, like profit.
+    const owed = this.seesFinancials(user)
+      ? (await commissionCentsByTrip(this.prisma, new Map([[row.id, figures?.profit ?? null]]))).get(row.id) ?? null
+      : undefined;
     return {
-      ...this.serialise(row, user, (await this.pricedRows([row]))[0].figures),
+      ...this.serialise(row, user, figures),
+      ...(owed !== undefined
+        ? { commissionsTotal: owed === null ? null : fromCents(owed), netProfit: netProfit(figures?.profit ?? null, owed) }
+        : { commissionsTotal: undefined, netProfit: undefined }),
       // Passport numbers ride along only with the trip itself — whoever may
       // read the trip may read its manifest, and nobody else ever sees it.
     };
@@ -1295,6 +1342,9 @@ export class TripsService {
     });
 
     const priced = new Map((await this.pricedRows(rows)).map(row => [row.id,row.figures]));
+    // B14a: each trip's commissions, valued against the profit just priced
+    // (the owner lookup), so Reports tallies net profit without a second sum.
+    const owed = await commissionCentsByTrip(this.prisma, new Map(rows.map(row => [row.id, priced.get(row.id)?.profit ?? null])));
     return rows.map(
       // The raw price inputs stay out of the row; `figures` carries the result.
       ({
@@ -1316,6 +1366,7 @@ export class TripsService {
             }
           : null,
         figures: priced.get(trip.id) ?? null,
+        commissionsCents: owed.get(trip.id) ?? null,
       }),
     );
   }
@@ -1390,11 +1441,13 @@ export class TripsService {
     const approval = initialApproval(mayApprove);
 
     const trip = await this.prisma.$transaction(async (tx) => {
+      const leadOrigin = await this.leadOriginOf(tx, dto.clientId);
       const created = await tx.trip.create({
         data: {
           clientId: dto.clientId,
           // A broker's own booking is theirs unless they say otherwise.
           assignedBrokerId,
+          leadOrigin,
           tripRequestId: dto.tripRequestId ?? null,
           operatorId: dto.operatorId ?? null,
           aircraftId: dto.aircraftId ?? null,
@@ -1435,6 +1488,12 @@ export class TripsService {
         dto.clientId,
         user.id,
         created.reference,
+      );
+      await raiseForBooking(
+        tx,
+        { id: created.id, reference: created.reference, brokerId: assignedBrokerId, leadOrigin },
+        user.id,
+        companyToday(new Date(), settings.companyTimeZone),
       );
       return created;
     });
@@ -1547,12 +1606,15 @@ export class TripsService {
       : [outbound];
 
     const approval = initialApproval(mayApprove);
+    const bookingDay = companyToday(new Date(), (await this.settings.read()).companyTimeZone);
 
     const trip = await this.prisma.$transaction(async (tx) => {
+      const leadOrigin = await this.leadOriginOf(tx, quote.clientId);
       const created = await tx.trip.create({
         data: {
           clientId: quote.clientId,
           assignedBrokerId: quote.assignedBrokerId,
+          leadOrigin,
           tripRequestId: quote.tripRequestId,
           quoteId: quote.id,
           operatorId: quote.operatorId,
@@ -1584,6 +1646,12 @@ export class TripsService {
         quote.clientId,
         user.id,
         created.reference,
+      );
+      await raiseForBooking(
+        tx,
+        { id: created.id, reference: created.reference, brokerId: quote.assignedBrokerId, leadOrigin },
+        user.id,
+        bookingDay,
       );
       return created;
     });
@@ -1644,6 +1712,8 @@ export class TripsService {
       select: { fetEnabled: true, fetIncluded: true,
         id: true,
         reference: true,
+        createdAt: true,
+        leadOrigin: true,
         status: true,
         type: true,
         clientId: true,
@@ -1816,6 +1886,17 @@ export class TripsService {
           passengers,
           current.passengers.map((p) => p.id),
         );
+      // B14a: a trip booked with no broker gets its automatic commission when
+      // its first one is assigned, at the rate in force on the booking day.
+      // Later broker changes are B14b's transfer.
+      if (!current.assignedBrokerId && dto.assignedBrokerId) {
+        await raiseForBooking(
+          tx,
+          { id, reference: current.reference, brokerId: dto.assignedBrokerId, leadOrigin: current.leadOrigin },
+          user.id,
+          companyToday(current.createdAt, (await this.settings.read()).companyTimeZone),
+        );
+      }
     });
 
     if (dto.tripRequestId && dto.tripRequestId !== current.tripRequestId) {

@@ -7,12 +7,14 @@ const percent = (percentage: number | null, finalAmount: number | null = null) =
   percentage,
   amount: null,
   finalAmount,
+  managementFeePercent: null,
 });
 const flat = (amount: number | null, finalAmount: number | null = null) => ({
   basis: CommissionBasis.FLAT_FEE,
   percentage: null,
   amount,
   finalAmount,
+  managementFeePercent: null,
 });
 
 describe('estimateCommission', () => {
@@ -34,7 +36,7 @@ describe('estimateCommission', () => {
   it('is the amount itself for a flat fee or a custom figure', () => {
     expect(estimateCommission(flat(1_500), null)).toBe(1_500);
     expect(
-      estimateCommission({ basis: CommissionBasis.CUSTOM, percentage: null, amount: 750.5, finalAmount: null }, 9_999),
+      estimateCommission({ basis: CommissionBasis.CUSTOM, percentage: null, amount: 750.5, finalAmount: null, managementFeePercent: null }, 9_999),
     ).toBe(750.5);
   });
 });

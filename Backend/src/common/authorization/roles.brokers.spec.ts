@@ -43,7 +43,7 @@ function setup(role: UserRole, status: UserStatus = UserStatus.ACTIVE, deletedAt
   const requests = new TripRequestsService(prisma as never, {} as never, {} as never, airports as never, {} as never);
   const quotes = new QuotesService(prisma as never, {} as never, airports as never, settings as never, {} as never);
   const commissions = new CommissionsService(prisma as never, {} as never,
-    { commissionTarget: async () => ({ id: 'trip', assignedBrokerId: 'prior-broker' }) } as never);
+    { commissionTarget: async () => ({ id: 'trip', assignedBrokerId: 'prior-broker' }) } as never, settings as never);
   const tripInput = { clientId: 'client', type: 'ONE_WAY', status: TripStatus.DRAFT,
     legs: [{ originAirportId: 'origin', destinationAirportId: 'destination' }] };
   const manualRecipient = { recipientType: CommissionRecipientType.MANUAL, recipientName: 'Travel agency' };

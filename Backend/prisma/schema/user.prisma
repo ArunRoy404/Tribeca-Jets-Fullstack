@@ -192,6 +192,11 @@ model User {
   updatedCommissions  Commission[] @relation("CommissionUpdatedBy")
   deletedCommissions  Commission[] @relation("CommissionDeletedBy")
   restoredCommissions Commission[] @relation("CommissionRestoredBy")
+  /// A broker's commission rates (B14a) and the permanent history of changes.
+  commissionRates        BrokerCommissionRate[] @relation("BrokerCommissionRateBroker")
+  createdCommissionRates BrokerCommissionRate[] @relation("BrokerCommissionRateCreatedBy")
+  commissionChanges      CommissionChange[]     @relation("CommissionChangeBroker")
+  madeCommissionChanges  CommissionChange[]     @relation("CommissionChangeCreatedBy")
 
   /// Referrals this agent submitted, and those a broker is working.
   submittedReferrals Referral[] @relation("ReferralAgent")

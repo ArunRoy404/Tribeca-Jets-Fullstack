@@ -36,6 +36,7 @@ import {
 import { fromCents, toCents } from '../../common/money/cents.js';
 import {
   CommissionBasis,
+  CommissionChangeKind,
   CommissionRecipientType,
   CommissionStatus,
   UserRole,
@@ -52,10 +53,19 @@ import {
   type MovementSlice,
   type MovementTotals,
 } from '../../common/money/movements.js';
-import { commissionValue, estimateCommission, tally, termsProblem } from './commissions.amounts.js';
+import { commissionValue, estimateCommission, managementFee, tally, termsProblem } from './commissions.amounts.js';
+import { commissionCentsByTrip } from './commissions.values.js';
+import { dayKey, rateOn } from './commissions.rates.js';
+import { SettingsService } from '../settings/settings.service.js';
+import { companyToday } from '../../common/dates/reminders.js';
+import { BROKER_ROLES } from '../../common/authorization/roles.js';
+import { Prisma as PrismaNamespace } from '../../generated/prisma/client.js';
 import type {
   CreateCommissionInput,
+  CreateRateInput,
   QueryCommissionsInput,
+  QueryHistoryInput,
+  QueryRatesInput,
   UpdateCommissionInput,
 } from './dto/commission.dto.js';
 
@@ -108,6 +118,10 @@ const COMMISSION_SELECT = {
   percentage: true,
   amount: true,
   finalAmount: true,
+  managementFeePercent: true,
+  leadOrigin: true,
+  rateId: true,
+  overridden: true,
   status: true,
   method: true,
   paymentReference: true,
@@ -122,7 +136,84 @@ const COMMISSION_SELECT = {
 } satisfies Prisma.CommissionSelect;
 
 type Row = Prisma.CommissionGetPayload<{ select: typeof COMMISSION_SELECT }>;
+
+const RATE_SELECT = {
+  id: true,
+  brokerId: true,
+  effectiveFrom: true,
+  ownLeadPercent: true,
+  tribecaLeadPercent: true,
+  managementFeePercent: true,
+  reason: true,
+  createdAt: true,
+  createdBy: ACTOR_SELECT,
+} satisfies Prisma.BrokerCommissionRateSelect;
+type RateRow = Prisma.BrokerCommissionRateGetPayload<{ select: typeof RATE_SELECT }>;
+
+/** The three figures, as plain numbers — what the history stores. */
+function rateFigures(row: Pick<RateRow, 'ownLeadPercent' | 'tribecaLeadPercent' | 'managementFeePercent'>) {
+  return {
+    ownLeadPercent: fromCents(toCents(row.ownLeadPercent)),
+    tribecaLeadPercent: fromCents(toCents(row.tribecaLeadPercent)),
+    managementFeePercent: fromCents(toCents(row.managementFeePercent)),
+  };
+}
+
+/** A rate row for the screen. The reason and author are the administrator's; a broker reading their own sees the figures. */
+function rateView(row: RateRow, full: boolean) {
+  return {
+    id: row.id,
+    brokerId: row.brokerId,
+    effectiveFrom: row.effectiveFrom,
+    ...rateFigures(row),
+    ...(full ? { reason: row.reason, createdAt: row.createdAt, createdBy: row.createdBy } : {}),
+  };
+}
+
+/** The history's filters and search, in one `AND` — a second spread `OR` would replace the first. */
+export function historyWhere(query: QueryHistoryInput): Prisma.CommissionChangeWhereInput {
+  const term = query.search?.trim();
+  const tripRef = term ? (/^TJ-?(\d{1,9})$/i.exec(term)?.[1] ?? null) : null;
+  const created =
+    query.from || query.to
+      ? {
+          ...(query.from ? { gte: query.from } : {}),
+          ...(query.to ? { lt: new Date(query.to.getTime() + 86_400_000) } : {}),
+        }
+      : null;
+  return {
+    AND: [
+      equalsAny(query, ['brokerId', 'tripId', 'kind']),
+      created ? { createdAt: created } : {},
+      term
+        ? {
+            OR: [
+              { reason: { contains: term, mode: 'insensitive' } },
+              ...(tripRef !== null ? [{ trip: { reference: Number(tripRef) } }] : []),
+              { broker: searchAcross(term, ['firstName', 'lastName']) },
+            ],
+          }
+        : {},
+    ],
+  };
+}
 const toNumber = (value: Prisma.Decimal | null) => (value === null ? null : fromCents(toCents(value)));
+
+/** A commission's money terms as the history stores them: plain numbers, named. */
+function termsRecord(terms: {
+  basis: CommissionBasis;
+  percentage: Prisma.Decimal | number | null;
+  amount: Prisma.Decimal | number | null;
+  managementFeePercent: Prisma.Decimal | number | null;
+}) {
+  const plain = (value: Prisma.Decimal | number | null) => (value === null ? null : fromCents(toCents(value)));
+  return {
+    basis: terms.basis,
+    percentage: plain(terms.percentage),
+    amount: plain(terms.amount),
+    managementFeePercent: plain(terms.managementFeePercent),
+  };
+}
 
 /** A client or person as one line. */
 function nameOf(person: { firstName: string; lastName: string; companyName?: string | null } | null) {
@@ -145,6 +236,7 @@ export class CommissionsService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly trips: TripsService,
+    private readonly settings: SettingsService,
   ) {}
 
   // ---- Scope ------------------------------------------------------------
@@ -170,12 +262,16 @@ export class CommissionsService {
       percentage: row.percentage,
       amount: row.amount,
       finalAmount: row.finalAmount,
+      managementFeePercent: row.managementFeePercent,
     };
     return {
       ...rest,
       percentage: toNumber(row.percentage),
       amount: toNumber(row.amount),
       finalAmount: toNumber(row.finalAmount),
+      managementFeePercent: toNumber(row.managementFeePercent),
+      /** B14a: what Tribeca keeps off profit before the broker's share; null while profit is unknown. */
+      managementFee: managementFee(terms, profit),
       estimatedAmount: estimateCommission(terms, profit),
       /** The figure that counts: final once settled, the estimate until then. */
       value: commissionValue(terms, profit),
@@ -322,6 +418,7 @@ export class CommissionsService {
         percentage: true,
         amount: true,
         finalAmount: true,
+        managementFeePercent: true,
         trip: {
           select: { id: true },
         },
@@ -417,6 +514,7 @@ export class CommissionsService {
         percentage: true,
         amount: true,
         finalAmount: true,
+        managementFeePercent: true,
         trip: { select: { id: true } },
       },
     });
@@ -677,6 +775,8 @@ export class CommissionsService {
         basis: true,
         percentage: true,
         amount: true,
+        managementFeePercent: true,
+        rateId: true,
         status: true,
         paidAt: true,
         method: true,
@@ -690,9 +790,39 @@ export class CommissionsService {
   async update(user: AuthenticatedUser, id: string, dto: UpdateCommissionInput) {
     const mayCreate = canDo(user.access, Module.COMMISSIONS, Action.CREATE);
     const mayPay = canDo(user.access, Module.COMMISSIONS, Action.PAY);
-    if (!mayCreate && !mayPay) {
+    const mayEdit = canDo(user.access, Module.COMMISSIONS, Action.EDIT);
+    if (!mayCreate && !mayPay && !mayEdit) {
       throw new ForbiddenException('You do not have permission for Commissions · Raise commissions');
     }
+
+    const current = await this.findLive(id, user);
+
+    // B14a (A1): how much a broker earns is Set rates & overrides, with a
+    // reason — the percentage or fee of any broker commission, and every
+    // money term of one copied from a rate.
+    // Only a figure that actually changes counts: an edit form resends every
+    // field, and resending the stored percentage is not an override.
+    const governed = current.rateId !== null || current.recipientType === CommissionRecipientType.BROKER;
+    const moved = (sent: number | null | undefined, stored: Prisma.Decimal | null) =>
+      sent !== undefined && (sent === null || stored === null ? sent !== stored : toCents(sent) !== toCents(stored));
+    const override =
+      governed &&
+      (moved(dto.percentage, current.percentage) ||
+        moved(dto.managementFeePercent, current.managementFeePercent) ||
+        (current.rateId !== null &&
+          ((dto.basis !== undefined && dto.basis !== current.basis) || moved(dto.amount, current.amount))));
+    if (override) {
+      if (!mayEdit) throw new ForbiddenException('You do not have permission for Commissions · Set rates & overrides');
+      if (current.status === CommissionStatus.PAID) {
+        throw new BadRequestException('This commission was paid. Record a correction as a new commission.');
+      }
+      if (!dto.reason) {
+        throw new BadRequestException({ message: 'Give a reason for changing this broker commission', errors: { reason: 'Give a reason for the change' } });
+      }
+    } else if (dto.reason !== undefined) {
+      throw new BadRequestException({ message: "A reason is recorded only when a broker commission's percentage or fee changes", errors: { reason: 'Not used for this change' } });
+    }
+
     if (!mayCreate) {
       const touchedTerms =
         dto.tripId !== undefined ||
@@ -703,9 +833,11 @@ export class CommissionsService {
         dto.recipientCompany !== undefined ||
         dto.referralId !== undefined ||
         dto.brokerId !== undefined ||
-        dto.basis !== undefined ||
-        dto.percentage !== undefined ||
-        dto.amount !== undefined;
+        (!override &&
+          (dto.basis !== undefined ||
+            dto.percentage !== undefined ||
+            dto.amount !== undefined ||
+            dto.managementFeePercent !== undefined));
       if (touchedTerms) {
         throw new ForbiddenException('You do not have permission to edit commission terms');
       }
@@ -721,8 +853,6 @@ export class CommissionsService {
         throw new ForbiddenException('You do not have permission to record or pay commissions');
       }
     }
-
-    const current = await this.findLive(id, user);
 
     if (dto.tripId && dto.tripId !== current.tripId) await this.trips.commissionTarget(dto.tripId);
 
@@ -759,6 +889,12 @@ export class CommissionsService {
         basis === CommissionBasis.PERCENT_OF_PROFIT
           ? null
           : (dto.amount === undefined ? current.amount : dto.amount),
+      // Cleared with the basis, like the percentage; sent on a flat or custom
+      // row it is refused by `termsProblem`.
+      managementFeePercent:
+        basis === CommissionBasis.PERCENT_OF_PROFIT
+          ? (dto.managementFeePercent === undefined ? current.managementFeePercent : dto.managementFeePercent)
+          : (dto.managementFeePercent ?? null),
     };
     const problem = termsProblem(terms);
     if (problem) throw new BadRequestException(problem);
@@ -784,16 +920,39 @@ export class CommissionsService {
       ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
     };
 
-    await this.prisma.commission.update({
-      where: { id },
-      data: {
-        ...fields,
-        ...(recipient ? recipient.columns : {}),
-        ...terms,
-        paidAt: this.paidAtFor(status, dto.paidAt, current.paidAt),
-        updatedById: user.id,
-      },
-    });
+    const today = override ? companyToday(new Date(), (await this.settings.read()).companyTimeZone) : null;
+    const write = async (tx: Prisma.TransactionClient) => {
+      await tx.commission.update({
+        where: { id },
+        data: {
+          ...fields,
+          ...(recipient ? recipient.columns : {}),
+          ...terms,
+          ...(override ? { overridden: true } : {}),
+          paidAt: this.paidAtFor(status, dto.paidAt, current.paidAt),
+          updatedById: user.id,
+        },
+      });
+      // A2: the override is on the record in the same transaction, for good.
+      if (override && today) {
+        await tx.commissionChange.create({
+          data: {
+            kind: CommissionChangeKind.OVERRIDE,
+            brokerId: current.brokerId ?? current.recipientUserId,
+            tripId: dto.tripId ?? current.tripId,
+            commissionId: id,
+            before: termsRecord(current),
+            after: termsRecord(terms),
+            reason: dto.reason as string,
+            effectiveDate: today,
+            createdById: user.id,
+          },
+        });
+      }
+    };
+    // An override and its history row land together; a plain edit is one write.
+    if (override) await this.prisma.$transaction(write);
+    else await write(this.prisma);
 
     await this.audit.record({
       actorId: user.id,
@@ -806,10 +965,173 @@ export class CommissionsService {
         method: method ?? null,
         paymentReference: dto.paymentReference === undefined ? current.paymentReference : dto.paymentReference,
         ...(dto.status && dto.status !== current.status ? { from: current.status, to: dto.status } : {}),
+        ...(override ? { overridden: true } : {}),
       },
     });
 
     return this.findOne(user, id);
+  }
+
+  // ---- Broker rates and history (B14a, Ari A1 / A2) ----------------------
+  //
+  // Both tables are append-only: this module creates rows in them and never
+  // updates or deletes one (A2: "prevent existing history from being edited
+  // or deleted"). `commissions.history.spec.ts` holds it to that.
+
+  private async today() {
+    return companyToday(new Date(), (await this.settings.read()).companyTimeZone);
+  }
+
+  /**
+   * A broker's rates: the one in force today, those scheduled after today and
+   * every change (paginated). With Set rates & overrides, any broker; a broker
+   * reads only their own current rates — the schedule and the history are the
+   * administrator's working notes. Anyone else: 404.
+   */
+  async rates(user: AuthenticatedUser, query: QueryRatesInput) {
+    const mayEdit = canDo(user.access, Module.COMMISSIONS, Action.EDIT);
+    if (!mayEdit && query.brokerId !== user.id) throw new NotFoundException('Broker not found');
+    const broker = await this.prisma.user.findFirst({
+      where: { id: query.brokerId, deletedAt: null, role: { in: BROKER_ROLES } },
+      select: { id: true },
+    });
+    if (!broker) throw new NotFoundException('Broker not found');
+
+    const today = await this.today();
+    const where = { brokerId: query.brokerId };
+    const order = [{ effectiveFrom: 'desc' as const }, { createdAt: 'desc' as const }, { id: 'desc' as const }];
+    const current = await this.prisma.brokerCommissionRate.findFirst({
+      where: { ...where, effectiveFrom: { lte: today } },
+      orderBy: order,
+      select: RATE_SELECT,
+    });
+    if (!mayEdit) return { current: current ? rateView(current, false) : null };
+
+    const { skip, take } = toPrismaPagination(query);
+    const [scheduled, rows, total] = await Promise.all([
+      this.prisma.brokerCommissionRate.findMany({
+        where: { ...where, effectiveFrom: { gt: today } },
+        orderBy: [{ effectiveFrom: 'asc' }, { createdAt: 'asc' }],
+        select: RATE_SELECT,
+      }),
+      this.prisma.brokerCommissionRate.findMany({ where, orderBy: order, skip, take, select: RATE_SELECT }),
+      this.prisma.brokerCommissionRate.count({ where }),
+    ]);
+    return {
+      current: current ? rateView(current, true) : null,
+      // A later change for the same day replaces an earlier one; say which.
+      scheduled: scheduled.map((row) => ({
+        ...rateView(row, true),
+        superseded: rateOn(scheduled, row.effectiveFrom)?.id !== row.id,
+      })),
+      history: paginate(rows.map((row) => rateView(row, true)), total, query.page, query.limit),
+    };
+  }
+
+  /**
+   * A rate change, from today or a later day — never back-dated: a booking
+   * already made keeps the terms it copied, so a past date would change
+   * nothing and mislead. The rate row, its history row and the audit entry
+   * are written together.
+   */
+  async createRate(user: AuthenticatedUser, dto: CreateRateInput) {
+    await assertBroker(this.prisma, dto.brokerId);
+    const today = await this.today();
+    if (dayKey(dto.effectiveFrom) < dayKey(today)) {
+      throw new BadRequestException({
+        message: 'A rate change can start today or later. To change a booking already made, override that booking.',
+        errors: { effectiveFrom: 'Choose today or a later day' },
+      });
+    }
+
+    const created = await this.prisma.$transaction(async (tx) => {
+      // One rate change per broker at a time, so "the row in force before" is exact.
+      await tx.$queryRaw`SELECT "id" FROM "users" WHERE "id" = ${dto.brokerId}::uuid FOR UPDATE`;
+      const earlier = await tx.brokerCommissionRate.findMany({
+        where: { brokerId: dto.brokerId, effectiveFrom: { lte: dto.effectiveFrom } },
+        select: RATE_SELECT,
+      });
+      const before = rateOn(earlier, dto.effectiveFrom);
+      const row = await tx.brokerCommissionRate.create({
+        data: {
+          brokerId: dto.brokerId,
+          effectiveFrom: dto.effectiveFrom,
+          ownLeadPercent: dto.ownLeadPercent,
+          tribecaLeadPercent: dto.tribecaLeadPercent,
+          managementFeePercent: dto.managementFeePercent,
+          reason: dto.reason,
+          createdById: user.id,
+        },
+        select: RATE_SELECT,
+      });
+      await tx.commissionChange.create({
+        data: {
+          kind: CommissionChangeKind.RATE,
+          brokerId: dto.brokerId,
+          before: before ? rateFigures(before) : PrismaNamespace.JsonNull,
+          after: rateFigures(row),
+          reason: dto.reason,
+          effectiveDate: dto.effectiveFrom,
+          createdById: user.id,
+        },
+      });
+      // The reason stays in the history, never in the audit metadata.
+      await tx.auditLog.create({
+        data: {
+          actorId: user.id,
+          action: 'user.commission_rate_changed',
+          entityType: 'User',
+          entityId: dto.brokerId,
+          metadata: { effectiveFrom: dayKey(dto.effectiveFrom), ...rateFigures(row) },
+        },
+      });
+      return row;
+    });
+    return rateView(created, true);
+  }
+
+  /**
+   * The permanent history (A2): every rate change, override and lead-origin
+   * change, newest first. Filters and the search are joined in one `AND`.
+   */
+  async history(query: QueryHistoryInput): Promise<Paginated<unknown>> {
+    const { skip, take } = toPrismaPagination(query);
+    const where = historyWhere(query);
+    const [rows, total] = await Promise.all([
+      this.prisma.commissionChange.findMany({
+        where,
+        skip,
+        take,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: {
+          id: true,
+          kind: true,
+          brokerId: true,
+          broker: ACTOR_SELECT,
+          tripId: true,
+          trip: { select: { id: true, reference: true } },
+          commissionId: true,
+          commission: { select: { id: true, reference: true } },
+          before: true,
+          after: true,
+          reason: true,
+          effectiveDate: true,
+          createdAt: true,
+          createdBy: ACTOR_SELECT,
+        },
+      }),
+      this.prisma.commissionChange.count({ where }),
+    ]);
+    return paginate(rows, total, query.page, query.limit);
+  }
+
+  /**
+   * Per trip, the cents sum of its live, non-cancelled commission values —
+   * null when one cannot be valued. The owner lookup Reports reads for
+   * Tribeca's net profit.
+   */
+  async valuesByTrip(tripIds: string[]) {
+    return commissionCentsByTrip(this.prisma, await this.trips.profitByTrip(tripIds));
   }
 
   async remove(user: AuthenticatedUser, id: string): Promise<void> {

@@ -9,7 +9,7 @@ export async function earnOnTripCompletion(tx: Prisma.TransactionClient, tripId:
   const pending = await tx.commission.findMany({
     where: { tripId, deletedAt: null, status: CommissionStatus.PENDING },
     select: {
-      id: true, basis: true, percentage: true, amount: true, finalAmount: true,
+      id: true, basis: true, percentage: true, amount: true, finalAmount: true, managementFeePercent: true,
       trip: { select: { id: true, reference: true, basePrice: true, fetEnabled: true, fetIncluded: true, fetRate: true, operatorCost: true, lineItems: true } },
     },
   });

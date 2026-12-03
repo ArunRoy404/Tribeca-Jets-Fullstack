@@ -555,6 +555,7 @@ export class SettingsService implements OnModuleInit {
           percentage: true,
           amount: true,
           finalAmount: true,
+          managementFeePercent: true,
           status: true,
           method: true,
           paidAt: true,

@@ -226,8 +226,10 @@ export const MODULES: ModuleDefinition[] = [
     module: Module.COMMISSIONS,
     label: 'Commissions',
     section: 'Finance',
-    actions: [VIEW, CREATE, PAY, ARCHIVE],
-    actionLabels: { CREATE: 'Raise commissions' },
+    actions: [VIEW, CREATE, EDIT, PAY, ARCHIVE],
+    // EDIT (B14a, A1): every change to how much a broker earns — rates, a
+    // booking's lead origin, a broker commission's terms. Admin only.
+    actionLabels: { CREATE: 'Raise commissions', EDIT: 'Set rates & overrides' },
   },
   { module: Module.TRANSACTIONS, label: 'Transactions', section: 'Finance', actions: [VIEW, EXPORT] },
 

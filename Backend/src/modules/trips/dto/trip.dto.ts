@@ -8,6 +8,7 @@ import {
 import { archiveQuerySchema } from '../../../common/database/archive.js';
 import { nullableNumber, optionalNumber } from '../../../common/dto/numbers.js';
 import {
+  LeadOrigin,
   TripApprovalStatus,
   TripStatus,
   TripType,
@@ -242,3 +243,12 @@ export const rejectTripSchema = z.object({
 });
 export type RejectTripInput = z.infer<typeof rejectTripSchema>;
 export class RejectTripDto extends createZodDto(rejectTripSchema) {}
+
+/** B14a (A1): who generated the booking's lead, with the reason (A2). */
+export const changeLeadOriginSchema = z.object({
+  leadOrigin: z.enum(LeadOrigin),
+  reason: z.string('Give a reason for the change').trim()
+    .min(3, 'Give a reason for the change (at least 3 characters)').max(500, 'Keep the reason under 500 characters'),
+});
+export type ChangeLeadOriginInput = z.infer<typeof changeLeadOriginSchema>;
+export class ChangeLeadOriginDto extends createZodDto(changeLeadOriginSchema) {}

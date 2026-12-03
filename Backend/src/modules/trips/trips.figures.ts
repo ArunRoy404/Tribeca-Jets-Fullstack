@@ -35,6 +35,14 @@ export interface TripTally {
   profitTripCount: number;
   /** Profit over the revenue of the same trips, to one decimal; null with nothing to divide. */
   marginPercentage: number | null;
+  /**
+   * B14a (A1): commissions on the trips whose profit and commissions are both
+   * known, and Tribeca's net profit on those same trips. Null when the caller
+   * passed no commissions (or may not see them).
+   */
+  commissions: number | null;
+  netProfit: number | null;
+  netProfitTripCount: number;
 }
 
 /**
@@ -47,7 +55,11 @@ export interface TripTally {
  * only trips whose operator cost is known, because a profit total silently
  * missing half the trips reads as a bad month.
  */
-export function tallyTrips(figures: (PricedQuote | null)[]): TripTally {
+export function tallyTrips(
+  figures: (PricedQuote | null)[],
+  /** Per trip, aligned with `figures`: its commissions in cents, null when one is unknown (`commissionCentsByTrip`). */
+  commissionCents?: (number | null | undefined)[],
+): TripTally {
   let priced = 0;
   let revenue = 0;
   let fet = 0;
@@ -56,9 +68,12 @@ export function tallyTrips(figures: (PricedQuote | null)[]): TripTally {
   let expensesExcluded = 0;
   let profitRevenue = 0;
   let profitKnown = 0;
+  let commissions = 0;
+  let netProfit = 0;
+  let netKnown = 0;
 
-  for (const trip of figures) {
-    if (!trip) continue;
+  figures.forEach((trip, index) => {
+    if (!trip) return;
     priced += 1;
     const charterRevenue = toCents(trip.charterRevenue ?? (trip.basePrice + trip.extrasTotal));
     revenue += charterRevenue;
@@ -69,8 +84,14 @@ export function tallyTrips(figures: (PricedQuote | null)[]): TripTally {
       profit += toCents(trip.profit);
       profitRevenue += charterRevenue;
       profitKnown += 1;
+      const owed = commissionCents?.[index];
+      if (owed !== undefined && owed !== null) {
+        commissions += owed;
+        netProfit += toCents(trip.profit) - owed;
+        netKnown += 1;
+      }
     }
-  }
+  });
 
   return {
     tripCount: figures.length,
@@ -82,5 +103,8 @@ export function tallyTrips(figures: (PricedQuote | null)[]): TripTally {
     expensesExcluded: fromCents(expensesExcluded),
     profitTripCount: profitKnown,
     marginPercentage: profitRevenue > 0 ? Math.round((profit / profitRevenue) * 1000) / 10 : null,
+    commissions: commissionCents ? fromCents(commissions) : null,
+    netProfit: commissionCents ? fromCents(netProfit) : null,
+    netProfitTripCount: netKnown,
   };
 }

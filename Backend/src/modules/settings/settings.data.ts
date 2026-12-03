@@ -354,6 +354,7 @@ export interface ExportCommissionRow {
   percentage: Prisma.Decimal | number | null;
   amount: Prisma.Decimal | number | null;
   finalAmount: Prisma.Decimal | number | null;
+  managementFeePercent: Prisma.Decimal | number | null;
   status: string;
   method: string | null;
   paidAt: Date | null;

@@ -42,7 +42,7 @@ describe('commission payout workflow', () => {
       trip: { id: tripId, reference: 42, client: null, basePrice: 10000, fetEnabled: false, fetRate: 0, operatorCost: 9000, lineItems: [] } };
     const commission = { findFirst: vi.fn(async (_query: unknown) => row), update: vi.fn(async ({ data }) => { row = { ...row, ...data }; return row; }) };
     const audit = { record: vi.fn() };
-    const service = new CommissionsService({ commission } as never, audit as never, {} as never);
+    const service = new CommissionsService({ commission } as never, audit as never, {} as never, {} as never);
     return { service, commission, audit };
   }
 

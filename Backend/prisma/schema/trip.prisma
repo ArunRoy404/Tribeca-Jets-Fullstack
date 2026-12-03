@@ -110,6 +110,11 @@ model Trip {
 
   /// Commissions owed on this trip, and the referral that brought it in.
   commissions      Commission[]      @relation("CommissionTrip")
+  /// Who generated the lead (A1, B14a): set from the client's lead source at
+  /// booking, changed only with Commissions · Set rates & overrides. Null on
+  /// trips booked before B14a — never guessed.
+  leadOrigin        LeadOrigin?
+  commissionChanges CommissionChange[] @relation("CommissionChangeTrip")
   /// What the client has been billed for this trip, and paid (Receivables).
   invoices         Invoice[]         @relation("InvoiceTrip")
   /// What Tribeca owes operators for this trip, and has paid (Operator Payments).

@@ -66,20 +66,23 @@ export function bucketSpan(buckets: Bucket[]): { from: Date; to: Date } {
 /** Each bucket's tally, from trips dated by their departure. */
 export function tallyByBucket(
   buckets: Bucket[],
-  trips: { departureDate: Date | null; figures: PricedQuote | null }[],
+  trips: { departureDate: Date | null; figures: PricedQuote | null; commissionsCents?: number | null }[],
+  withCommissions = false,
 ): (TripTally & { start: string })[] {
   return buckets.map((bucket) => ({
     start: isoDay(bucket.start),
-    ...tallyTrips(
-      trips
-        .filter(
-          (trip) =>
-            trip.departureDate !== null &&
-            trip.departureDate.getTime() >= bucket.start.getTime() &&
-            trip.departureDate.getTime() < bucket.end.getTime(),
-        )
-        .map((trip) => trip.figures),
-    ),
+    ...(() => {
+      const inBucket = trips.filter(
+        (trip) =>
+          trip.departureDate !== null &&
+          trip.departureDate.getTime() >= bucket.start.getTime() &&
+          trip.departureDate.getTime() < bucket.end.getTime(),
+      );
+      return tallyTrips(
+        inBucket.map((trip) => trip.figures),
+        withCommissions ? inBucket.map((trip) => trip.commissionsCents) : undefined,
+      );
+    })(),
   }));
 }
 
@@ -88,10 +91,12 @@ export function tallyByBucket(
  * largest revenue first. Ties break on trip count and then on the key, so a
  * page boundary never shuffles two equal rows.
  */
-export function rankBy<Trip extends { figures: PricedQuote | null }, Subject>(
+export function rankBy<Trip extends { figures: PricedQuote | null; commissionsCents?: number | null }, Subject>(
   trips: Trip[],
   keyOf: (trip: Trip) => string,
   subjectOf: (trip: Trip) => Subject,
+  /** B14a: tally each group's commissions and net profit too. */
+  withCommissions = false,
 ): ({ key: string; subject: Subject } & TripTally)[] {
   const groups = new Map<string, Trip[]>();
   for (const trip of trips) {
@@ -105,7 +110,10 @@ export function rankBy<Trip extends { figures: PricedQuote | null }, Subject>(
     .map(([key, group]) => ({
       key,
       subject: subjectOf(group[0]!),
-      ...tallyTrips(group.map((trip) => trip.figures)),
+      ...tallyTrips(
+        group.map((trip) => trip.figures),
+        withCommissions ? group.map((trip) => trip.commissionsCents) : undefined,
+      ),
     }))
     .sort(
       (a, b) =>
