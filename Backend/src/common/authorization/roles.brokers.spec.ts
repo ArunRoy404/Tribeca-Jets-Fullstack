@@ -25,6 +25,7 @@ function setup(role: UserRole, status: UserStatus = UserStatus.ACTIVE, deletedAt
   const findBroker = vi.fn(({ where }) => where.id === selectedId && deletedAt === where.deletedAt
     && where.role.in.includes(role) && status !== where.status.not ? { id: selectedId } : null);
   const prisma = {
+    $queryRaw: vi.fn().mockResolvedValue([]),
     user: { findFirst: findBroker },
     client: { ...table(stored), findUnique: vi.fn().mockResolvedValue(stored) },
     trip: table({ ...stored, fetEnabled: true, fetIncluded: false, legs: [], status: TripStatus.DRAFT, approvalStatus: TripApprovalStatus.APPROVED }),

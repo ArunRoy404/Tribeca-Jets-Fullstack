@@ -106,7 +106,7 @@ enum LeadOrigin {
 /// **Append-only** — a change is a new row, never an edit, and nothing is
 /// archived: the history A2 asks for is a record nobody can change. Exempt
 /// from `updatedAt`/`updatedById` and the archive trail for that reason
-/// (AGENTS, "Seven models are exempt"). The rate in force on a day is the row
+/// (AGENTS, "Every model carries the same four audit columns"). The rate in force on a day is the row
 /// with the greatest (effectiveFrom, createdAt) on or before it.
 model BrokerCommissionRate {
   id String @id @default(uuid()) @db.Uuid

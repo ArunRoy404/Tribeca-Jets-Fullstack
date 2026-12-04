@@ -603,6 +603,8 @@ export async function renderInvoicePdf(
 // ---- 4. Operations Report PDF (Reports) -----------------------------------
 
 export interface OperationsReportPdfRow {
+  commissions?: number | null;
+  netProfit?: number | null;
   reference: string;
   departure: string | null;
   status: string;
@@ -623,6 +625,9 @@ export interface OperationsReportPdfInput {
   periodLabel: string;
   rows: readonly OperationsReportPdfRow[];
   totals: {
+    commissions?: number | null;
+    netProfit?: number | null;
+    netProfitTripCount?: number;
     otherInvoiced?: number;
     reimbursementsPaid?: number;
     tripCount: number;
@@ -661,12 +666,16 @@ export async function renderOperationsReportPdf(
       { label: 'Other invoiced (no trip)', value: formatPdfMoney(report.totals.otherInvoiced ?? null) },
       ...(report.totals.reimbursementsPaid === undefined ? [] : [{label:'Reimbursements paid (overhead)',value:formatPdfMoney(report.totals.reimbursementsPaid)}]),
       { label: 'FET Charged', value: formatPdfMoney(report.totals.fet) },
+      ...(report.totals.commissions === undefined ? [] : [
+        { label: 'Commissions', value: formatPdfMoney(report.totals.commissions) },
+        { label: 'Tribeca net profit', value: formatPdfMoney(report.totals.netProfit ?? null) },
+      ]),
       {
         label: 'Profit (after expenses) · Margin',
         value: `${formatPdfMoney(report.totals.profit)} (${formatPdfPercent(report.totals.marginPercentage)})`,
       },
     ],
-    4,
+    3,
   );
 
   if (report.expenses) {
@@ -674,6 +683,9 @@ export async function renderOperationsReportPdf(
     drawKeyValueGrid(doc,[{label:'Included',value:formatPdfMoney(report.expenses.included)},{label:'Excluded',value:formatPdfMoney(report.expenses.excluded)}],2);
     drawTable(doc,['Category','Count','Included','Excluded','Total'].map(header=>({header,width:1})),
       report.expenses.categories.map(r=>[r.label,String(r.count),formatPdfMoney(r.included),formatPdfMoney(r.excluded),formatPdfMoney(r.total)]));
+  }
+  if (report.totals.netProfitTripCount !== undefined) {
+    drawNotesBlock(doc, 'Net profit coverage', `${report.totals.netProfitTripCount} of ${report.totals.tripCount} operations have both profit and commissions on file.`);
   }
   drawSectionHeading(doc, 'Operations Breakdown');
   const cols = [
@@ -708,6 +720,15 @@ export async function renderOperationsReportPdf(
         formatPdfMoney(row.profit),
       ]),
     );
+  }
+
+  if (report.totals.commissions !== undefined && report.rows.length) {
+    drawSectionHeading(doc, 'Commissions and Tribeca Net Profit');
+    drawTable(doc, [
+      { header: 'TRIP', width: 1 }, { header: 'PROFIT AFTER EXPENSES', width: 2 },
+      { header: 'COMMISSIONS', width: 2 }, { header: 'TRIBECA NET PROFIT', width: 2 },
+    ], report.rows.map(row => [row.reference, formatPdfMoney(row.profit),
+      formatPdfMoney(row.commissions ?? null), formatPdfMoney(row.netProfit ?? null)]));
   }
 
   return finalizePdf(doc, brand, 'Operations Report');

@@ -737,20 +737,18 @@ export class TripsService {
    * answer says so. The history and audit rows are written with it.
    */
   async changeLeadOrigin(user: AuthenticatedUser, id: string, dto: { leadOrigin: LeadOrigin; reason: string }) {
-    const current = await this.findLive(user, id);
-    if (current.leadOrigin === dto.leadOrigin) {
-      throw new BadRequestException(`This booking is already ${dto.leadOrigin === LeadOrigin.TRIBECA ? 'Tribeca-generated' : 'broker-generated'}.`);
-    }
     const today = companyToday(new Date(), (await this.settings.read()).companyTimeZone);
-    return this.prisma.$transaction((tx) =>
-      changeLeadOrigin(tx, {
+    return this.prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT "id" FROM "trips" WHERE "id" = ${id}::uuid FOR UPDATE`;
+      const current = await this.findLive(user, id, tx);
+      if (current.leadOrigin === dto.leadOrigin) {
+        throw new BadRequestException(`This booking already has that lead origin.`);
+      }
+      return changeLeadOrigin(tx, {
         trip: { id, reference: current.reference, leadOrigin: current.leadOrigin, assignedBrokerId: current.assignedBrokerId },
-        leadOrigin: dto.leadOrigin,
-        reason: dto.reason,
-        actorId: user.id,
-        today,
-      }),
-    );
+        leadOrigin: dto.leadOrigin, reason: dto.reason, actorId: user.id, today,
+      });
+    });
   }
 
   private async assertClient(id: string): Promise<void> {
@@ -1682,7 +1680,7 @@ export class TripsService {
           createdById: user.id,
           updatedById: user.id,
         },
-        select: { id: true, reference: true },
+        select: { id: true, reference: true, createdAt: true },
       });
       await this.writeLegs(tx, user, created.id, dto.legs, []);
       await this.writePassengers(tx, user, created.id, dto.passengers, []);
@@ -1696,7 +1694,7 @@ export class TripsService {
         tx,
         { id: created.id, reference: created.reference, brokerId: assignedBrokerId, leadOrigin },
         user.id,
-        companyToday(new Date(), settings.companyTimeZone),
+        companyToday(created.createdAt, settings.companyTimeZone),
       );
       return created;
     });
@@ -1809,7 +1807,7 @@ export class TripsService {
       : [outbound];
 
     const approval = initialApproval(mayApprove);
-    const bookingDay = companyToday(new Date(), (await this.settings.read()).companyTimeZone);
+    const bookingTimeZone = (await this.settings.read()).companyTimeZone;
 
     const trip = await this.prisma.$transaction(async (tx) => {
       const leadOrigin = await this.leadOriginOf(tx, quote.clientId);
@@ -1841,7 +1839,7 @@ export class TripsService {
           createdById: user.id,
           updatedById: user.id,
         },
-        select: { id: true, reference: true },
+        select: { id: true, reference: true, createdAt: true },
       });
       await this.writeLegs(tx, user, created.id, legs, []);
       await this.autoAdvanceClientOnBooking(
@@ -1854,7 +1852,7 @@ export class TripsService {
         tx,
         { id: created.id, reference: created.reference, brokerId: quote.assignedBrokerId, leadOrigin },
         user.id,
-        bookingDay,
+        companyToday(created.createdAt, bookingTimeZone),
       );
       return created;
     });
@@ -1909,8 +1907,8 @@ export class TripsService {
   }
 
   /** A live trip within scope, for every write. */
-  private async findLive(user: AuthenticatedUser, id: string) {
-    const row = await this.prisma.trip.findFirst({
+  private async findLive(user: AuthenticatedUser, id: string, db: Prisma.TransactionClient = this.prisma) {
+    const row = await db.trip.findFirst({
       where: { id, deletedAt: null, ...this.visibilityScope(user) },
       select: { fetEnabled: true, fetIncluded: true,
         id: true,

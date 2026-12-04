@@ -111,7 +111,7 @@ export const updateCommissionSchema = z
     brokerId: z.uuid().nullable().optional(),
 
     basis: z.enum(CommissionBasis).optional(),
-    percentage: percentage.nullable().optional(),
+    percentage: ratePercent.nullable().optional(),
     amount: amount.nullable().optional(),
     finalAmount: amount.nullable().optional(),
     /** B14a: the fee Tribeca keeps off profit first. Percentage-of-profit only. */

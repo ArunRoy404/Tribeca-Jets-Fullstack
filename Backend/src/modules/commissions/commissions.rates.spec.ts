@@ -23,6 +23,7 @@ import { changeLeadOrigin, raiseForBooking } from './commissions.booking.js';
 import { LEAD_ORIGIN_BY_SOURCE, leadOriginFor, rateOn } from './commissions.rates.js';
 import { CommissionsController } from './commissions.controller.js';
 import { CommissionsService, historyWhere } from './commissions.service.js';
+import { updateCommissionSchema } from './dto/commission.dto.js';
 
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const at = (iso: string) => new Date(iso);
@@ -271,18 +272,62 @@ describe('per-booking override', () => {
     const row = { id: 'c1', reference: 7, tripId, recipientType: CommissionRecipientType.BROKER, recipientUserId: 'broker',
       recipientClientId: null, recipientName: null, recipientCompany: null, referralId: null, brokerId: 'broker',
       basis: CommissionBasis.PERCENT_OF_PROFIT, percentage: 30, amount: null, managementFeePercent: 10, rateId: 'rate', sharePercent: 60,
-      status, paidAt: null, method: null, paymentReference: null };
-    const tx = { $queryRaw: vi.fn(), commission: { findMany: vi.fn().mockResolvedValue([{ sharePercent: 40 }]), update: vi.fn(async () => row) }, commissionChange: { create: vi.fn(async () => ({})) } };
+      status, finalAmount: null, paidAt: null, method: null, paymentReference: null };
+    const tx = { $queryRaw: vi.fn(), commission: { findFirst: vi.fn(async () => row), findMany: vi.fn().mockResolvedValue([{ sharePercent: 40 }]), update: vi.fn(async () => row) }, commissionChange: { create: vi.fn(async () => ({})) } };
     const prisma = { commission: { findFirst: vi.fn(async () => row) }, $transaction: vi.fn(async (run) => run(tx)) };
     const svc = service(prisma);
     vi.spyOn(svc, 'findOne').mockResolvedValue({} as never);
-    return { svc, tx };
+    return { svc, tx, row };
   }
 
   it('needs Set rates & overrides', async () => {
     const { svc } = setup();
     const noEdit = admin({ COMMISSIONS: ['VIEW', 'CREATE', 'PAY', 'ARCHIVE'] });
     await expect(svc.update(noEdit, 'c1', { percentage: 35, reason: 'Big client' })).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('accepts a zero copied percentage without resetting other fields', () => {
+    expect(updateCommissionSchema.parse({ percentage: 0 })).toEqual({ percentage: 0 });
+    expect(updateCommissionSchema.safeParse({ percentage: 0.001 }).success).toBe(false);
+  });
+
+  it('final settlement needs EDIT as well as PAY, and a reason', async () => {
+    const { svc } = setup();
+    await expect(svc.update(admin({ COMMISSIONS: ['VIEW', 'PAY'] }), 'c1', { finalAmount: 500 })).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(svc.update(admin(), 'c1', { finalAmount: 500 })).rejects.toMatchObject({ status: 400, response: { errors: { reason: expect.any(String) } } });
+  });
+
+  it('records the final amount override in the same transaction', async () => {
+    const { svc, tx } = setup();
+    await svc.update(admin(), 'c1', { finalAmount: 500, reason: 'Agreed settlement' });
+    expect(tx.commission.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ finalAmount: 500, overridden: true }) }));
+    expect(tx.commissionChange.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+      before: expect.objectContaining({ finalAmount: null }), after: expect.objectContaining({ finalAmount: 500 }),
+    }) });
+  });
+
+  it('a hand-raised broker basis/amount change cannot bypass overrides', async () => {
+    const { svc, row } = setup(); row.rateId = null as never;
+    const dto = { basis: CommissionBasis.FLAT_FEE, amount: 500 };
+    await expect(svc.update(admin({ COMMISSIONS: ['VIEW', 'CREATE'] }), 'c1', dto)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(svc.update(admin(), 'c1', dto)).rejects.toMatchObject({ status: 400, response: { errors: { reason: expect.any(String) } } });
+  });
+
+  it('re-reads status after taking the locks and refuses a payment that won the race', async () => {
+    const { svc, tx, row } = setup();
+    tx.commission.findFirst.mockResolvedValue({ ...row, status: CommissionStatus.PAID });
+    await expect(svc.update(admin(), 'c1', { percentage: 35, reason: 'Concurrent change' })).rejects.toMatchObject({ status: 400 });
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(2);
+    expect(tx.commission.update).not.toHaveBeenCalled();
+  });
+
+  it('history captures the locked terms, not the earlier snapshot', async () => {
+    const { svc, tx, row } = setup();
+    tx.commission.findFirst.mockResolvedValue({ ...row, percentage: 25 });
+    await svc.update(admin(), 'c1', { percentage: 35, reason: 'Concurrent change' });
+    expect(tx.commissionChange.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+      before: expect.objectContaining({ percentage: 25 }), after: expect.objectContaining({ percentage: 35 }),
+    }) });
   });
 
   it('needs a reason, named', async () => {

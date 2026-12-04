@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -205,6 +206,7 @@ function termsRecord(terms: {
   percentage: Prisma.Decimal | number | null;
   amount: Prisma.Decimal | number | null;
   sharePercent?: Prisma.Decimal | number | null;
+  finalAmount?: Prisma.Decimal | number | null;
   managementFeePercent: Prisma.Decimal | number | null;
 }) {
   const plain = (value: Prisma.Decimal | number | null) => (value === null ? null : fromCents(toCents(value)));
@@ -213,6 +215,7 @@ function termsRecord(terms: {
     basis: terms.basis,
     percentage: plain(terms.percentage),
     amount: plain(terms.amount),
+    finalAmount: terms.finalAmount == null ? null : plain(terms.finalAmount),
     managementFeePercent: plain(terms.managementFeePercent),
   };
 }
@@ -761,8 +764,8 @@ export class CommissionsService {
     });
   }
 
-  private async findLive(id: string, user?: AuthenticatedUser) {
-    const row = await this.prisma.commission.findFirst({
+  private async findLive(id: string, user?: AuthenticatedUser, db: Prisma.TransactionClient = this.prisma) {
+    const row = await db.commission.findFirst({
       where: { id, deletedAt: null, ...(user ? this.scope(user) : {}) },
       select: {
         id: true,
@@ -779,6 +782,7 @@ export class CommissionsService {
         percentage: true,
         amount: true,
         managementFeePercent: true, sharePercent: true,
+        finalAmount: true,
         rateId: true,
         status: true,
         paidAt: true,
@@ -791,14 +795,29 @@ export class CommissionsService {
   }
 
   async update(user: AuthenticatedUser, id: string, dto: UpdateCommissionInput) {
+    if (![Action.CREATE, Action.PAY, Action.EDIT].some(action => canDo(user.access, Module.COMMISSIONS, action))) {
+      throw new ForbiddenException('You do not have permission for Commissions · Raise commissions');
+    }
+    const row = await this.findLive(id, user);
+    const audit = row.rateId != null || row.recipientType === CommissionRecipientType.BROKER
+      ? await this.prisma.$transaction(async tx => {
+          // Same lock order as completion, lead-origin changes and B14b transfers.
+          await tx.$queryRaw`SELECT "id" FROM "trips" WHERE "id" = ${row.tripId}::uuid FOR UPDATE`;
+          await tx.$queryRaw`SELECT "id" FROM "commissions" WHERE "id" = ${id}::uuid FOR UPDATE`;
+          const current = await this.findLive(id, user, tx);
+          if (current.tripId !== row.tripId) throw new ConflictException('This commission changed. Reload it and try again.');
+          return this.updateLive(user, id, dto, current, tx);
+        })
+      : await this.updateLive(user, id, dto, row, this.prisma);
+    await this.audit.record(audit);
+    return this.findOne(user, id);
+  }
+
+  private async updateLive(user: AuthenticatedUser, id: string, dto: UpdateCommissionInput,
+    current: Awaited<ReturnType<CommissionsService['findLive']>>, db: Prisma.TransactionClient) {
     const mayCreate = canDo(user.access, Module.COMMISSIONS, Action.CREATE);
     const mayPay = canDo(user.access, Module.COMMISSIONS, Action.PAY);
     const mayEdit = canDo(user.access, Module.COMMISSIONS, Action.EDIT);
-    if (!mayCreate && !mayPay && !mayEdit) {
-      throw new ForbiddenException('You do not have permission for Commissions · Raise commissions');
-    }
-
-    const current = await this.findLive(id, user);
 
     // B14a (A1): how much a broker earns is Set rates & overrides, with a
     // reason — the percentage or fee of any broker commission, and every
@@ -807,15 +826,14 @@ export class CommissionsService {
     // field, and resending the stored percentage is not an override.
     if (dto.sharePercent !== undefined && current.recipientType !== CommissionRecipientType.BROKER)
       throw new BadRequestException('Shares apply only to broker commissions');
-    const governed = current.rateId !== null || current.recipientType === CommissionRecipientType.BROKER;
+    const governed = current.rateId != null || current.recipientType === CommissionRecipientType.BROKER;
     const moved = (sent: number | null | undefined, stored: Prisma.Decimal | null) =>
       sent !== undefined && (sent === null || stored === null ? sent !== stored : toCents(sent) !== toCents(stored));
     const override =
       governed &&
-      (moved(dto.sharePercent, current.sharePercent) || moved(dto.percentage, current.percentage) ||
+      (moved(dto.finalAmount, current.finalAmount) || moved(dto.sharePercent, current.sharePercent) || moved(dto.percentage, current.percentage) ||
         moved(dto.managementFeePercent, current.managementFeePercent) ||
-        (current.rateId !== null &&
-          ((dto.basis !== undefined && dto.basis !== current.basis) || moved(dto.amount, current.amount))));
+        ((dto.basis !== undefined && dto.basis !== current.basis) || moved(dto.amount, current.amount)));
     if (override) {
       if (!mayEdit) throw new ForbiddenException('You do not have permission for Commissions · Set rates & overrides');
       if (current.status === CommissionStatus.PAID) {
@@ -886,6 +904,7 @@ export class CommissionsService {
     const basis = dto.basis ?? current.basis;
     const terms = {
       sharePercent: dto.sharePercent ?? current.sharePercent,
+      finalAmount: dto.finalAmount === undefined ? current.finalAmount : dto.finalAmount,
       basis,
       percentage:
         basis === CommissionBasis.PERCENT_OF_PROFIT
@@ -965,10 +984,9 @@ export class CommissionsService {
       }
     };
     // An override and its history row land together; a plain edit is one write.
-    if (override || dto.sharePercent !== undefined) await this.prisma.$transaction(write);
-    else await write(this.prisma);
+    await write(db);
 
-    await this.audit.record({
+    return {
       actorId: user.id,
       action: dto.status && dto.status !== current.status ? 'commission.status_changed' : 'commission.updated',
       entityType: 'Commission',
@@ -981,9 +999,7 @@ export class CommissionsService {
         ...(dto.status && dto.status !== current.status ? { from: current.status, to: dto.status } : {}),
         ...(override ? { overridden: true } : {}),
       },
-    });
-
-    return this.findOne(user, id);
+    };
   }
 
   // ---- Broker rates and history (B14a, Ari A1 / A2) ----------------------

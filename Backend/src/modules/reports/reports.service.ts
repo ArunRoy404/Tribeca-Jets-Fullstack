@@ -183,7 +183,7 @@ export class ReportsService {
     const expenses = mayExpenses ? await this.expenses?.categoriesForTrips(trips.map(t=>t.id)) : null;
     if (query.format === 'PDF') {
       const span = query.from && query.to ? `${isoDay(query.from)}-to-${isoDay(query.to)}` : 'all';
-      const tally = tallyTrips(trips.map((t) => t.figures));
+      const tally = tallyTrips(trips.map((t) => t.figures), mayCommissions ? trips.map(t => t.commissionsCents) : undefined);
       const fetTotal = trips.reduce((acc, t) => acc + (t.figures?.fetAmount ?? 0), 0);
       const branding = await this.settings.documentBranding();
       const body = await renderOperationsReportPdf(
@@ -203,6 +203,10 @@ export class ReportsService {
             operatorCost: trip.figures?.operatorCost ?? null,
             profit: trip.figures?.profit ?? null,
             marginPercentage: trip.figures?.marginPercentage ?? null,
+            ...(mayCommissions ? {
+              commissions: trip.commissionsCents == null ? null : fromCents(trip.commissionsCents),
+              netProfit: netProfit(trip.figures?.profit ?? null, trip.commissionsCents),
+            } : {}),
           })),
           expenses: expenses ?? undefined,
           totals: {
@@ -213,6 +217,8 @@ export class ReportsService {
             fet: fetTotal,
             profit: tally.profit,
             marginPercentage: tally.marginPercentage,
+            ...(mayCommissions ? { commissions: tally.commissions, netProfit: tally.netProfit,
+              netProfitTripCount: tally.netProfitTripCount } : {}),
           },
         },
         branding,
