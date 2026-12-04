@@ -477,13 +477,13 @@ export class UploadsService {
    * Unlike the stream, this answers for an archived row: a list showing an
    * attachment needs to say "removed" rather than render a broken link.
    */
-  async findOne(actor: AuthenticatedUser, id: string) {
+  async findOne(actor: AuthenticatedUser, id: string, { own = false } = {}) {
     const row = await this.prisma.upload.findUnique({
       where: { id },
       select: { ...UPLOAD_SELECT, deletedAt: true },
     });
 
-    if (!row || !mayRead(actor, row)) {
+    if (!row || !mayRead(actor, row) || (own && row.uploadedById !== actor.id)) {
       throw new NotFoundException('That file does not exist.');
     }
 

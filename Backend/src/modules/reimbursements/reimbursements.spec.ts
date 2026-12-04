@@ -13,6 +13,7 @@ import { TransactionsService } from '../transactions/transactions.service.js';
 import { ReportsService } from '../reports/reports.service.js';
 import { ledgerTotals } from '../transactions/transactions.ledger.js';
 import { MovementKind } from '../../common/money/movements.js';
+import { UploadsService } from '../uploads/uploads.service.js';
 const id='11111111-1111-4111-8111-111111111111';
 const actor=(role:UserRole,userId:string)=>({id:userId,email:`${userId}@example.com`,role,access:resolveAccess(role,null)});
 const admin=actor(UserRole.ADMIN,'admin'),agent=actor(UserRole.REFERRAL_AGENT,'agent');
@@ -39,7 +40,8 @@ function setup(status:Status=Status.PENDING) {
   const uploads={findOne:vi.fn(async()=>({contentType:'application/pdf',archived:false})),openVouched:vi.fn(async()=>({stream:Readable.from(bytes),size:bytes.length,contentType:'application/pdf',filename:'receipt.pdf'}))};
   const notifications={notify:vi.fn(async()=>({notified:1,emailed:[]}))};
   const settings={read:vi.fn(async()=>({companyTimeZone:'America/New_York'}))};
-  return {service:new ReimbursementsService(db,uploads as never,notifications as never,settings as never),db,uploads,notifications,events,bytes,row:()=>row,set:(data:any)=>row={...row,...data}};
+  const referrals={subjectRef:vi.fn(async()=>({id,archived:false}))};
+  return {service:new ReimbursementsService(db,uploads as never,notifications as never,settings as never,referrals as never),db,uploads,referrals,notifications,events,bytes,row:()=>row,set:(data:any)=>row={...row,...data}};
 }
 describe('B15a permissions and scope',()=>{
   it.each([UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.BROKER,UserRole.ASSISTANT,UserRole.ACCOUNTANT])('staff %s cannot submit',role=>expect(allowedActions(role,Module.REIMBURSEMENTS)).not.toContain(Action.CREATE));
@@ -59,6 +61,15 @@ describe('B15a permissions and scope',()=>{
   });
 });
 describe('B15a submission validation',()=>{
+  it('the upload owner check refuses another public uploader without changing ordinary reads',async()=>{
+    const row={id,uploadedById:'other',ownerUserId:null,visibility:'PUBLIC',deletedAt:null,createdAt:new Date(),filename:'receipt.png',contentType:'image/png',kind:'document',size:7,label:null};
+    const prisma={upload:{findUnique:vi.fn(async()=>row)}};
+    const uploads=new UploadsService(prisma as never,{} as never,{} as never);
+    await expect(uploads.findOne(agent,id)).resolves.toMatchObject({id,archived:false});
+    await expect(uploads.findOne(agent,id,{own:true})).rejects.toMatchObject({status:404});
+    row.uploadedById=agent.id;
+    await expect(uploads.findOne(agent,id,{own:true})).resolves.toMatchObject({id,archived:false});
+  });
   it('requires Other description and rejects it for other categories, third decimals, zero, missing receipt',()=>{
     const body={expenseDate:'2026-01-01',category:'OTHER',amount:10,description:'A',businessPurpose:'B',receiptUrl:`/api/uploads/${id}`};
     for(const data of [body,{...body,category:'MARKETING',categoryOther:'x'},{...body,categoryOther:'x',amount:1.005},{...body,categoryOther:'x',amount:0},{...body,categoryOther:'x',receiptUrl:undefined}]) expect(createReimbursementSchema.safeParse(data).success).toBe(false);
@@ -69,7 +80,8 @@ describe('B15a submission validation',()=>{
     const s=setup();s.uploads.findOne.mockResolvedValue({contentType:type,archived:false});await expect(s.service.create(agent,create())).rejects.toThrow('PDF, JPG or PNG');expect(s.db.reimbursement.create).not.toHaveBeenCalled();
   });
   it('rejects a readable public file uploaded by someone else',async()=>{
-    const s=setup();s.db.upload.findFirst.mockResolvedValue(null);await expect(s.service.create(agent,create())).rejects.toThrow('not yours');expect(s.db.reimbursement.create).not.toHaveBeenCalled();
+    const s=setup();s.uploads.findOne.mockRejectedValue(new Error('not yours'));await expect(s.service.create(agent,create())).rejects.toThrow('not yours');expect(s.db.reimbursement.create).not.toHaveBeenCalled();
+    expect(s.uploads.findOne).toHaveBeenCalledWith(agent,id,{own:true});
   });
   it.each(['application/pdf','image/jpeg','image/png'])('accepts %s, creates one event/audit and tells only APPROVE holders',async type=>{
     const s=setup();s.uploads.findOne.mockResolvedValue({contentType:type,archived:false});await s.service.create(agent,create());
@@ -80,7 +92,7 @@ describe('B15a submission validation',()=>{
   it('rejects unreadable receipt, future date and someone else’s referral',async()=>{
     const s=setup();s.uploads.findOne.mockRejectedValueOnce(new Error('private'));await expect(s.service.create(agent,create())).rejects.toThrow('receipt');
     await expect(s.service.create(agent,{...create(),expenseDate:new Date('2099-01-01')})).rejects.toThrow('future');
-    s.db.referral.findFirst.mockResolvedValue(null);await expect(s.service.create(agent,{...create(),referralId:id})).rejects.toThrow('your own live referrals');
+    s.referrals.subjectRef.mockRejectedValue(new Error('not found'));await expect(s.service.create(agent,{...create(),referralId:id})).rejects.toThrow('your own live referrals');
     expect(s.db.reimbursement.create).not.toHaveBeenCalled();
   });
 });
@@ -92,9 +104,9 @@ describe('B15a edits and history',()=>{
   });
   it('unchanged receipt and referral are not revalidated on a form resend',async()=>{
     const s=setup();s.set({referralId:id});s.uploads.findOne.mockRejectedValue(new Error('archived'));
-    s.db.referral.findFirst.mockResolvedValue(null);
+    s.referrals.subjectRef.mockRejectedValue(new Error('archived'));
     await s.service.update(agent,id,{description:'Updated',receiptUrl:`/api/uploads/${id}`,referralId:id});
-    expect(s.uploads.findOne).not.toHaveBeenCalled();expect(s.db.referral.findFirst).not.toHaveBeenCalled();
+    expect(s.uploads.findOne).not.toHaveBeenCalled();expect(s.referrals.subjectRef).not.toHaveBeenCalled();
   });
   it('PENDING edit needs no event unless a response was sent',async()=>{
     const s=setup();await s.service.update(agent,id,{description:'Updated'});expect(s.events).toHaveLength(0);

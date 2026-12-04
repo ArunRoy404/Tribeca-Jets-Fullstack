@@ -16,6 +16,7 @@ import { companyToday } from '../../common/dates/reminders.js';
 import { UploadsService } from '../uploads/uploads.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { SettingsService } from '../settings/settings.service.js';
+import { ReferralsService } from '../referrals/referrals.service.js';
 import type { CreateReimbursement, UpdateReimbursement, QueryReimbursements, ApproveReimbursement, PayReimbursement } from './reimbursements.dto.js';
 
 const PERSON = { select: { id:true, firstName:true, lastName:true } } as const;
@@ -51,7 +52,8 @@ export function partnerView(row:Row|Detail) {
 @Injectable()
 export class ReimbursementsService {
   constructor(private readonly prisma:PrismaService,private readonly uploads:UploadsService,
-    private readonly notifications:NotificationsService,private readonly settings:SettingsService) {}
+    private readonly notifications:NotificationsService,private readonly settings:SettingsService,
+    private readonly referrals:ReferralsService) {}
   private scope(user:AuthenticatedUser):Prisma.ReimbursementWhereInput {
     if(isPartner(user.role)) return {agentId:user.id,deletedAt:null};
     return reachOf(user.access,Module.REIMBURSEMENTS)===Reach.ALL ? {} : {id:{in:[]}};
@@ -83,14 +85,16 @@ export class ReimbursementsService {
   }
   private async receipt(user:AuthenticatedUser,url:string) {
     const id=uploadIdFrom(url)!;
-    const file=await this.uploads.findOne(user,id).catch(()=>null);
-    if(!file||file.archived||!await this.prisma.upload.findFirst({where:{id,uploadedById:user.id,deletedAt:null},select:{id:true}}))
+    const file=await this.uploads.findOne(user,id,{own:true}).catch(()=>null);
+    if(!file||file.archived)
       throw new BadRequestException('That receipt does not exist or is not yours');
     if(!['application/pdf','image/jpeg','image/png'].includes(file.contentType)) throw new BadRequestException('Attach the receipt as a PDF, JPG or PNG');
     return id;
   }
   private async referral(user:AuthenticatedUser,id?:string|null) {
-    if(id && !await this.prisma.referral.findFirst({where:{id,agentId:user.id,deletedAt:null},select:{id:true}})) throw new BadRequestException('Choose one of your own live referrals');
+    if(!id) return;
+    const referral=await this.referrals.subjectRef(user,id).catch(()=>null);
+    if(!referral||referral.archived) throw new BadRequestException('Choose one of your own live referrals');
   }
   private audit(tx:Prisma.TransactionClient,user:AuthenticatedUser,row:Pick<Row,'id'|'reference'|'category'> & {amount:Row['amount']|number},action:string) {
     return tx.auditLog.create({data:{actorId:user.id,entityType:'Reimbursement',entityId:row.id,action:`reimbursement.${action}`,metadata:{reference:row.reference,amount:Number(row.amount),category:row.category}}});
