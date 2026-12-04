@@ -1,13 +1,20 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import SearchInput from "@/components/table/common/SearchInput";
+import PageSizeSelect from "@/components/table/common/PageSizeSelect";
 import TablePagination from "@/components/table/common/TablePagination";
 import TableStatus from "@/components/table/common/TableStatus";
 import { useCommissionHistory } from "@/hooks/commissions";
-import { useDebouncedParam } from "@/hooks/common/useTableQueryParams";
+import { useTableQueryParams, paginationFields, searchField, useDebouncedParam } from "@/hooks/common/useTableQueryParams";
 import { toHistoryRow } from "@/lib/commissionRates";
+
+const { page: historyPage, limit: historyLimit } = paginationFields([]);
+const HISTORY_PARAMS = {
+  commissionHistoryPage: { ...historyPage, local: true },
+  commissionHistoryLimit: { ...historyLimit, local: true },
+  commissionHistorySearch: { ...searchField(), local: true },
+};
 
 /**
  * The permanent commission history (B14a, A2): every rate change, booking
@@ -16,7 +23,7 @@ import { toHistoryRow } from "@/lib/commissionRates";
  *
  * `filters` narrows it (a broker, a trip). The Commissions page passes its
  * URL state through `page` / `search` and their setters; a card on a profile
- * or a booking leaves them out and pages locally.
+ * or a booking leaves them out and uses namespaced URL state.
  */
 export default function CommissionHistoryList({
   filters = {},
@@ -24,16 +31,18 @@ export default function CommissionHistoryList({
   onPageChange,
   search: searchProp,
   onSearchChange,
-  limit = 10,
+  limit: limitProp,
+  onLimitChange,
   searchable = false,
   emptyMessage = "No changes recorded yet",
 }) {
-  const [localPage, setLocalPage] = useState(1);
-  const [localSearch, setLocalSearch] = useState("");
-  const page = pageProp ?? localPage;
-  const setPage = onPageChange ?? setLocalPage;
-  const search = searchProp ?? localSearch;
-  const setSearch = onSearchChange ?? ((value) => { setLocalSearch(value); setLocalPage(1); });
+  const history = useTableQueryParams(HISTORY_PARAMS, { pageKey: "commissionHistoryPage" });
+  const page = pageProp ?? history.values.commissionHistoryPage;
+  const setPage = onPageChange ?? history.setters.setCommissionHistoryPage;
+  const search = searchProp ?? history.values.commissionHistorySearch;
+  const setSearch = onSearchChange ?? history.setters.setCommissionHistorySearch;
+  const limit = limitProp ?? history.values.commissionHistoryLimit;
+  const setLimit = onLimitChange ?? (limitProp === undefined ? history.setters.setCommissionHistoryLimit : null);
   const [draft, setDraft] = useDebouncedParam(search, setSearch);
 
   const { data, isPending, error, refetch } = useCommissionHistory({
@@ -48,6 +57,7 @@ export default function CommissionHistoryList({
 
   return (
     <div className="flex flex-col gap-3 w-full">
+      {setLimit && <PageSizeSelect value={limit} onChange={setLimit} />}
       {searchable && (
         <SearchInput
           size="sm"

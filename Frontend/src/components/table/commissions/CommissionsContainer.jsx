@@ -79,14 +79,14 @@ export default function CommissionsContainer({ revealDelay = 0 }) {
 
   const getRowActions = (row) => {
     const view = { label: "View Details", icon: <Eye />, onSelect: () => openDetails(row?.id) };
-    if (!mayCreate && !mayPay && !mayArchive) return [view];
+    if (!mayCreate && !mayPay && !mayArchive && !maySetRates) return [view];
     if (isArchived) {
       return mayArchive
         ? [view, { label: "Restore", icon: <RotateCcw />, onSelect: () => restoreCommissions?.(row?.id) }]
         : [view];
     }
     const actions = [view];
-    if (mayCreate) {
+    if (mayCreate || (maySetRates && row?.raw?.recipientType === "BROKER" && row?.rawStatus !== "PAID")) {
       actions.push({ label: "Edit", icon: <Edit />, onSelect: () => openEditModal?.(row?.raw) });
     }
     if (mayCreate || mayPay) {
@@ -138,6 +138,7 @@ export default function CommissionsContainer({ revealDelay = 0 }) {
                 search={params.search}
                 onSearchChange={params.setSearch}
                 limit={params.limit}
+                onLimitChange={params.setLimit}
                 emptyMessage="No rate changes, overrides or lead-origin changes yet"
               />
             ) : (

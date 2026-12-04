@@ -19,7 +19,7 @@ export function RateFigures({ rate }) {
     ["Management fee", rate?.managementFeePercent],
   ];
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 w-full">
+    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 w-full">
       {items.map(([label, value]) => (
         <div key={label} className="flex flex-col gap-0.5 rounded-sm border border-border p-2.5 sm:p-3 min-w-0">
           <p className="font-montserrat text-[11px] sm:text-[12px] text-muted-foreground truncate">{label}</p>

@@ -30,6 +30,7 @@ const FIELD_LABELS = {
   managementFeePercent: "Management fee",
   percentage: "Rate",
   amount: "Amount",
+  finalAmount: "Final amount",
   basis: "Basis",
   leadOrigin: "Lead origin",
 };

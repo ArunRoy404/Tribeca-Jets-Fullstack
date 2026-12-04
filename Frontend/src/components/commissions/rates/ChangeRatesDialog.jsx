@@ -8,7 +8,7 @@ import CommonInput from "@/components/common/CommonInput";
 import DatePicker from "@/components/common/DatePicker";
 import FormField from "@/components/trips/FormField";
 import { useCreateRate } from "@/hooks/commissions";
-import { toISODate } from "@/lib/date";
+import { useCurrentUser } from "@/hooks/auth";
 
 const PERCENTS = [
   ["ownLeadPercent", "Broker-generated leads, %"],
@@ -33,7 +33,8 @@ export default function ChangeRatesDialog({ open, onOpenChange, brokerId, curren
 }
 
 function RatesForm({ brokerId, current, onDone }) {
-  const today = toISODate(new Date());
+  const { data: me } = useCurrentUser();
+  const today = me?.companyTimeZone ? new Intl.DateTimeFormat("en-CA", { timeZone: me.companyTimeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()) : "";
   const [form, setForm] = useState(() => ({
     ownLeadPercent: current?.ownLeadPercent ?? "",
     tribecaLeadPercent: current?.tribecaLeadPercent ?? "",
@@ -52,7 +53,7 @@ function RatesForm({ brokerId, current, onDone }) {
       const value = Number(form[field]);
       if (String(form[field]).trim() === "" || Number.isNaN(value) || value < 0 || value > 100) next[field] = "Enter a percentage from 0 to 100";
     }
-    if (!form.effectiveFrom) next.effectiveFrom = "Choose the day it starts";
+    if (!form.effectiveFrom || (today && form.effectiveFrom < today)) next.effectiveFrom = "Choose today or a later day in the company time zone";
     if (form.reason.trim().length < 3) next.reason = "Give a reason for the change";
     setErrors(next);
     if (Object.keys(next).length) return;

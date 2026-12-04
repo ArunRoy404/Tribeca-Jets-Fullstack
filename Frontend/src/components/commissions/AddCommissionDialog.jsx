@@ -5,6 +5,9 @@ import { Pencil, Plus, X } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import ConfirmCommissionPaidDialog from "./ConfirmCommissionPaidDialog";
+import DetailField from "@/components/common/DetailField";
+import { formatMoneyExact } from "@/lib/money";
+import { formatPercent } from "@/lib/commissionRates";
 import CommonInput from "@/components/common/CommonInput";
 import CommonSelect from "@/components/common/CommonSelect";
 import DatePicker from "@/components/common/DatePicker";
@@ -92,11 +95,13 @@ export default function AddCommissionDialog() {
 function CommissionForm({ commission, draft, onDone }) {
   const editing = Boolean(commission);
   const { canAccess } = usePermissions();
+  const mayCreate = canAccess(Module.COMMISSIONS, Action.CREATE);
   const mayPay = canAccess(Module.COMMISSIONS, Action.PAY);
   // B14a: a broker commission's percentage and fee are Set rates & overrides,
   // with a reason — the server refuses them otherwise.
   const maySetRates = canAccess(Module.COMMISSIONS, Action.EDIT);
   const governed = editing && (Boolean(commission?.rateId) || commission?.recipientType === "BROKER");
+  const lockedTerms = governed && (!maySetRates || commission?.status === "PAID");
   const [form, setForm] = useState(() => initialForm(commission, draft));
   const [errors, setErrors] = useState({});
   const [payment, setPayment] = useState(null);
@@ -116,9 +121,9 @@ function CommissionForm({ commission, draft, onDone }) {
   const basis = form.recipientType !== "REFERRAL_AGENT" && form.basis === AGENT_DEFAULT ? "" : form.basis;
   const termsChanged =
     governed &&
-    (differs(form.sharePercent, commission?.sharePercent) || differs(form.percentage, commission?.percentage) ||
+    (differs(form.finalAmount, commission?.finalAmount) || differs(form.sharePercent, commission?.sharePercent) || differs(form.percentage, commission?.percentage) ||
       differs(form.managementFeePercent, commission?.managementFeePercent) ||
-      (Boolean(commission?.rateId) && (basis !== commission?.basis || differs(form.amount, commission?.amount))));
+      (basis !== commission?.basis || differs(form.amount, commission?.amount)));
 
   const { mutate: create, isPending: creating } = useCreateCommission();
   const { mutate: update, isPending: updating } = useUpdateCommission();
@@ -151,7 +156,7 @@ function CommissionForm({ commission, draft, onDone }) {
         ? { recipientName: form.recipientName.trim(), recipientCompany: optionalText(form.recipientCompany, clear) }
         : {}),
       ...(form.brokerId ? { brokerId: form.brokerId } : editing ? { brokerId: null } : {}),
-      ...(useAgentTerms
+      ...(useAgentTerms || lockedTerms
         ? {}
         : {
             basis,
@@ -166,7 +171,7 @@ function CommissionForm({ commission, draft, onDone }) {
       ...(termsChanged ? { reason: form.reason.trim() } : {}),
       ...(mayPay || form.status !== "PAID" ? { status: form.status } : {}),
       ...(mayPay ? {
-        finalAmount: optionalNumber(form.finalAmount, clear),
+        ...(!lockedTerms ? { finalAmount: optionalNumber(form.finalAmount, clear) } : {}),
         // Null clears a stored method; a row paid before methods were required has none to clear.
         method: form.method && form.method !== NONE ? form.method : editing && commission?.method ? null : undefined,
         paymentReference: optionalText(form.paymentReference, clear),
@@ -175,6 +180,13 @@ function CommissionForm({ commission, draft, onDone }) {
       notes: optionalText(form.notes, clear),
     };
 
+    if (editing && !mayCreate) {
+      for (const key of ["tripId", "recipientType", "recipientUserId", "recipientClientId", "recipientName", "recipientCompany", "referralId", "brokerId", "notes"]) delete payload[key];
+      if (!mayPay) delete payload.status;
+      for (const key of ["basis", "percentage", "amount", "managementFeePercent", "sharePercent"]) {
+        if ((key === "basis" ? payload[key] === commission?.[key] : !differs(payload[key], commission?.[key])) || payload[key] === undefined) delete payload[key];
+      }
+    }
     if (becomingPaid && payload.status === "PAID") setPayment(payload);
     else save(payload);
   };
@@ -194,6 +206,7 @@ function CommissionForm({ commission, draft, onDone }) {
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4 w-full">
+        {mayCreate ? <>
         <FormField label="Trip" error={errors.tripId}>
           <TripPicker
             value={form.tripId}
@@ -259,18 +272,24 @@ function CommissionForm({ commission, draft, onDone }) {
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
+        </> : <DetailField label="RECIPIENT" value={commission?.recipientLabel} />}
+
+        {lockedTerms ? <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <DetailField label="STRUCTURE" value={formatStructure(commission)} />
+          <DetailField label="MANAGEMENT FEE" value={formatPercent(commission?.managementFeePercent)} />
+          <DetailField label="SHARE" value={formatPercent(commission?.sharePercent)} />
+        </div> : <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
           <FormField label="Worked out as" error={errors.basis}>
             <CommonSelect value={basis} onChange={set("basis")} options={basisOptions} placeholder="Choose the structure" />
           </FormField>
           {basis === "PERCENT_OF_PROFIT" && (
             <FormField label="Percentage of Tribeca profit" error={errors.percentage}>
-              <CommonInput type="number" min="0.01" max="100" step="0.01" value={form.percentage} onChange={(e) => set("percentage")(e.target.value)} placeholder="e.g. 10" disabled={governed && !maySetRates} />
+              <CommonInput type="number" min={governed ? "0" : "0.01"} max="100" step="0.01" value={form.percentage} onChange={(e) => set("percentage")(e.target.value)} placeholder="e.g. 10" />
             </FormField>
           )}
           {governed && basis === "PERCENT_OF_PROFIT" && (
             <FormField label="Management fee, % of profit kept first (Optional)" error={errors.managementFeePercent}>
-              <CommonInput type="number" min="0" max="100" step="0.01" value={form.managementFeePercent} onChange={(e) => set("managementFeePercent")(e.target.value)} placeholder="None" disabled={!maySetRates} />
+              <CommonInput type="number" min="0" max="100" step="0.01" value={form.managementFeePercent} onChange={(e) => set("managementFeePercent")(e.target.value)} placeholder="None" />
             </FormField>
           )}
           {(basis === "FLAT_FEE" || basis === "CUSTOM") && (
@@ -278,9 +297,9 @@ function CommissionForm({ commission, draft, onDone }) {
               <CommonInput type="number" min="0.01" step="0.01" value={form.amount} onChange={(e) => set("amount")(e.target.value)} placeholder="e.g. 1500" />
             </FormField>
           )}
-        </div>
+        </div>}
 
-        {governed && <FormField label="Commission share (%)" error={errors.sharePercent}>
+        {governed && !lockedTerms && <FormField label="Commission share (%)" error={errors.sharePercent}>
           <CommonInput type="number" min="0.01" max="100" step="0.01" value={form.sharePercent} disabled={!maySetRates || commission?.status === "PAID"} onChange={e => set("sharePercent")(e.target.value)} />
         </FormField>}
         {termsChanged && (
@@ -290,13 +309,14 @@ function CommissionForm({ commission, draft, onDone }) {
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full">
-          {mayPay && <FormField label="Final amount (Optional)" error={errors.finalAmount}>
+          {mayPay && !lockedTerms && <FormField label="Final amount (Optional)" error={errors.finalAmount}>
             <CommonInput type="number" min="0.01" step="0.01" value={form.finalAmount} onChange={(e) => set("finalAmount")(e.target.value)} placeholder="Once settled" />
           </FormField>}
-          {(mayPay || form.status !== "PAID") && <FormField label="Status" error={errors.status}>
+          {mayPay && lockedTerms && <DetailField label="FINAL AMOUNT" value={formatMoneyExact(commission?.finalAmount)} />}
+          {(mayCreate || mayPay) && (mayPay || form.status !== "PAID") && <FormField label="Status" error={errors.status}>
             <CommonSelect value={form.status} onChange={set("status")} options={options(COMMISSION_STATUSES.filter((status) => mayPay || status !== "PAID"), formatCommissionStatus)} />
           </FormField>}
-          <FormField label="Broker (Optional)" error={errors.brokerId}>
+          {mayCreate && <FormField label="Broker (Optional)" error={errors.brokerId}>
             <BrokerPicker
               value={form.brokerId}
               onChange={(id) => set("brokerId")(id || "")}
@@ -304,7 +324,7 @@ function CommissionForm({ commission, draft, onDone }) {
               clearLabel="The trip's broker"
               placeholder="The trip's broker"
             />
-          </FormField>
+          </FormField>}
         </div>
 
         {mayPay && form.status === "PAID" && (
@@ -326,9 +346,9 @@ function CommissionForm({ commission, draft, onDone }) {
           <CommonInput value={form.paymentReference} maxLength={120} onChange={(e) => set("paymentReference")(e.target.value)} placeholder="Transfer ID or cheque number" />
         </FormField>}
 
-        <FormField label="Notes (Optional)" error={errors.notes}>
+        {mayCreate && <FormField label="Notes (Optional)" error={errors.notes}>
           <CommonInput type="textarea" rows={3} value={form.notes} onChange={(e) => set("notes")(e.target.value)} placeholder="Desk notes. Never shown to the payee." />
-        </FormField>
+        </FormField>}
 
         <div className="border-t border-secondary flex gap-2 justify-end items-center pt-4 w-full">
           <Button type="button" variant="outline" className="gap-2 px-4" onClick={onDone}>

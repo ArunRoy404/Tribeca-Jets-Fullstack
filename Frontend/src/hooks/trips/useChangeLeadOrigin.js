@@ -12,7 +12,7 @@ export function useChangeLeadOrigin() {
     mutationFn: (payload) => tripsService.changeLeadOrigin(payload),
     onSuccess: (data) => {
       invalidate(queryKeys.trips.all);
-      invalidate(queryKeys.commissions.all);
+      invalidate(queryKeys.commissions.all, queryKeys.reports.all);
       if (data?.commissionUnchanged) toastInfo("Lead origin changed", data?.commissionUnchangedReason);
       else toastSuccess("Lead origin changed");
     },

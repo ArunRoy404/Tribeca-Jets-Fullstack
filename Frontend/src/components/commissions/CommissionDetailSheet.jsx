@@ -30,6 +30,7 @@ export default function CommissionDetailSheet() {
 
   const { canAccess } = usePermissions();
   const mayCreate = canAccess(Module.COMMISSIONS, Action.CREATE);
+  const maySetRates = canAccess(Module.COMMISSIONS, Action.EDIT);
   const mayPay = canAccess(Module.COMMISSIONS, Action.PAY);
   const mayArchive = canAccess(Module.COMMISSIONS, Action.ARCHIVE);
   const openEditModal = useCommissionsStore((s) => s.openEditModal);
@@ -113,7 +114,7 @@ export default function CommissionDetailSheet() {
             </p>
           </SectionCard>
 
-          {(mayCreate || mayPay || mayArchive) && (
+          {(mayCreate || mayPay || mayArchive || maySetRates) && (
             <div className="border-t border-secondary flex flex-wrap items-center justify-between gap-3 pt-4 w-full mt-auto">
               {item.isArchived ? (
                 mayArchive && (
@@ -125,7 +126,7 @@ export default function CommissionDetailSheet() {
               ) : (
                 <>
                   <div className="flex flex-wrap gap-2">
-                    {mayCreate && (
+                    {(mayCreate || (maySetRates && data?.recipientType === "BROKER" && item.rawStatus !== "PAID")) && (
                       <Button variant="outline" className="gap-2 px-4" onClick={() => openEditModal(data)}>
                         <Pencil className="size-4" />
                         Edit

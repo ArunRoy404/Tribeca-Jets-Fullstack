@@ -11,7 +11,7 @@ export function useCreateCommission() {
   return useMutation({
     mutationFn: (payload) => commissionsService.create(payload),
     onSuccess: (data) => {
-      invalidate(queryKeys.commissions.all);
+      invalidate(queryKeys.commissions.all, queryKeys.trips.all, queryKeys.reports.all);
       invalidate(queryKeys.transactions.all);
       toastSuccess(`Commission COM-${data?.reference} recorded`);
     },

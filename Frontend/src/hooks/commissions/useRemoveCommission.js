@@ -11,7 +11,7 @@ export function useRemoveCommission() {
   return useMutation({
     mutationFn: (ids) => (Array.isArray(ids) ? commissionsService.removeMany(ids) : commissionsService.remove(ids)),
     onSuccess: (data, variables) => {
-      invalidate(queryKeys.commissions.all);
+      invalidate(queryKeys.commissions.all, queryKeys.trips.all, queryKeys.reports.all);
       invalidate(queryKeys.transactions.all);
       const count = Array.isArray(variables) ? (data?.affected ?? variables.length) : 1;
       toastSuccess(count === 1 ? "Commission archived" : `${count} commissions archived`);
