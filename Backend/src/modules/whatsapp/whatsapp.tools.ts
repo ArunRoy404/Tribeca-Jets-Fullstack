@@ -64,7 +64,7 @@ import { TripsService } from '../trips/trips.service.js';
 import { queryUsersSchema } from '../users/dto/user.dto.js';
 import { UsersService } from '../users/users.service.js';
 import { ACTION_ACCESS, canAssignTask, canCreate, canReassign, parseLeadRequest } from './whatsapp.actions.js';
-import type { AiToolSpec } from './whatsapp.ai-client.js';
+import type { AiToolSpec } from '../ai/ai-client.js';
 import type { WhatsappDocument } from './whatsapp.document.js';
 import {
   clientAssignPayload, clientFollowUpPayload, leadClientPayload, noteCreatePayload, paymentPayload,
@@ -415,11 +415,13 @@ interface ToolDefinition<S extends z.ZodType> {
   schema: S;
   permission: { module: Module; action: Action } | 'own-account' | ((user: AuthenticatedUser) => boolean);
   proposal?: true;
+  document?: true;
+  read?: true;
   run(user: AuthenticatedUser, args: z.output<S>, context: ToolContext): Promise<unknown>;
 }
 
 /** Validation and capability travel with the tool, so no dispatch can skip them. */
-function defineTool<S extends z.ZodType>(definition: ToolDefinition<S>) {
+export function defineTool<S extends z.ZodType>(definition: ToolDefinition<S>) {
   return {
     ...definition,
     async dispatch(user: AuthenticatedUser, raw: unknown, context: ToolContext): Promise<unknown> {
@@ -550,6 +552,7 @@ export class WhatsappTools {
     this.definitions = [
       defineTool({
         name: 'list_flights',
+        read: true,
         description: 'List up to 25 flight legs departing in an inclusive date window of at most 14 days. Dates are YYYY-MM-DD. Cancelled trips are excluded unless status is CANCELLED. Total may exceed the returned legs; ask for a narrower window when it does.',
         schema: flightsArgs,
         // Schedule GET is open for pickers. The bot is a screen and needs VIEW.
@@ -579,6 +582,7 @@ export class WhatsappTools {
       }),
       defineTool({
         name: 'dashboard_kpis',
+        read: true,
         description: 'Read the desk headline figures for TODAY, WEEK, MONTH, QUARTER or YEAR (year to date). Default WEEK. Comparison fields are computed by the CRM; null means no comparison is on file. Some current counts have no comparison.',
         schema: dashboardArgs,
         permission: { module: Module.DASHBOARD, action: Action.VIEW },
@@ -628,6 +632,7 @@ export class WhatsappTools {
       }),
       defineTool({
         name: 'find_client',
+        read: true,
         description: 'Find up to five live clients by name, company, email or phone using a search string of 2–100 characters. Use the full name when known. Returns only contact, assignment and follow-up details. Total may exceed the returned clients; narrow the search when it does. Use the client id with client_notes to read their notes.',
         schema: clientArgs,
         permission: { module: Module.CLIENTS, action: Action.VIEW },
@@ -665,6 +670,7 @@ export class WhatsappTools {
       }),
       defineTool({
         name: 'list_pending_approvals',
+        read: true,
         description: 'List up to ten live trips awaiting approval, newest first. Returns the trip reference, client, first leg and assigned broker.',
         schema: z.strictObject({}),
         permission: { module: Module.TRIPS, action: Action.VIEW },
@@ -687,6 +693,7 @@ export class WhatsappTools {
       }),
       defineTool({
         name: 'list_open_tasks',
+        read: true,
         description: 'List up to ten non-completed tasks, soonest due first. Optional search of 2–100 characters. Use the returned id to propose completing a task.',
         schema: openTasksArgs,
         permission: { module: Module.TASKS, action: Action.VIEW },
@@ -707,6 +714,7 @@ export class WhatsappTools {
       }),
       defineTool({
         name: 'list_trip_requests',
+        read: true,
         description: 'List up to ten live trip requests with their client, route, departure date, passengers, aircraft preference, status and assigned broker. Defaults to open requests. Filter by status or the CRM’s departure window, or search by reference, client or route using 2–100 characters.',
         schema: tripRequestsArgs,
         permission: { module: Module.TRIP_REQUESTS, action: Action.VIEW },
@@ -731,6 +739,7 @@ export class WhatsappTools {
       }),
       defineTool({
         name: 'list_quotes',
+        read: true,
         description: 'List up to ten live quotes with their client, route, departure date, status, valid-until date, client offer total and assigned broker. Defaults to open quotes, newest first. Use sort EXPIRING for the earliest valid-until dates. Use either status or expired. Optional search of 2–100 characters.',
         schema: listQuotesArgs,
         permission: { module: Module.QUOTES, action: Action.VIEW },
@@ -757,6 +766,7 @@ export class WhatsappTools {
       }),
       defineTool({
         name: 'client_follow_ups',
+        read: true,
         description: 'List up to ten client follow-ups in the CRM’s OVERDUE, TODAY or UPCOMING window, soonest first. Returns the client, lead stage, follow-up time in your time zone, method, note and assigned broker. The returned client id can be used with client_notes.',
         schema: followUpsArgs,
         permission: { module: Module.CLIENTS, action: Action.VIEW },
@@ -780,6 +790,7 @@ export class WhatsappTools {
       }),
       defineTool({
         name: 'lead_pipeline',
+        read: true,
         description: 'Count live leads in every pipeline stage when no stage is given. Give a stage to list up to ten leads in it, newest first, with their name, company, source, priority, next follow-up and assigned broker. Use a returned client id with client_notes.',
         schema: pipelineArgs,
         permission: { module: Module.LEADS_AGENTS, action: Action.VIEW },
@@ -808,6 +819,7 @@ export class WhatsappTools {
       }),
       defineTool({
         name: 'client_notes',
+        read: true,
         description: 'List up to ten live notes for one client, newest first, with date in your time zone, author, visibility and body up to 500 characters. Use the client id from find_client, client_follow_ups or lead_pipeline. A Client not found error means there is no client you can see with that id.',
         schema: notesArgs,
         permission: { module: Module.CLIENTS, action: Action.VIEW },
@@ -829,6 +841,7 @@ export class WhatsappTools {
       }),
       defineTool({
         name: 'trip_details',
+        read: true,
         description: 'Read one trip by reference, such as TJ-1048 or 1048. Returns the trip and approval status, client, assignment, aircraft, operator, legs, passenger count and names, price and any permitted payment or margin figures. Use list_flight_status to see whether a leg has departed, is delayed or has landed.',
         schema: tripLookupArgs,
         permission: { module: Module.TRIPS, action: Action.VIEW },
@@ -862,6 +875,7 @@ export class WhatsappTools {
       }),
       defineTool({
         name: 'list_flight_status',
+        read: true,
         description: 'List up to ten flight legs and their reported status, local departure and estimated arrival times, status-update time, aircraft tail and operator. The ACTIVE window includes upcoming flights and those still reported in flight or delayed. Use TODAY or PAST for another window, NONE for an unreported status, or search by trip reference, client, aircraft or operator.',
         schema: flightStatusArgs,
         permission: { module: Module.FLIGHT_TRACKING, action: Action.VIEW },
@@ -887,6 +901,7 @@ export class WhatsappTools {
       }),
       defineTool({
         name: 'list_empty_legs',
+        read: true,
         description: 'List up to ten live empty legs, defaulting to AVAILABLE. Returns route, local departure time, aircraft, operator, seats on file, asking price, status and offer expiry. Use a status or search by route, tail or operator to narrow the list.',
         schema: emptyLegsArgs,
         permission: { module: Module.EMPTY_LEGS, action: Action.VIEW },
@@ -909,6 +924,7 @@ export class WhatsappTools {
       }),
       defineTool({
         name: 'find_operator',
+        read: true,
         description: 'Find up to five live operators by name, home base, contact or email using a search of 2–100 characters. Optionally filter by status. Returns contacts, ratings on file, response speed, payment terms and fleet size when provided.',
         schema: operatorArgs,
         permission: { module: Module.OPERATORS, action: Action.VIEW },
@@ -930,6 +946,7 @@ export class WhatsappTools {
       }),
       defineTool({
         name: 'find_aircraft',
+        read: true,
         description: 'Find up to ten live aircraft by tail, model, operator or home base, or by category, minimum passenger count or status. Give at least one filter. Use minPassengers for the seats needed, such as 9. Returns tail, model, category, status, capacity, operator and home base ICAO.',
         schema: aircraftArgs,
         permission: { module: Module.AIRCRAFT, action: Action.VIEW },
@@ -949,6 +966,7 @@ export class WhatsappTools {
       }),
       defineTool({
         name: 'list_invoices',
+        read: true,
         description: 'List up to ten live invoices with client, trip reference, state, total, paid, balance and due date. Open means still owed by the client: DUE, PARTIALLY_PAID or OVERDUE. Default to open if neither state nor open is given. If open is true and a state is given, both must hold. False disables the open filter. Optional search of 2–100 characters.',
         schema: listInvoicesArgs,
         permission: { module: Module.RECEIVABLES, action: Action.VIEW },
@@ -969,6 +987,7 @@ export class WhatsappTools {
       }),
       defineTool({
         name: 'list_operator_bills',
+        read: true,
         description: 'List up to ten live operator bills with operator, trip reference, state, amount, paid, balance and due date. Open means still owed to the operator: DUE, PARTIALLY_PAID or OVERDUE. Default to open if neither state nor open is given. If open is true and a state is given, both must hold. False disables the open filter. Optional search of 2–100 characters.',
         schema: listOperatorBillsArgs,
         permission: { module: Module.OPERATOR_PAYMENTS, action: Action.VIEW },
@@ -989,6 +1008,7 @@ export class WhatsappTools {
       }),
       defineTool({
         name: 'client_credit',
+        read: true,
         description: 'Read one client’s credit balance, total credited, total applied, entry count and last movement day. Get the client id from find_client first. A Client not found error means there is no client you can see with that id.',
         schema: clientCreditSummarySchema,
         permission: (user) => canDo(user.access, Module.CLIENTS, Action.VIEW)
@@ -1003,6 +1023,7 @@ export class WhatsappTools {
       }),
       defineTool({
         name: 'list_commissions',
+        read: true,
         description: 'List up to ten live commissions with the recipient name or company, recipient type, trip reference, status, amount and payment day. Default to EARNED commissions, which are owed and unpaid. Optional search of 2–100 characters.',
         schema: commissionsArgs,
         permission: { module: Module.COMMISSIONS, action: Action.VIEW },
@@ -1022,6 +1043,7 @@ export class WhatsappTools {
       }),
       defineTool({
         name: 'recent_transactions',
+        read: true,
         description: 'List up to ten money movements, newest payment day first, with kind, direction, amount, counterparty and ledger references. Dates are inclusive YYYY-MM-DD, at most 31 days apart. The default is seven days ending today in your time zone. Give one date to start or end a seven-day window. Optionally filter by kind or direction.',
         schema: transactionsArgs,
         permission: { module: Module.TRANSACTIONS, action: Action.VIEW },
@@ -1044,6 +1066,7 @@ export class WhatsappTools {
       }),
       defineTool({
         name: 'financial_summary',
+        read: true,
         description: 'Read one financial summary for from and to, inclusive YYYY-MM-DD dates at most 366 days apart. Work out relative periods from the Now line. Revenue, profit, margin, FET charged, trip count and averages count by trip departure day. Cash and FET collected count by payment day in the window. Outstanding receivables and payables are as of today.',
         schema: financialSummaryArgs,
         permission: { module: Module.REPORTS, action: Action.VIEW },
@@ -1063,6 +1086,7 @@ export class WhatsappTools {
       }),
       defineTool({
         name: 'send_itinerary',
+        document: true,
         description: 'Send the itinerary PDF to the Super Admin’s WhatsApp. Give a trip reference such as TJ-1048. Say in one short line what was attached and never repeat the document’s contents.',
         schema: tripLookupArgs,
         permission: { module: Module.ITINERARIES, action: Action.VIEW },
@@ -1078,6 +1102,7 @@ export class WhatsappTools {
       }),
       defineTool({
         name: 'send_quote',
+        document: true,
         description: 'Send the quote PDF to the Super Admin’s WhatsApp. Give a quote reference such as Q-1042. Say in one short line what was attached and never repeat the document’s contents.',
         schema: quoteArgs,
         permission: { module: Module.QUOTES, action: Action.VIEW },
@@ -1088,6 +1113,7 @@ export class WhatsappTools {
       }),
       defineTool({
         name: 'send_invoice',
+        document: true,
         description: 'Send the invoice PDF to the Super Admin’s WhatsApp. Give the full invoice number such as INV-2026-0042. Say in one short line what was attached and never repeat the document’s contents.',
         schema: invoiceArgs,
         permission: { module: Module.RECEIVABLES, action: Action.VIEW },
@@ -1322,6 +1348,12 @@ export class WhatsappTools {
     return this.definitions.filter((tool) => allowProposals || !tool.proposal).map(({ name, description, schema }) => ({
       name, description, parameters: z.toJSONSchema(schema, { io: 'input' }),
     }));
+  }
+
+  readSpecs(): AiToolSpec[] {
+    return this.definitions.filter(tool => tool.read === true && !tool.proposal && !tool.document && tool.permission !== 'own-account')
+      .map(({ name, description, schema }) => ({ name, description: description.replaceAll('the Super Admin', 'the person asking'),
+        parameters: z.toJSONSchema(schema, { io: 'input' }) }));
   }
 
   async dispatch(user: AuthenticatedUser, name: string, argumentsJson: string, context: ToolContext): Promise<unknown> {

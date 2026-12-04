@@ -29,7 +29,8 @@ import { WhatsappAgent } from './whatsapp.agent.js';
 import { WhatsappMemory } from './whatsapp.memory.js';
 import { WhatsappPending } from './whatsapp.pending.js';
 import { WhatsappTools } from './whatsapp.tools.js';
-import { whatsappAiClientProvider } from './whatsapp.ai-client.js';
+import { AI_CLIENT, aiClientProvider } from '../ai/ai-client.js';
+import { AiMemory } from '../ai/ai.memory.js';
 import { SecretBox } from '../../common/crypto/secret-box.js';
 import { WhatsappPhoneService } from './whatsapp-phone.service.js';
 import { WhatsappSettingsController } from './whatsapp-settings.controller.js';
@@ -47,9 +48,9 @@ import { WhatsappHistoryService } from './whatsapp-history.service.js';
   controllers: [WhatsappController, WhatsappSettingsController],
   providers: [
     WhatsappService, WhatsappSender, WhatsappAgent, WhatsappMemory, WhatsappPending, WhatsappActions,
-    WhatsappTools, whatsappAiClientProvider, SecretBox, WhatsappSettingsService, WhatsappPhoneService,
+    WhatsappTools, aiClientProvider, AiMemory, SecretBox, WhatsappSettingsService, WhatsappPhoneService,
     WhatsappConnectionsService, WhatsappHistoryService,
   ],
-  exports: [WhatsappSettingsService],
+  exports: [WhatsappSettingsService, WhatsappTools, AI_CLIENT, AiMemory],
 })
 export class WhatsappModule {}

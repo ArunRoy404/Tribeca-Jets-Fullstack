@@ -25,7 +25,7 @@ const SETTINGS_ID = WHATSAPP_SETTINGS_ID;
 const CACHE_MS = 15_000;
 const META_FIELDS = ['phoneNumberId', 'accessToken', 'appSecret', 'verifyToken'] as const;
 type PanelFields = Pick<WhatsappSettings, typeof WHATSAPP_SECRET_FIELDS[number] | 'openaiModel' | 'phoneNumberId' | 'graphVersion'>;
-type LoadedSettings = PanelFields & Pick<WhatsappSettings, 'assistantEnabled'>;
+type LoadedSettings = PanelFields & Pick<WhatsappSettings, 'assistantEnabled' | 'askAiEnabled'>;
 type Field = keyof PanelFields;
 type LegacySettings = Partial<Record<Field, string>>;
 const FIELDS = Object.keys(whatsappImportSchema.shape) as Field[];
@@ -89,6 +89,7 @@ export class WhatsappSettingsService {
       phoneNumberId: row.phoneNumberId,
       graphVersion: row.graphVersion,
       assistantEnabled: row.assistantEnabled,
+      askAiEnabled: row.askAiEnabled,
       openaiApiKey: this.open(row.openaiApiKey),
       accessToken: this.open(row.accessToken),
       appSecret: this.open(row.appSecret),
@@ -148,6 +149,7 @@ export class WhatsappSettingsService {
       verifyToken: secretView(row.verifyToken),
       encryptionReady,
       assistantEnabled: row.assistantEnabled,
+      askAiEnabled: row.askAiEnabled,
       readiness: {
         openai: aiConfig(row) !== null,
         meta: meta.config !== null,
@@ -191,6 +193,23 @@ export class WhatsappSettingsService {
       entityId: String(SETTINGS_ID),
       ...context,
     });
+    return this.view(userId);
+  }
+
+  async askAiEnabled(): Promise<boolean> { return (await this.load()).askAiEnabled === true; }
+
+  async setAskAi(userId: string, { enabled, currentPassword }: SetWhatsappAssistantDto, context: SessionContext) {
+    if (enabled) {
+      if (!currentPassword) throw new BadRequestException('currentPassword is required to switch on Ask AI');
+      await this.auth.assertPassword(userId, currentPassword);
+      if (!await this.ai()) throw new BadRequestException('Add the OpenAI key first');
+    }
+    const changes = { askAiEnabled: enabled, updatedById: userId };
+    await this.prisma.whatsappSettings.upsert({ where: { id: SETTINGS_ID },
+      create: { id: SETTINGS_ID, createdById: userId, ...changes }, update: changes });
+    this.cached = undefined;
+    await this.audit.record({ actorId: userId, action: enabled ? 'whatsapp.ask_ai_switched_on' : 'whatsapp.ask_ai_switched_off',
+      entityType: 'WhatsappSettings', entityId: String(SETTINGS_ID), ...context });
     return this.view(userId);
   }
 

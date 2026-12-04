@@ -60,6 +60,12 @@ export class WhatsappSettingsController {
     return this.settings.setAssistant(userId, dto, sessionContextOf(req));
   }
 
+  @Patch('ask-ai')
+  @ApiOperation({ summary: 'Switch the in-app Ask AI assistant on or off' })
+  setAskAi(@CurrentUser('id') userId: string, @Body() dto: SetWhatsappAssistantDto, @Req() req: Request) {
+    return this.settings.setAskAi(userId, dto, sessionContextOf(req));
+  }
+
   @Post('reveal')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
