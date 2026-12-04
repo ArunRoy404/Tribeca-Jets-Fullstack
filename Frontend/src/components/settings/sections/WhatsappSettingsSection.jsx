@@ -18,6 +18,7 @@ import {
   stageWhatsappRequest,
   useRevealWhatsappSecret,
   useSetWhatsappAssistant,
+  useSetAskAi,
   useTestWhatsappMeta,
   useTestWhatsappOpenAi,
   useUpdateWhatsappSettings,
@@ -146,6 +147,23 @@ function AssistantCard({ enabled, readiness }) {
       )}
     </SettingsCard>
   );
+}
+
+function AskAiCard({ enabled }) {
+  const assistant = useSetAskAi();
+  const [confirming, setConfirming] = useState(false);
+  return <SettingsCard title="Ask AI">
+    <SettingRow label="Ask AI (in-app assistant)"
+      description="Off until approved. When on, each person's questions are sent to OpenAI with only the records they can see."
+      checked={enabled} disabled={assistant.isPending}
+      onCheckedChange={next => { assistant.reset(); if (next) setConfirming(true); else assistant.mutate(stageWhatsappRequest({ enabled: false })); }} />
+    {!confirming && assistant.error && <p role="alert" className="text-sm text-destructive">{assistant.error.message}</p>}
+    {confirming && <SettingsPasswordDialog title="Turn Ask AI on" pending={assistant.isPending} error={assistant.error}
+      onClose={() => { setConfirming(false); assistant.reset(); }}
+      onSubmit={async currentPassword => {
+        try { await assistant.mutateAsync(stageWhatsappRequest({ enabled: true, currentPassword })); setConfirming(false); } catch { /* Dialog displays error. */ }
+      }} />}
+  </SettingsCard>;
 }
 
 function ConnectionTest({ test, disabled, onTest, message }) {
@@ -298,6 +316,7 @@ function WhatsappSettingsCards({ settings, onDirtyChange }) {
   return (
     <>
       <AssistantCard enabled={settings.assistantEnabled} readiness={settings.readiness} />
+      <AskAiCard enabled={settings.askAiEnabled} />
       <SettingsCard title="OpenAI">
         {secret("openaiApiKey")}
         <ConnectionTest test={testOpenAi} disabled={!apiKey && !settings.openaiApiKey.set} onTest={checkOpenAi} message={openAiMessage} />

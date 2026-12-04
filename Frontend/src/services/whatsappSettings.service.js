@@ -6,6 +6,7 @@ export const whatsappSettingsService = {
   get: () => request({ url, method: "GET" }),
   update: (data) => request({ url, method: "PATCH", data }),
   reveal: (field, currentPassword) => request({ url: `${url}/reveal`, method: "POST", data: { field, currentPassword } }),
+  setAskAi: (enabled, currentPassword) => request({ url: `${url}/ask-ai`, method: "PATCH", data: { enabled, currentPassword } }),
   setAssistant: (enabled, currentPassword) => request({ url: `${url}/assistant`, method: "PATCH", data: { enabled, currentPassword } }),
   testOpenAi: (data) => request({ url: `${url}/openai/test`, method: "POST", data }),
   testMeta: (data) => request({ url: `${url}/meta/test`, method: "POST", data }),

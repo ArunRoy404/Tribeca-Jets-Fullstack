@@ -1,6 +1,7 @@
 import { api } from "@/lib/axios";
 import { clearAllQueries } from "@/lib/queryClient";
 import { useAuthStore } from "@/store/useAuthStore";
+import { useAssistantStore } from "@/store/useAssistantStore";
 
 /**
  * Cookies the app is allowed to delete from JavaScript.
@@ -117,6 +118,7 @@ export async function clearSession({ notifyServer = true } = {}) {
   // Zustand: drop the in-flight auth flow and its persisted copy.
   useAuthStore.getState()?.clearFlow?.();
   useAuthStore.persist?.clearStorage?.();
+  useAssistantStore.getState().clearTurns();
 
   // Leaving one user's clients and financials cached for whoever signs in next
   // on this browser is a data leak, not a stale cache.

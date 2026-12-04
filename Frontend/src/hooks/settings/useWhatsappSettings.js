@@ -65,6 +65,16 @@ export function useSetWhatsappAssistant() {
   });
 }
 
+export function useSetAskAi() {
+  const client = useQueryClient();
+  return usePrivateMutation(({ enabled, currentPassword }) => whatsappSettingsService.setAskAi(enabled, currentPassword), (settings) => {
+    client.setQueryData(queryKeys.settings.whatsapp, settings);
+    client.invalidateQueries({ queryKey: queryKeys.settings.whatsapp });
+    client.invalidateQueries({ queryKey: queryKeys.assistant.status });
+    toastSuccess(settings.askAiEnabled ? "Ask AI on" : "Ask AI off");
+  });
+}
+
 export function useSendWhatsappLinkCode() {
   return usePrivateMutation(whatsappSettingsService.sendCode, () => toastSuccess("Code sent on WhatsApp"));
 }
