@@ -1,0 +1,33 @@
+B15b — Ask AI
+DONE 1: Independent askAiEnabled switch, off by default; Super Admin only, password-on, session-off; credential check and audit.
+DONE 2: One shared AI client (store:false), bounded loop and namespaced memory; WhatsApp retains its confirmations/documents/history.
+DONE 3: Ask AI uses caller access and owning-service reach, read-property allowlist plus dispatch refusal of excluded tools.
+DONE 4: Per-user memory: six exchanges, 30-minute TTL, user/final text only; reset route and reset/new commands.
+DONE 5: Keyword engine/private Prisma reads removed; workflow guides available through how_to; suggestions retained.
+DONE 6: Hidden while off; safe Markdown bubbles, Thinking state, API error messages, New conversation and after-render scrolling.
+DONE 6: TJ/Q/INV/COM references link only with module VIEW; all four lists accept their references. No reference type skipped.
+DONE 7: assistant.asked records tools/outcome only; assistant.reset has no message text; per-user 20/minute ask limit.
+DONE: B13 expenses, B14a rates/history, B14b transfers and B15a reimbursements read tools included per launcher.
+DECISION: Launcher overrides the brief prerequisite paragraph that excluded those newer modules.
+DECISION: New tools expose minimal ledger facts; rates return current percentages only; history omits free-text reasons/payloads.
+DECISION: Invoice links use the actual /dashboard/invoices route (Receivables module); /dashboard/receivables does not exist.
+DECISION: Compatibility re-exports/wrapper keep existing WhatsApp imports/tests and Redis keys working with the shared implementation.
+DECISION: Browser conversation state also clears on session teardown, preventing another login seeing a previous person's turns.
+TOOLS (exact order, 27):
+list_flights, dashboard_kpis, find_client, list_pending_approvals, list_open_tasks,
+list_trip_requests, list_quotes, client_follow_ups, lead_pipeline, client_notes,
+trip_details, list_flight_status, list_empty_legs, find_operator, find_aircraft,
+list_invoices, list_operator_bills, client_credit, list_commissions, recent_transactions,
+financial_summary, list_expenses, list_reimbursements, broker_commission_rates,
+commission_history, list_trip_transfers, how_to.
+WHATSAPP TESTS TOUCHED: none. Existing 414 WhatsApp tests passed unchanged.
+CHECKS: Assistant targeted tests 35 passed; final backend suite 148 files / 1,704 tests passed.
+CHECKS: Backend lint 0 warnings/errors; tsc 0 errors; Prisma generate and backend build passed.
+CHECKS: Frontend lint 0 warnings/errors; production build 53/53 generated pages.
+CHECKS: Initial final tsc found mock typing errors; corrected in new tests, then lint/tsc/full suite passed.
+CHECKS: Browser 375px and 1440px, 22 assertions passed: scrolling, bounds, escaped HTML, bold/lists, all four links, reset, hidden off-state.
+CHECKS: Live API smoke 23 assertions passed across six roles; no OpenAI requests; fake clients/replies used for answer tests.
+CHECKS: tribeca_b15b_check migrated successfully; Prisma schema diff empty; node dist/main started against that copy.
+LIMITATION: Real OpenAI responses deliberately not exercised; approval is pending and Ask AI stays off.
+DEFERRED AS BRIEFED: Ask AI actions/documents; Markdown documentation and Postman builders/Newman belong to review/final pass.
+Nothing committed or pushed; migration not applied to tribeca_jets/tribeca_postman; only throwaway tribeca_b15b_check changed; no .env touched.
