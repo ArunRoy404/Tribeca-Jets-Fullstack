@@ -2,6 +2,7 @@
 
 import {
   filterField,
+  enumParam,
   paginationFields,
   searchField,
   stringParam,
@@ -14,6 +15,7 @@ import { ARCHIVE_TABS } from "@/lib/archive";
 const SORTABLE = ["createdAt", "updatedAt", "reference", "departureDate", "status"];
 
 const SCHEMA = {
+  tab: { default: "", parse: enumParam(["TRANSFERS"]), local: true, resetsPage: true },
   archived: {
     default: false,
     parse: (raw) => (raw === "true" ? true : raw === "false" ? false : undefined),
@@ -37,8 +39,8 @@ export function useTripsTableParams() {
     queryParams,
     goToPage,
     setValues,
-    tab: values.archived ? ARCHIVE_TABS.ARCHIVED : ARCHIVE_TABS.LIVE,
-    setTab: (tab) => setters.setArchived(tab === ARCHIVE_TABS.ARCHIVED),
+    tab: values.tab === "TRANSFERS" ? "TRANSFERS" : values.archived ? ARCHIVE_TABS.ARCHIVED : ARCHIVE_TABS.LIVE,
+    setTab: (tab) => setValues({ tab: tab === "TRANSFERS" ? tab : "", archived: tab === ARCHIVE_TABS.ARCHIVED }),
     hasFilters: Boolean(values.search || values.status || values.departure || values.assignedBrokerId),
     clearFilters: reset,
   };

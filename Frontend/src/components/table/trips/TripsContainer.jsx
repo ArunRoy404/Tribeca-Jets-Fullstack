@@ -1,5 +1,6 @@
 "use client";
 
+import TransferRequestsList from "@/components/trips/transfers/TransferRequestsList";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Edit, Eye, RotateCcw, Trash2, XCircle } from "lucide-react";
@@ -27,7 +28,7 @@ import { ARCHIVE_TABS } from "@/lib/archive";
 export default function TripsContainer({ revealDelay = 0 }) {
   const router = useRouter();
   const params = useTripsTableParams();
-  const { data, isPending, error, refetch } = useTrips(params.queryParams);
+  const { data, isPending, error, refetch } = useTrips(params.queryParams, { enabled: params.tab !== "TRANSFERS" });
 
   const rows = useMemo(() => (data?.data ?? []).map(toTripRow), [data?.data]);
   const meta = data?.meta;
@@ -133,7 +134,7 @@ export default function TripsContainer({ revealDelay = 0 }) {
           mayArchive={mayArchive}
         />
 
-        {isPending || error || isEmpty ? (
+        {params.tab === "TRANSFERS" ? <TransferRequestsList /> : isPending || error || isEmpty ? (
           <TableStatus
             isLoading={isPending}
             error={error}

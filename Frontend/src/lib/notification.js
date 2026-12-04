@@ -11,6 +11,8 @@ const KINDS = {
   QUOTE_EXPIRING: { label: "Quote expiring", tone: "info" },
   FLIGHT_STATUS: { label: "Flight status", tone: "info" },
 
+  TRIP_TRANSFER_REQUESTED: { label: "Transfer requested", tone: "info" },
+  TRIP_TRANSFER_DECIDED: { label: "Transfer decision", tone: "info" },
   TRIP_APPROVAL_REQUESTED: { label: "Approval requested", tone: "info" },
   TRIP_APPROVAL_DECIDED: { label: "Approval decision", tone: "info" },
   TRIP_ASSIGNED: { label: "Trip assigned", tone: "info" },

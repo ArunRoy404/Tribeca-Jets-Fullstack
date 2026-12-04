@@ -59,6 +59,7 @@ function initialForm(commission, draft) {
     paidAt: toDateInput(commission?.paidAt),
     notes: commission?.notes ?? "",
     managementFeePercent: commission?.managementFeePercent ?? "",
+    sharePercent: commission?.sharePercent ?? "",
     reason: "",
   };
 }
@@ -115,7 +116,7 @@ function CommissionForm({ commission, draft, onDone }) {
   const basis = form.recipientType !== "REFERRAL_AGENT" && form.basis === AGENT_DEFAULT ? "" : form.basis;
   const termsChanged =
     governed &&
-    (differs(form.percentage, commission?.percentage) ||
+    (differs(form.sharePercent, commission?.sharePercent) || differs(form.percentage, commission?.percentage) ||
       differs(form.managementFeePercent, commission?.managementFeePercent) ||
       (Boolean(commission?.rateId) && (basis !== commission?.basis || differs(form.amount, commission?.amount))));
 
@@ -161,6 +162,7 @@ function CommissionForm({ commission, draft, onDone }) {
               ? { managementFeePercent: optionalNumber(form.managementFeePercent, clear) }
               : {}),
           }),
+      ...(governed && differs(form.sharePercent, commission?.sharePercent) ? { sharePercent: Number(form.sharePercent) } : {}),
       ...(termsChanged ? { reason: form.reason.trim() } : {}),
       ...(mayPay || form.status !== "PAID" ? { status: form.status } : {}),
       ...(mayPay ? {
@@ -278,6 +280,9 @@ function CommissionForm({ commission, draft, onDone }) {
           )}
         </div>
 
+        {governed && <FormField label="Commission share (%)" error={errors.sharePercent}>
+          <CommonInput type="number" min="0.01" max="100" step="0.01" value={form.sharePercent} disabled={!maySetRates || commission?.status === "PAID"} onChange={e => set("sharePercent")(e.target.value)} />
+        </FormField>}
         {termsChanged && (
           <FormField label="Reason for overriding this broker commission" error={errors.reason}>
             <CommonInput type="textarea" value={form.reason} onChange={(e) => set("reason")(e.target.value)} placeholder="Recorded in the commission history" maxLength={500} />

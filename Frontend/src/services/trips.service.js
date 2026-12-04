@@ -10,6 +10,8 @@ import { request, requestWithMeta } from "@/lib/axios";
  * No toasts, no redirects, no cache writes — services only talk HTTP.
  */
 export const tripsService = {
+  transfers: params => requestWithMeta({ url: "/trips/transfer-requests", method: "GET", params }),
+  transferAction: (action, id, data) => request({ url: action === "transfer" ? `/trips/${id}/transfer` : action === "request" ? `/trips/${id}/transfer-requests` : `/trips/transfer-requests/${id}/${action}`, method: "POST", data }),
   /** GET /trips — scoped to the caller's trips; `meta` drives the pager. */
   list: (params) => requestWithMeta({ url: "/trips", method: "GET", params }),
 

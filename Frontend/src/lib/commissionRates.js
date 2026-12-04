@@ -14,14 +14,17 @@ const ORIGIN_LABELS = { BROKER: "Broker-generated", TRIBECA: "Tribeca-generated"
 /** A booking's lead origin. Null on trips booked before B14a — "Not set", never guessed. */
 export const formatLeadOrigin = (value) => (value ? (ORIGIN_LABELS[value] ?? value) : "Not set");
 
-export const CHANGE_KINDS = ["RATE", "OVERRIDE", "LEAD_ORIGIN"];
-const KIND_LABELS = { RATE: "Rate change", OVERRIDE: "Booking override", LEAD_ORIGIN: "Lead origin" };
+export const CHANGE_KINDS = ["RATE", "OVERRIDE", "LEAD_ORIGIN", "TRANSFER", "SPLIT"];
+const KIND_LABELS = { TRANSFER: "Trip transfer", SPLIT: "Commission split", RATE: "Rate change", OVERRIDE: "Booking override", LEAD_ORIGIN: "Lead origin" };
 export const formatChangeKind = (value) => (value ? (KIND_LABELS[value] ?? value) : DASH);
 
 export const formatPercent = (value) => (value === null || value === undefined ? DASH : `${Number(value)}%`);
 
 /** What each named key in a history row's before/after means on screen. */
 const FIELD_LABELS = {
+  recipient: "Recipient",
+  sharePercent: "Share",
+  status: "Status",
   ownLeadPercent: "Own-lead",
   tribecaLeadPercent: "Tribeca-lead",
   managementFeePercent: "Management fee",
@@ -30,7 +33,7 @@ const FIELD_LABELS = {
   basis: "Basis",
   leadOrigin: "Lead origin",
 };
-const PERCENT_FIELDS = new Set(["ownLeadPercent", "tribecaLeadPercent", "managementFeePercent", "percentage"]);
+const PERCENT_FIELDS = new Set(["sharePercent", "ownLeadPercent", "tribecaLeadPercent", "managementFeePercent", "percentage"]);
 
 function formatField(key, value) {
   if (value === null || value === undefined) return key === "leadOrigin" ? "Not set" : DASH;

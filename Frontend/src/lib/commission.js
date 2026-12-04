@@ -70,7 +70,7 @@ export function toCommissionRow(commission) {
     tripReference: trip?.reference ? `TJ-${trip.reference}` : DASH,
     tripDate: formatCalendarDate(trip?.departureDate),
     client: trip?.client ? displayName(trip.client) : DASH,
-    structure: formatStructure(commission),
+    structure: `${formatStructure(commission)}${commission?.sharePercent != null ? ` ? ${Number(commission.sharePercent)}% share` : ""}`,
     estimated: money(commission?.estimatedAmount) ?? "Not yet known",
     final: money(commission?.finalAmount) ?? DASH,
     amount: money(commission?.value) ?? "Not yet known",

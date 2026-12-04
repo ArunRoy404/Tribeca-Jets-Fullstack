@@ -26,6 +26,7 @@ export default function BrokerPicker({
   value,
   onChange,
   placeholder = "Unassigned",
+  excludeIds = [],
   ...props
 }) {
   return (
@@ -35,7 +36,7 @@ export default function BrokerPicker({
       useList={useUsers}
       useOne={useUser}
       params={PARAMS}
-      getOption={brokerOption}
+      getOption={user => excludeIds.includes(user.id) ? null : brokerOption(user)}
       placeholder={placeholder}
       searchPlaceholder="Search broker name or email…"
       itemLabel="brokers"

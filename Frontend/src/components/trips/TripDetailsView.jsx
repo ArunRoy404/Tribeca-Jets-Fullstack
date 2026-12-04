@@ -1,5 +1,6 @@
 "use client";
 
+import TransferRequestActions from "@/components/trips/transfers/TransferRequestActions";
 import { formatLuggage } from "@/lib/luggage";
 import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
@@ -48,6 +49,11 @@ export default function TripDetailsView({ trip }) {
         actions={<TripHeaderActions trip={trip} />}
       />
 
+      {trip?.raw?.pendingTransfer && <div className="mx-4 md:mx-6 mt-4 p-4 border border-border rounded-md space-y-3 text-sm" role="status">
+        <p>Transfer to {trip.raw.pendingTransfer.toBroker?.firstName} {trip.raw.pendingTransfer.toBroker?.lastName} requested by {trip.raw.pendingTransfer.createdBy?.firstName} {trip.raw.pendingTransfer.createdBy?.lastName} ? waiting for approval</p>
+        <p>{trip.raw.pendingTransfer.note}</p>
+        <TransferRequestActions request={trip.raw.pendingTransfer} trip={trip} />
+      </div>}
       <TripApprovalBanner trip={trip} className="mx-4 md:mx-6 mt-4" />
 
       <CommonCard className="m-4 md:m-6">

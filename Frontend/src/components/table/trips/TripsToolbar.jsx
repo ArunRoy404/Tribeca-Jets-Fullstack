@@ -22,7 +22,7 @@ const WINDOWS = ["UPCOMING", "TODAY", "PAST"];
 const WINDOW_LABELS = { UPCOMING: "Upcoming", TODAY: "Departing Today", PAST: "Departed" };
 const formatWindow = (value) => WINDOW_LABELS[value] ?? value;
 
-const TAB_LABELS = { [ARCHIVE_TABS.LIVE]: "Trips", [ARCHIVE_TABS.ARCHIVED]: "Archived" };
+const TAB_LABELS = { TRANSFERS: "Transfer requests", [ARCHIVE_TABS.LIVE]: "Trips", [ARCHIVE_TABS.ARCHIVED]: "Archived" };
 const TAB_IDS = Object.fromEntries(Object.entries(TAB_LABELS).map(([id, label]) => [label, id]));
 
 /**
@@ -69,7 +69,7 @@ export default function TripsToolbar({
         onValueChange={(label) => setTab?.(TAB_IDS[label] ?? ARCHIVE_TABS.LIVE)}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 w-full">
+      {tab !== "TRANSFERS" && <div className="flex flex-wrap items-center justify-between gap-3 w-full">
         <div className="flex flex-wrap items-center gap-2">
           <SearchInput
             size="sm"
@@ -116,7 +116,7 @@ export default function TripsToolbar({
             </Button>
           )}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

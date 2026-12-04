@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import TransferTripDialog from "@/components/trips/transfers/TransferTripDialog";
 import { useRouter } from "next/navigation";
 import { Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +17,8 @@ import { Action, Module } from "@/lib/access";
 export default function TripHeaderActions({ trip }) {
   const router = useRouter();
   const { canAccess } = usePermissions();
+  const [transferOpen, setTransferOpen] = useState(false);
+  const mayAssign = canAccess(Module.TRIPS, Action.ASSIGN);
   const mayEdit = canAccess(Module.TRIPS, Action.EDIT);
   const mayArchive = canAccess(Module.TRIPS, Action.ARCHIVE);
   const { mutate: remove, isPending: removing } = useRemoveTrip();
@@ -30,7 +34,11 @@ export default function TripHeaderActions({ trip }) {
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
+      {(mayAssign || (mayEdit && !trip?.raw?.pendingTransfer)) && trip?.editable && <>
+        <Button variant="outline" className="px-4" onClick={() => setTransferOpen(true)}>{mayAssign ? "Transfer trip" : "Request transfer"}</Button>
+        <TransferTripDialog trip={trip} action={mayAssign ? "transfer" : "request"} open={transferOpen} onOpenChange={setTransferOpen} />
+      </>}
       {mayEdit && trip?.editable && (
         <Button variant="outline" className="gap-2 px-4" onClick={() => router.push(`/dashboard/trips/${trip?.id}/edit`)}>
           <Pencil className="size-3.5" />
