@@ -386,17 +386,28 @@ or deleted on 10 Nov 2026; git history keeps them).
 | `00 · System`, `01 · Auth` (except sessions) | nothing — hand-maintained in the collection |
 | `01 · Auth` session payloads | `recapture_auth_permissions.py` — re-reads each account's `/auth/me` into the sign-in, refresh and My Account examples (run after any permission change) |
 | `01 · Auth / 05 · My Account` | `build_account_folder.py` |
+| `01 · Auth / 04 · Password reset` | `build_reset_code_folder.py` — fresh account per run |
+| `01 · Auth / 06 · Password links (B9)` | `build_auth_links_folder.py` |
 | `03 · Clients` examples | `recapture_clients_examples.py` |
 | `04 · Users` … `30 · Settings` | `build_<module>_folder.py`, one per folder (`build_users_folder.py` for 04, `build_airports_folder.py` for 05, … `build_settings_folder.py` for 30) |
 | `31 · WhatsApp Webhook` | `build_whatsapp_webhook_folder.py` |
 | `32 · WhatsApp Settings` | `build_whatsapp_settings_folder.py` |
+| `33 · Notifications` | `build_notifications_folder.py` |
+| `34 · Airport FBOs` | `build_airport_fbos_folder.py` |
+| `35 · FET Accounting` | `build_fet_folder.py` |
+| `36 · Expenses & Receipts` | `build_expenses_folder.py` |
+| `37 · FET Reports` | `build_fet_reports_folder.py` |
+| `38 · Commission Rates & Overrides` | `build_commission_rates_folder.py` |
+| `39 · Trip Transfers` | `build_trip_transfers_folder.py` |
+| `40 · Reimbursements` | `build_reimbursements_folder.py` |
+| `41 · Ask AI (disabled)` | `build_ask_ai_folder.py` |
 
 Shared by the builders: `builder_common.py` (session, `example()` with its
 label check, `url()`, `script()`, `BASE` from `POSTMAN_BASE`),
 `collection_order.py` (`place_folder()`), `session_setup.py` (the folder-level
-login) and `rewrite_body_comments.py` (run last). Five older builders (08,
-09, 10, 12, 13) still keep private copies of `Session` / `example()`; move
-each onto `builder_common` when its folder is next rebuilt.
+login) and `rewrite_body_comments.py` (run last). Any remaining private
+`Session` / `example()` copies move onto `builder_common` when their folder
+is next rebuilt; Trip Requests and Clients now use the shared session too.
 
 **Run against the test API, never :4000** — a second API with
 `MAIL_DRIVER=log`, its own Redis database and its own database copy,
@@ -409,10 +420,9 @@ npx newman run postman/Tribeca-Jets-API.postman_collection.json \
   -e postman/Local.postman_environment.json --env-var baseUrl=http://localhost:4100/api
 ```
 
-Run Newman twice — a folder must pass on the second run too. The reset flow
-in `01 · Auth` uses two of the three codes an address may get in 15 minutes,
-so a third run inside that window 429s; clear the test Redis
-(`docker exec tribeca_redis redis-cli -n 1 FLUSHDB`) to run again at once.
+Run Newman twice — a folder must pass on the second run too. Auth's reset-code
+flow provisions a fresh probe address and suspends it in its final request.
+Its code limit is independent of previous runs; no Redis reset is needed.
 
 The builders anchor on what the seed and the dev data hold —
 `admin@` / `security@` / `broker@` / `assistant@` / `agent@example.com`, any
@@ -448,3 +458,26 @@ Always last — the rewriter operates on the whole collection, so a builder run
 after it would leave its folder in the old top-comment style.
 
 Then verify with the Newman command above, including the 4100 `baseUrl` override.
+
+The B9 password-link requests consume single-use tokens. For a full run, use
+`python postman/run_final_pass.py full` from `Backend/`, with `POSTMAN_BASE`
+set to `http://localhost:4100/api` and `POSTMAN_MAIL_LOG` pointing to the private
+UTF-8 log of the isolated API. It prepares fresh links from log-driver emails
+before each run and keeps its environment and JSON reports outside the repo.
+Pass a folder name instead of `full` to run that folder alone.
+
+`run_isolated_api.cjs` refuses any database except `tribeca_postman` and sets
+port 4100, log mail, Redis database 1 and multiplier 20 for its child process.
+It also sends the OpenAI SDK to an unused loopback port. The Ask AI folder
+asks only while the switch is off; enabling with a fake key demonstrates the
+switch without calling a provider. Real-provider connection tests stay manual.
+
+Run `python postman/audit_collection.py` after captures. It checks every
+example's status label and ensures requests assert their documented status.
+Optional private Newman JSON paths fill older missing setup/teardown examples
+from successful executions. Run the comment rewriter from `postman/` last.
+
+Probe rates, commission/transfer history, reported FET snapshots and log-only
+emails are permanent records. Probe users are suspended. An approved
+reimbursement reversed by `unpay` remains APPROVED: the API permits withdrawal
+only while PENDING or INFO_REQUESTED, so that payout history is retained.

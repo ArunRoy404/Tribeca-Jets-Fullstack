@@ -1,6 +1,6 @@
 # Handoff — where the project is, and how to pick it up
 
-**Last updated: 4 December 2026.** Update the "Where we are" section in the
+**Last updated: 5 December 2026.** Update the "Where we are" section in the
 same pass as any session that ships, reviews or commits something. A stale
 handoff is worse than none: the next session trusts it.
 
@@ -14,6 +14,13 @@ for a review, and how the owner likes to work, is in
 ---
 
 ## Part 1 — Where we are
+
+- **B8–B15b final Postman pass completed (4 Dec 2026), committed as API/docs on 5 Dec:** builders
+  captured on a refreshed `tribeca_postman`; fixed the Receivables ALL-reach
+  invoice scope and stale fixtures/scripts. Two consecutive full Newman runs
+  each passed 665 requests / 732 assertions; all new folders passed alone.
+  Audit: 1,446 examples, zero mislabels or missing examples. No OpenAI calls;
+  Ask AI stays off and the 4100 API is stopped. Details: [final report](docs/codex-reports/postman-final-pass.txt).
 
 - **B15b reviewed on current `roy` (4 Dec 2026), fixes committed as API/docs:** corrected
   expense/reimbursement AI money formatting, made own broker rates callable

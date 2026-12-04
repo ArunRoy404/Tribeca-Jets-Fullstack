@@ -1,0 +1,48 @@
+Final Postman pass — B8–B15b — 4 December 2026, current roy
+Database: tribeca_postman dropped/recreated from tribeca_jets by pg_dump/pg_restore;
+all 67 migrations deployed on the copy only. No dev database writes or migrations.
+API: isolated port 4100, MAIL_DRIVER=log, Redis localhost:6380/1, multiplier 20;
+process-only configuration, .env unchanged, OpenAI SDK blocked at loopback.
+Built: 34 Airport FBOs; 35 FET Accounting; 36 Expenses & Receipts;
+37 FET Reports; 38 Commission Rates & Overrides; 39 Trip Transfers;
+40 Reimbursements; 41 Ask AI (disabled), including real 409/429 captures.
+Refreshed/fixed: Users/Auth links/reset codes, Clients, Trip Requests, Charter Rates,
+Trips, Itineraries, Settings, Credits/Receivables, Notifications, Quotes and Tasks.
+Fixed shared binary captures, localhost transport, label-checked script events,
+fresh invitation/reset links, async Newman compatibility and dynamic probe emails.
+Fixed archived-airport and suspended-agent/broker fixture selection; seed lookups
+no longer depend on finding a broker among the newest 100 users; B8 comment
+insertion no longer corrupts templated bodies; lapse setup reopens its own quote.
+API finding: ReceivablesService.scope at Backend/src/modules/receivables/
+receivables.service.ts:206 now keeps an explicit non-null trip in its OR branch;
+Prisma discarded the empty ALL-reach branch, returning 404 after inserting invoices.
+Live capture and trip-invoice Newman flows verify the correction; scope test updated.
+Accountant compose settings are restored exactly; sends are LOGGED, entries unreported.
+Downloads verify real bytes; receipt SHA-256 equals the uploaded PNG; PDFs start %PDF-.
+Transfers exercise FOLLOW/KEEP/SPLIT, exact shares, client permission, requests and
+decisions; rates include scheduled replacements, copied overrides and quote bookings.
+Full run 1: 665 collection requests, 934 HTTP calls, 732 assertions; 0 failures.
+Full run 2 immediately after: 665 requests, 934 HTTP calls, 732 assertions; 0 failures.
+Standalone folder results (collection requests / HTTP calls / assertions), all green:
+34 Airport FBOs: 13 / 17 / 13; 35 FET Accounting: 33 / 43 / 34.
+36 Expenses & Receipts: 31 / 38 / 36; 37 FET Reports: 34 / 41 / 40.
+38 Commission Rates & Overrides: 47 / 59 / 52; 39 Trip Transfers: 37 / 57 / 39.
+40 Reimbursements: 32 / 68 / 36; 41 Ask AI (disabled): 20 / 30 / 22.
+Auth reset codes: 6 / 10 / 6 twice; Auth B9 links: 6 / 7 / 6.
+Also reran Users, Trip Requests, Commissions, Settings, Quotes and Tasks alone: green.
+No Redis reset between the final full runs. Fresh reset accounts prevent code throttling.
+Final audit: 1,446 examples; 0 status mislabels; 0 requests missing examples.
+Added status assertions to 35 older requests; filled 19 missing setup/teardown captures
+from real Newman executions. Final example recaptures leave runtime scripts/bodies identical.
+Backend checks: 149 files / 1,718 tests passed; lint and tsc passed.
+All 56 Postman Python files parse; git diff --check passes.
+Cleanup archived failed-attempt probes: 2 expenses, 3 commissions, 2 invoices,
+5 trips, 5 clients, 3 uploads; closed 12 users. Source IDs explicitly excluded.
+Copied company settings restored; comparison of shared source/copy fields has 0 differences.
+Docs: Postman README, durable AGENTS sandbox rule, and one HANDOFF Where we are bullet.
+Omitted by instruction: successful Ask AI/provider integration and real delivery/SENT;
+no question was sent to OpenAI, no real email sent, no connection test called.
+Retained by API design: append-only rates/history, reported FET snapshots, mail logs,
+and reversed APPROVED reimbursement history (only open claims can be withdrawn).
+Review completed uncommitted; owner authorized API/docs commits and origin roy push on 5 Dec.
+Ask AI verified off; 4100 API stopped and no listener remains.

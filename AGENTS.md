@@ -546,6 +546,10 @@ calendar rail, timestamp, email, merge field, PDF and WhatsApp reply.
   captures a 404 usually means the account used cannot see the record at all,
   so the check it was meant to demonstrate was never reached — see the assigned
   broker in that builder.
+  **Newman's sandbox is the runtime:** it does not accept top-level `await`
+  or promise-style `pm.sendRequest`. Use `builder_common.script()` for async
+  setup; it wraps the function and adapts the callback. A Python capture alone
+  cannot verify a Postman script.
 - **Auditing the whole collection for this is one pass over the JSON**, matching
   each example's leading status code against its stored `code`. Worth running
   after any builder change. Every builder now carries the check; 0 mislabelled
