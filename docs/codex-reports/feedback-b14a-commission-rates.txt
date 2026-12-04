@@ -59,3 +59,49 @@ Mismatches with the brief
   main flow 33/33 plus book-from-quote.
 
 6. Nothing committed; migration not applied to the dev database or the Postman copy; .env untouched.
+
+Review — 4 Dec 2026
+Scope: full f77d082..f97317a diff; fixes/checks on current roy, retaining B14b–B15b.
+P1 FIXED: finalAmount and hand-raised broker basis/amount changes bypassed EDIT/reason/history.
+  Backend/src/modules/commissions/commissions.service.ts:834 now covers these terms; :218 records finalAmount before/after.
+P1 FIXED: overrides validated stale pre-transaction rows, allowing a concurrent payout or origin change to invalidate the check/history.
+  Backend/src/modules/commissions/commissions.service.ts:805 locks trip then commission and re-reads; TripsService changeLeadOrigin
+  in Backend/src/modules/trips/trips.service.ts:739 re-reads under the trip lock. B14b shares/transfers keep the same lock order.
+P2 FIXED: zero-percent automatic commissions could not be resaved through the DTO/form.
+  Backend/src/modules/commissions/dto/commission.dto.ts:114 accepts 0; Frontend/src/components/commissions/AddCommissionDialog.jsx:287 matches.
+P2 FIXED: rate-day clocks disagreed with the brief at date boundaries.
+  Backend/src/modules/trips/trips.service.ts:1697 and :1855 use inserted createdAt; Frontend/src/components/commissions/rates/ChangeRatesDialog.jsx:37 uses companyTimeZone.
+P2 FIXED: Reports PDF omitted the requested commission/net-profit figures.
+  Backend/src/modules/reports/reports.service.ts:186 uses the same tally and gates PDF fields; Backend/src/common/pdf/pdf.templates.ts:669 and :726 render totals/per-trip rows.
+  Summary uses three columns to avoid overlapping labels; coverage identifies trips whose figures are known.
+P2 FIXED: embedded history pages were local state; full history hid the page-size control.
+  Frontend/src/components/commissions/rates/CommissionHistoryList.jsx:13 uses shared URL builders; Frontend/src/components/table/commissions/CommissionsContainer.jsx:141 passes its limit setter.
+P2 FIXED: unavailable broker money controls were disabled, and EDIT without CREATE had no usable override form.
+  Frontend/src/components/commissions/AddCommissionDialog.jsx:104 renders read-only facts; :183 omits forbidden identity fields.
+  Frontend/src/components/commissions/CommissionDetailSheet.jsx:129 and Frontend/src/components/table/commissions/CommissionsContainer.jsx:89 expose permitted overrides.
+P2 FIXED: commission writes left the new trip/Reports net profit cached.
+  Frontend/src/hooks/commissions/useUpdateCommission.js:14, useCreateCommission.js:14, useRemoveCommission.js:14 and useRestoreCommission.js:14 invalidate dependants.
+  Frontend/src/hooks/trips/useChangeLeadOrigin.js:15 also invalidates Reports after re-copying a rate.
+P3 FIXED: rate metric cards stacked singly on mobile instead of the required two columns.
+  Frontend/src/components/commissions/rates/BrokerRatesPanel.jsx:22 now uses two columns below sm, preserving three above it.
+Migration: additive, no DROP or rename/data loss; FK/index declarations match schema; no partial-index upsert introduced.
+Grant SQL: exercised twice on copy fixtures; CREATE holder gained EDIT once, null set unchanged. No new migration needed.
+Access/money: catalogue/role locks, scoped 404, picked-broker validation, cents, append-only exemptions and partner/Accountant refusals checked.
+Live: node dist/main started against tribeca_review; 70 assertions passed with matching CSRF cookie/header and MAIL_DRIVER=log.
+Live covers rate schedule/refusals, own rates, create/from-quote/first-broker paths, same-rate origin re-copy, override/final payout/history,
+  paid-row refusals, zero resave, EDIT-only write, post-expense net profit, hidden Reports figures, CSV/PDF and out-of-reach 404.
+Browser: 30 assertions passed at 375/768/1440 px; zero resave, EDIT-only payload, read-only controls, URL reloads and company-day picker.
+PDF: permission-present/absent exports checked; final rendered pages inspected for layout and correct 3,000/6,500 figures.
+Checks: Backend 149 files / 1,712 tests passed; lint 0 warnings/errors; tsc 0 errors; generate/build passed.
+Checks: Frontend lint 0 warnings/errors; production build 53/53 generated pages. Existing Next workspace-root warning only.
+Test maintenance: two broker-validation doubles lacked $queryRaw after locking; updated fixture, all 32 focused tests and full suite passed.
+Docs: AGENTS durable settlement/locking/date/cache rule; both append-only exemptions retained; MODULE_FEATURE_STATUS module/dependant lists;
+  MODULES description and §26 company-zone readers; DEVELOPER_TEST_CHECKLIST review section; HANDOFF Where we are bullet; reply-to-ari settlement assumption.
+Postman still needed: GET rates (own/other/admin, partner/Accountant), POST rates (success, past day/missing reason/non-broker 400, no EDIT 403),
+  GET history (search + broker/trip/kind/date filters and pagination, refusals), PATCH trip lead-origin (re-copy/unchanged/refusals),
+  PATCH commissions (percentage/fee/basis/amount/finalAmount overrides, reason/EDIT/PAY checks, PAID refusal, zero resave),
+  booking create/from-quote/first-broker automatic commission and Reports summary/broker/CSV/XLSX/PDF permission coverage.
+  Use a probe broker/trip, archive probes in teardown; no Postman builders/Newman run here.
+Open: referral-agent structures intentionally remain under USERS · EDIT; profile Commission section remains on the existing edit route,
+  rather than inventing the nonexistent standalone profile/tab route. Transaction helpers remain pure functions to avoid ESM cycles.
+Nothing committed or pushed in this review. Only tribeca_review changed; tribeca_jets, tribeca_postman and .env untouched.

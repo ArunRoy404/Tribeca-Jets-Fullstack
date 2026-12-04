@@ -1,6 +1,6 @@
 # Handoff — where the project is, and how to pick it up
 
-**Last updated: 3 December 2026.** Update the "Where we are" section in the
+**Last updated: 4 December 2026.** Update the "Where we are" section in the
 same pass as any session that ships, reviews or commits something. A stale
 handoff is worse than none: the next session trusts it.
 
@@ -14,6 +14,15 @@ for a review, and how the owner likes to work, is in
 ---
 
 ## Part 1 — Where we are
+
+- **B14a reviewed on current `roy` (4 Dec 2026), fixes uncommitted:** closed
+  final-settlement/basis override bypasses, serialized broker writes with
+  completion/transfers, accepted zero percentages, used stored booking dates,
+  and finished PDF net-profit output, history URL state and dependant cache
+  refreshes. B14b–B15b retained. Live flow: 70 assertions on `tribeca_review`;
+  migration chain applied there only, schema diff empty. Full checks and
+  screen/PDF evidence are in the B14a report's Review section; Postman remains
+  for the final pass. No commit or push authorized for this review.
 
 ### Read this first — 3 Dec 2026: re-planned to B15; B8 built and reviewed
 

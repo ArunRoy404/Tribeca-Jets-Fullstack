@@ -642,9 +642,33 @@ commissions; otherwise tick it in Users & Roles. Super Admin has it.
   search TJ-number, a broker's name or words from a reason.
 - [ ] **Broker.** As the broker: My Account shows their current rates
   only; no Rate history tab; no Change on lead origin; the commission's
-  percentage is greyed in Edit (if they can edit at all).
+  percentage and fee are read-only facts in Edit (if they can edit at all).
 - [ ] **Reports.** Summary shows Commissions and Tribeca net profit; Broker
   Performance has Commissions and Net profit columns; the Excel export
   has both columns.
 - [ ] **Old trips.** A trip booked before B14a says Lead origin "Not set"
   and raised no commission.
+
+### B14a review — 4 Dec 2026
+
+API verified on `tribeca_review`, never the dev or Postman database. Later
+B14b–B15b code remains present. The migration chain applied with no schema drift.
+
+- [ ] Set both broker percentages to **0**, book a trip, then edit only its
+  commission notes: the save succeeds and the percentage stays 0.
+- [ ] Give an Admin **Set rates & overrides** without **Raise commissions**:
+  the Edit action on an unpaid broker commission opens only the permitted
+  fields; change a percentage with a reason and save successfully.
+- [ ] With PAY but no EDIT, settle using the stored terms; no final-amount,
+  percentage, management-fee or share input is offered. With EDIT and PAY,
+  change the final amount and enter a reason: history shows both final figures.
+- [ ] Once PAID, changing a money term is refused; method/reference and notes
+  remain editable with their existing permissions.
+- [ ] Switch the browser to a different calendar day/time zone. Change rates
+  still starts on the company's day, and earlier effective dates are refused.
+- [ ] On broker/trip history, use page 2 and reload: the URL retains the page.
+  The full Rate history tab also offers rows per page. Check 375/768/1440 px.
+- [ ] Override/archive/restore a commission and return to the trip/Reports:
+  commission totals and net profit refresh without a hard reload.
+- [ ] Export Reports as PDF: summary and per-trip rows include Commissions
+  and Tribeca net profit; remove Commissions VIEW and both disappear.

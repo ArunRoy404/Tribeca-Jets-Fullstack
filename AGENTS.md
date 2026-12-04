@@ -389,6 +389,16 @@ client portal, a merge field or a partner view.
   of a rate-copied row) — which sets `overridden`; refused once PAID. Only
   a figure that actually changes counts: an edit form's resent values are
   not an override. `CREATE` still raises and edits hand-raised rows.
+  **A broker's final settlement is an override too** (B14a review, 4 Dec
+  2026): changing or clearing `finalAmount` needs `EDIT`, `PAY` and a
+  reason; the old and new final amounts are in the same permanent history.
+  A broker basis/amount change cannot bypass it by clearing a percentage.
+  Broker writes lock the trip then the commission and re-read the live row
+  before checking PAID or copying the history's `before`, using the same
+  trip lock as completion, lead-origin changes and B14b transfers.
+  Zero-percent copied rates are valid on edit. Rate days use the company
+  zone; new bookings use their stored `createdAt` day, not a clock read
+  before insertion. Commission writes refresh trip and Reports caches.
 - **Net profit** = profit after included expenses − every live,
   non-cancelled commission (`commissionCentsByTrip`, one query; an unvalued
   row makes it null). On the trip detail with `TRIPS · VIEW_MONEY`; in

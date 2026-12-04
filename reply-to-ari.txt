@@ -223,6 +223,10 @@ otherwise:
   - Only admins can change rates, lead origins and booking overrides.
     This is a permission you can give per person. Each broker can see
     their own current rates.
+  - A different final settlement for a broker is also a booking override:
+    it needs a reason and the permission to set overrides, as well as the
+    permission to pay. Paying the recorded amount needs no new override.
+    Once paid, money terms are kept; a correction is a new commission.
 
 Commission history (additional request 2). Every rate change, booking
 override, lead-origin change and transfer of a commission is recorded

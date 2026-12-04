@@ -610,7 +610,9 @@ module's table.
   (Ari A1/A2), also each broker's rates — own-lead %, Tribeca-lead %,
   management fee, append-only with an effective day — copied onto an
   automatic broker commission at booking, per-booking overrides, and the
-  permanent commission history.
+  permanent commission history. B14a reviewed 4 Dec 2026: final settlements
+  and basis changes follow the same override history, with paid-row refusals
+  under a lock; PDF, CSV and XLSX include permission-gated net profit.
 - **Transactions** ✅ — the money ledger: every payment received, every
   payment sent to an operator and every commission paid, by the day it moved.
   A view, not a table: each kind is read through its owning module's service
@@ -735,7 +737,7 @@ Quotes · View money, rather than published in these defaults.
 | OpenAI key and model (WhatsApp & AI, 20 Nov) | `WhatsappSettingsService.ai()` supplies the bot, CLI and health readiness | Assistant reports unavailable | 🔍 8a awaiting review |
 | Meta token, app secret, verify token, phone number ID and Graph version | `WhatsappSettingsService.current()` supplies the webhook, sender and link flow | Webhook 404, link-code send 400 | 🔍 8a awaiting review |
 | Super Admin's verified phone | `WhatsappService` checks the account on each message | Message silently dropped | 🔍 8a awaiting review |
-| **Company timezone** (Company & Branding, default `America/New_York`) | WhatsApp assistant ✅; desk rules (`todayUtc()`) ⬜ | UTC for desk rules | 🟡 |
+| **Company timezone** (Company & Branding, default `America/New_York`) | WhatsApp assistant ✅; broker rates/effective-day picker and booking-rate lookup ✅ B14a; other desk rules (`todayUtc()`) ⬜ | UTC for remaining desk rules | 🟡 |
 | Failed sign-ins allowed, counting window, pause length, whose failures count (Rate Limiting, 15 Oct) | Auth — `SignInThrottleService` on sign-in and on My Account's password re-check | `@RateLimit` 5 requests / 15 min per IP on `/auth/login` (counted correct sign-ins too) — removed | ✅ |
 | Codes per address + window, wrong guesses per code (Rate Limiting, 15 Oct) | Auth — reset codes and two-factor resends; code verification | `@RateLimit` 3 / 15 min per IP on resends; `VERIFICATION_MAX_ATTEMPTS` env var — both removed | ✅ |
 | Email channel; bell always on (Notifications) | `NotificationsService.notify()` reads `notificationEmailsEnabled`; the bell is always on. Account security and composed emails are unaffected | email default on; one company switch (B8) | ✅ |
