@@ -104,7 +104,7 @@ export async function changeLeadOrigin(tx: Prisma.TransactionClient, change: Lea
   await tx.$queryRaw`SELECT "id" FROM "trips" WHERE "id" = ${trip.id}::uuid FOR UPDATE`;
   await tx.trip.update({ where: { id: trip.id }, data: { leadOrigin, updatedById: actorId } });
 
-  const commission = await tx.commission.findFirst({
+  const commissions = await tx.commission.findMany({
     where: { tripId: trip.id, deletedAt: null, recipientType: CommissionRecipientType.BROKER, rateId: { not: null } },
     select: {
       id: true, reference: true, status: true, overridden: true, percentage: true, brokerId: true,
@@ -113,49 +113,55 @@ export async function changeLeadOrigin(tx: Prisma.TransactionClient, change: Lea
     orderBy: { createdAt: 'asc' },
   });
 
-  let commissionUnchanged: string | null = null;
-  let recopied: { commissionId: string; percentageBefore: number | null; percentageAfter: number | null } | null = null;
-  if (commission) {
-    if (commission.status !== CommissionStatus.PENDING) {
-      commissionUnchanged = `COM-${commission.reference} is ${commission.status.toLowerCase()}; its terms stay as they are.`;
-    } else if (commission.overridden) {
-      commissionUnchanged = `COM-${commission.reference} was overridden by hand; its terms stay as they are.`;
-    } else if (commission.rate) {
-      const next = percentFor(commission.rate, leadOrigin);
-      recopied = { commissionId: commission.id, percentageBefore: percent(commission.percentage), percentageAfter: percent(next) };
-      await tx.commission.update({
-        where: { id: commission.id },
-        data: { percentage: next, leadOrigin, updatedById: actorId },
-      });
+  const unchanged: string[] = [];
+  let anyRecopied = false;
+  for (const commission of commissions.length ? commissions : [null]) {
+    let commissionUnchanged: string | null = null;
+    let recopied: { commissionId: string; percentageBefore: number | null; percentageAfter: number | null } | null = null;
+    if (commission) {
+      if (commission.status !== CommissionStatus.PENDING) {
+        commissionUnchanged = `COM-${commission.reference} is ${commission.status.toLowerCase()}; its terms stay as they are.`;
+      } else if (commission.overridden) {
+        commissionUnchanged = `COM-${commission.reference} was overridden by hand; its terms stay as they are.`;
+      } else if (commission.rate) {
+        const next = percentFor(commission.rate, leadOrigin);
+        recopied = { commissionId: commission.id, percentageBefore: percent(commission.percentage), percentageAfter: percent(next) };
+        await tx.commission.update({
+          where: { id: commission.id },
+          data: { percentage: next, leadOrigin, updatedById: actorId },
+        });
+      }
     }
-  }
 
-  await tx.commissionChange.create({
-    data: {
-      kind: CommissionChangeKind.LEAD_ORIGIN,
-      brokerId: commission?.brokerId ?? trip.assignedBrokerId,
-      tripId: trip.id,
-      commissionId: commission?.id ?? null,
-      before: { leadOrigin: trip.leadOrigin, ...(recopied ? { percentage: recopied.percentageBefore } : {}) },
-      after: { leadOrigin, ...(recopied ? { percentage: recopied.percentageAfter } : {}) },
-      reason,
-      effectiveDate: today,
-      createdById: actorId,
-    },
-  });
+    if (commissionUnchanged) unchanged.push(commissionUnchanged);
+    anyRecopied ||= recopied !== null;
+    await tx.commissionChange.create({
+      data: {
+        kind: CommissionChangeKind.LEAD_ORIGIN,
+        brokerId: commission?.brokerId ?? trip.assignedBrokerId,
+        tripId: trip.id,
+        commissionId: commission?.id ?? null,
+        before: { leadOrigin: trip.leadOrigin, ...(recopied ? { percentage: recopied.percentageBefore } : {}) },
+        after: { leadOrigin, ...(recopied ? { percentage: recopied.percentageAfter } : {}) },
+        reason,
+        effectiveDate: today,
+        createdById: actorId,
+      },
+    });
+  }
   await tx.auditLog.create({
     data: {
       actorId,
       action: 'trip.lead_origin_changed',
       entityType: 'Trip',
       entityId: trip.id,
-      metadata: { reference: trip.reference, from: trip.leadOrigin, to: leadOrigin, commissionRecopied: Boolean(recopied) },
+      metadata: { reference: trip.reference, from: trip.leadOrigin, to: leadOrigin, commissionRecopied: anyRecopied },
     },
   });
 
   return {
     leadOrigin,
-    commissionUnchanged: commissionUnchanged !== null,
-    ...(commissionUnchanged ? { commissionUnchangedReason: commissionUnchanged } : {}),
+    commissionUnchanged: unchanged.length > 0,
+    ...(unchanged.length ? { commissionUnchangedReason: unchanged.join(' ') } : {}),
   };
 }

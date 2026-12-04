@@ -22,7 +22,7 @@ export async function commissionCentsByTrip(
   if (!ids.length) return result;
   const rows = await db.commission.findMany({
     where: { tripId: { in: ids }, deletedAt: null, status: { not: CommissionStatus.CANCELLED } },
-    select: { tripId: true, status: true, basis: true, percentage: true, amount: true, finalAmount: true, managementFeePercent: true },
+    select: { sharePercent: true, tripId: true, status: true, basis: true, percentage: true, amount: true, finalAmount: true, managementFeePercent: true },
   });
   const byTrip = new Map<string, { status: CommissionStatus; value: number | null }[]>();
   for (const row of rows) {

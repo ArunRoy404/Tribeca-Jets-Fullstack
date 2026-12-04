@@ -650,40 +650,29 @@ export class ClientsService {
     // Compared against the stored value, not merely present: the edit form
     // resends the broker it already has, and treating that as a reassignment
     // refused every edit a broker made to their own client.
-    if (
-      input.assignedBrokerId !== undefined &&
-      input.assignedBrokerId !== current.assignedBrokerId
-    ) {
-      if (
-        !canDo(user.access, Module.CLIENTS, Action.ASSIGN) &&
-        !canDo(user.access, Module.LEADS_AGENTS, Action.ASSIGN)
-      ) {
-        throw new ForbiddenException(
-          'Only administrators can reassign a client',
-        );
-      }
-      if (input.assignedBrokerId !== null) {
-        await assertBroker(this.prisma, input.assignedBrokerId);
-      }
-    }
+    const reassigning = input.assignedBrokerId !== undefined && input.assignedBrokerId !== current.assignedBrokerId;
 
     // `preferences` is split out of the spread: leaving a structured object in
     // there makes Prisma's checked/unchecked input union unresolvable.
-    const { preferences, ...fields } = input;
+    const { preferences, assignedBrokerId: _assignedBrokerId, ...fields } = input;
 
-    const client = await this.prisma.client.update({
-      where: { id },
-      data: {
-        ...fields,
-        ...(sourceTouched ? { leadSourceOther } : {}),
-        ...referrer,
-        updatedById: user.id,
-        ...(preferences
-          ? { preferences: preferences as Prisma.InputJsonValue }
-          : {}),
-      },
-      select: CLIENT_LIST_SELECT,
-    });
+    const write = async (tx: Prisma.TransactionClient) => {
+      if (reassigning) await this.assignBroker(user, id, input.assignedBrokerId!, tx);
+      return tx.client.update({
+        where: { id },
+        data: {
+          ...fields,
+          ...(sourceTouched ? { leadSourceOther } : {}),
+          ...referrer,
+          updatedById: user.id,
+          ...(preferences
+            ? { preferences: preferences as Prisma.InputJsonValue }
+            : {}),
+        },
+        select: CLIENT_LIST_SELECT,
+      });
+    };
+    const client = reassigning ? await this.prisma.$transaction(write) : await write(this.prisma);
 
     await this.audit.record({
       actorId: user.id,
@@ -694,6 +683,23 @@ export class ClientsService {
     });
 
     return client;
+  }
+
+  /** Shared assignment path; transfers supply their own transaction. */
+  async assignBroker(user: AuthenticatedUser, id: string, brokerId: string | null, tx?: Prisma.TransactionClient) {
+    if (!canDo(user.access, Module.CLIENTS, Action.ASSIGN) && !canDo(user.access, Module.LEADS_AGENTS, Action.ASSIGN))
+      throw new ForbiddenException('Reassigning a client needs Clients · Assign');
+    const write = async (db: Prisma.TransactionClient) => {
+      const current = await db.client.findFirst({ where: { id, deletedAt: null, ...this.visibilityScope(user) }, select: { assignedBrokerId: true } });
+      if (!current) throw new BadRequestException('That client does not exist or is outside your reach');
+      await assertBroker(db, brokerId);
+      if (current.assignedBrokerId === brokerId) return;
+      await db.client.update({ where: { id }, data: { assignedBrokerId: brokerId, updatedById: user.id } });
+      await db.auditLog.create({ data: { actorId: user.id, action: 'client.reassigned', entityType: 'Client', entityId: id,
+        metadata: { from: current.assignedBrokerId, to: brokerId } } });
+    };
+    if (tx) await write(tx);
+    else await this.prisma.$transaction(write);
   }
 
   /**

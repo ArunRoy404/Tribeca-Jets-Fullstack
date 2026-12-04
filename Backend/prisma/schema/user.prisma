@@ -1,6 +1,11 @@
 /// Staff accounts. Clients authenticate through the separate client portal and
 /// are NOT users — see client.prisma.
 model User {
+  transfersFrom TripTransfer[] @relation("TransferFrom")
+  transfersTo TripTransfer[] @relation("TransferTo")
+  transfersDecided TripTransfer[] @relation("TransferDecidedBy")
+  transfersCreated TripTransfer[] @relation("TransferCreatedBy")
+  transfersUpdated TripTransfer[] @relation("TransferUpdatedBy")
   tripExpensesCreated TripExpense[] @relation("TripExpenseCreatedBy")
   tripExpensesUpdated TripExpense[] @relation("TripExpenseUpdatedBy")
   tripExpensesDeleted TripExpense[] @relation("TripExpenseDeletedBy")

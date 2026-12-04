@@ -1,0 +1,44 @@
+enum TripTransferStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  WITHDRAWN
+  CANCELLED
+}
+
+enum TripCommissionMode {
+  FOLLOW
+  KEEP
+  SPLIT
+}
+
+// Closed by status, never archived: the request and its decision are history.
+model TripTransfer {
+  id String @id @default(uuid()) @db.Uuid
+  tripId String @db.Uuid
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  fromBrokerId String? @db.Uuid
+  fromBroker User? @relation("TransferFrom", fields: [fromBrokerId], references: [id], onDelete: SetNull)
+  // Null only for an unassignment through the legacy PATCH endpoint.
+  toBrokerId String? @db.Uuid
+  toBroker User? @relation("TransferTo", fields: [toBrokerId], references: [id], onDelete: Restrict)
+  status TripTransferStatus @default(PENDING)
+  note String? @db.VarChar(500)
+  decidedAt DateTime? @db.Timestamptz
+  decidedById String? @db.Uuid
+  decidedBy User? @relation("TransferDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  decisionNote String? @db.VarChar(500)
+  commissionMode TripCommissionMode?
+  clientReassigned Boolean @default(false)
+  createdAt DateTime @default(now())
+  createdById String? @db.Uuid
+  createdBy User? @relation("TransferCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedAt DateTime @updatedAt
+  updatedById String? @db.Uuid
+  updatedBy User? @relation("TransferUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@unique([tripId], map: "trip_transfers_one_pending", where: raw("status = 'PENDING'"))
+  @@index([createdById, createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
+  @@map("trip_transfers")
+}

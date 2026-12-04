@@ -24,6 +24,8 @@ function fixture() {
   ]);
   const sameStamp = (left: Date | null, right: Date | null) => left?.getTime() === right?.getTime();
   const tx = {
+    $queryRaw: vi.fn(),
+    tripTransfer: { findMany: vi.fn().mockResolvedValue([]) },
     trip: {
       findMany: vi.fn(({ where }) => trips.filter((row) => where.id.in.includes(row.id)
         && (where.deletedAt === null ? row.deletedAt === null : row.deletedAt !== null)).map((row) => ({ ...row }))),

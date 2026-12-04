@@ -116,6 +116,7 @@ export const updateCommissionSchema = z
     finalAmount: amount.nullable().optional(),
     /** B14a: the fee Tribeca keeps off profit first. Percentage-of-profit only. */
     managementFeePercent: ratePercent.nullable().optional(),
+    sharePercent: percentage.optional(),
     /** Required when this edit changes a broker commission's terms (A2). */
     reason: reason.optional(),
 

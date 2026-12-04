@@ -118,7 +118,7 @@ const COMMISSION_SELECT = {
   percentage: true,
   amount: true,
   finalAmount: true,
-  managementFeePercent: true,
+  managementFeePercent: true, sharePercent: true,
   leadOrigin: true,
   rateId: true,
   overridden: true,
@@ -204,10 +204,12 @@ function termsRecord(terms: {
   basis: CommissionBasis;
   percentage: Prisma.Decimal | number | null;
   amount: Prisma.Decimal | number | null;
+  sharePercent?: Prisma.Decimal | number | null;
   managementFeePercent: Prisma.Decimal | number | null;
 }) {
   const plain = (value: Prisma.Decimal | number | null) => (value === null ? null : fromCents(toCents(value)));
   return {
+    sharePercent: plain(terms.sharePercent ?? 100),
     basis: terms.basis,
     percentage: plain(terms.percentage),
     amount: plain(terms.amount),
@@ -258,6 +260,7 @@ export class CommissionsService {
   private serialise(row: Row, profit: number | null) {
     const { trip, ...rest } = row;
     const terms = {
+      sharePercent: row.sharePercent,
       basis: row.basis,
       percentage: row.percentage,
       amount: row.amount,
@@ -269,7 +272,7 @@ export class CommissionsService {
       percentage: toNumber(row.percentage),
       amount: toNumber(row.amount),
       finalAmount: toNumber(row.finalAmount),
-      managementFeePercent: toNumber(row.managementFeePercent),
+      managementFeePercent: toNumber(row.managementFeePercent), sharePercent: toNumber(row.sharePercent),
       /** B14a: what Tribeca keeps off profit before the broker's share; null while profit is unknown. */
       managementFee: managementFee(terms, profit),
       estimatedAmount: estimateCommission(terms, profit),
@@ -418,7 +421,7 @@ export class CommissionsService {
         percentage: true,
         amount: true,
         finalAmount: true,
-        managementFeePercent: true,
+        managementFeePercent: true, sharePercent: true,
         trip: {
           select: { id: true },
         },
@@ -514,7 +517,7 @@ export class CommissionsService {
         percentage: true,
         amount: true,
         finalAmount: true,
-        managementFeePercent: true,
+        managementFeePercent: true, sharePercent: true,
         trip: { select: { id: true } },
       },
     });
@@ -775,7 +778,7 @@ export class CommissionsService {
         basis: true,
         percentage: true,
         amount: true,
-        managementFeePercent: true,
+        managementFeePercent: true, sharePercent: true,
         rateId: true,
         status: true,
         paidAt: true,
@@ -802,12 +805,14 @@ export class CommissionsService {
     // money term of one copied from a rate.
     // Only a figure that actually changes counts: an edit form resends every
     // field, and resending the stored percentage is not an override.
+    if (dto.sharePercent !== undefined && current.recipientType !== CommissionRecipientType.BROKER)
+      throw new BadRequestException('Shares apply only to broker commissions');
     const governed = current.rateId !== null || current.recipientType === CommissionRecipientType.BROKER;
     const moved = (sent: number | null | undefined, stored: Prisma.Decimal | null) =>
       sent !== undefined && (sent === null || stored === null ? sent !== stored : toCents(sent) !== toCents(stored));
     const override =
       governed &&
-      (moved(dto.percentage, current.percentage) ||
+      (moved(dto.sharePercent, current.sharePercent) || moved(dto.percentage, current.percentage) ||
         moved(dto.managementFeePercent, current.managementFeePercent) ||
         (current.rateId !== null &&
           ((dto.basis !== undefined && dto.basis !== current.basis) || moved(dto.amount, current.amount))));
@@ -880,6 +885,7 @@ export class CommissionsService {
     // the figure it no longer uses rather than leaving it behind.
     const basis = dto.basis ?? current.basis;
     const terms = {
+      sharePercent: dto.sharePercent ?? current.sharePercent,
       basis,
       percentage:
         basis === CommissionBasis.PERCENT_OF_PROFIT
@@ -922,6 +928,14 @@ export class CommissionsService {
 
     const today = override ? companyToday(new Date(), (await this.settings.read()).companyTimeZone) : null;
     const write = async (tx: Prisma.TransactionClient) => {
+      if (dto.sharePercent !== undefined) {
+        await tx.$queryRaw`SELECT "id" FROM "trips" WHERE "id" = ${current.tripId}::uuid FOR UPDATE`;
+        const others = await tx.commission.findMany({ where: { tripId: dto.tripId ?? current.tripId,
+          id: { not: id }, recipientType: CommissionRecipientType.BROKER, deletedAt: null,
+          status: { not: CommissionStatus.CANCELLED } }, select: { sharePercent: true } });
+        if (others.reduce((sum, row) => sum + toCents(row.sharePercent), toCents(dto.sharePercent)) > 10000)
+          throw new BadRequestException('Live broker commission shares cannot exceed 100%');
+      }
       await tx.commission.update({
         where: { id },
         data: {
@@ -951,7 +965,7 @@ export class CommissionsService {
       }
     };
     // An override and its history row land together; a plain edit is one write.
-    if (override) await this.prisma.$transaction(write);
+    if (override || dto.sharePercent !== undefined) await this.prisma.$transaction(write);
     else await write(this.prisma);
 
     await this.audit.record({

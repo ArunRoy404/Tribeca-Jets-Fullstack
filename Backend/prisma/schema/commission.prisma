@@ -58,6 +58,7 @@ model Commission {
   rate                 BrokerCommissionRate? @relation("CommissionRate", fields: [rateId], references: [id], onDelete: SetNull)
   /// A person changed the copied terms (a per-booking override, with a reason
   /// in the history). Stays true even when reset to the broker's rate.
+  sharePercent Decimal @default(100) @db.Decimal(5, 2)
   overridden           Boolean               @default(false)
   changes              CommissionChange[]    @relation("CommissionChangeCommission")
 
@@ -132,6 +133,8 @@ model BrokerCommissionRate {
 }
 
 enum CommissionChangeKind {
+  TRANSFER
+  SPLIT
   /// A broker's rates changed (from a day).
   RATE
   /// One booking's commission terms changed by a person.

@@ -1,3 +1,4 @@
+import { DirectTransferDto, RequestTransferDto, QueryTransfersDto, ApproveTransferDto, DeclineTransferDto } from './dto/trip-transfer.dto.js';
 import {
   Body,
   Controller,
@@ -66,6 +67,40 @@ export class TripsController {
   })
   stats(@CurrentUser() user: AuthenticatedUser) {
     return this.trips.stats(user);
+  }
+
+  @Get('transfer-requests')
+  listTransfers(@CurrentUser() user: AuthenticatedUser, @Query() query: QueryTransfersDto) {
+    return this.trips.listTransfers(user, query);
+  }
+
+  @Post(':id/transfer')
+  @RequireAccess(Module.TRIPS, Action.ASSIGN)
+  directTransfer(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() body: DirectTransferDto) {
+    return this.trips.directTransfer(user, id, body);
+  }
+
+  @Post(':id/transfer-requests')
+  @RequireAccess(Module.TRIPS, Action.EDIT)
+  requestTransfer(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() body: RequestTransferDto) {
+    return this.trips.requestTransfer(user, id, body);
+  }
+
+  @Post('transfer-requests/:id/approve')
+  @RequireAccess(Module.TRIPS, Action.ASSIGN)
+  approveTransfer(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() body: ApproveTransferDto) {
+    return this.trips.decideTransfer(user, id, 'approve', body);
+  }
+
+  @Post('transfer-requests/:id/decline')
+  @RequireAccess(Module.TRIPS, Action.ASSIGN)
+  declineTransfer(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() body: DeclineTransferDto) {
+    return this.trips.decideTransfer(user, id, 'decline', { decisionNote: body.decisionNote, commission: { mode: 'FOLLOW' } });
+  }
+
+  @Post('transfer-requests/:id/withdraw')
+  withdrawTransfer(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.trips.decideTransfer(user, id, 'withdraw', { commission: { mode: 'FOLLOW' } });
   }
 
   @Get(':id')

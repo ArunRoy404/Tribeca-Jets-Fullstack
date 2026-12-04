@@ -92,6 +92,8 @@ describe('clients service scoping & rules (Clients review, 9 Oct 2026)', () => {
     defaultLeadStage?: LeadStage;
   } = {}) => {
     const prisma = {
+      $transaction: async (run: (tx: unknown) => unknown) => run(prisma),
+      auditLog: { create: async () => undefined },
       client: {
         findFirst: clientFind,
         create: clientCreate,
@@ -205,7 +207,7 @@ describe('clients service scoping & rules (Clients review, 9 Oct 2026)', () => {
         homeAirportId: null,
       }),
       clientUpdate: async (args) => {
-        updatedData = args.data;
+        updatedData = { ...updatedData, ...args.data };
         return { id: 'c1', ...args.data };
       },
     });

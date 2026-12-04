@@ -1,3 +1,7 @@
+import { ClientsService } from '../clients/clients.service.js';
+import { transferCommissions } from '../commissions/commissions.transfer.js';
+import { TripCommissionMode, TripTransferStatus } from '../../generated/prisma/enums.js';
+import type { DirectTransferInput, ApproveTransferInput, RequestTransferInput, QueryTransfersInput } from './dto/trip-transfer.dto.js';
 import { defaultFetMode, resolveFetMode } from './trips.fet.js';
 import { FBO_SELECT } from '../airports/fbo.select.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -115,6 +119,15 @@ import type {
   TripWindow,
   UpdateTripInput,
 } from './dto/trip.dto.js';
+
+const TRANSFER_SELECT = {
+  id: true, tripId: true, fromBrokerId: true, toBrokerId: true, status: true, note: true,
+  decisionNote: true, commissionMode: true, clientReassigned: true, createdAt: true, createdById: true, decidedAt: true,
+  fromBroker: { select: { id: true, firstName: true, lastName: true } },
+  toBroker: { select: { id: true, firstName: true, lastName: true } },
+  createdBy: { select: { id: true, firstName: true, lastName: true } },
+  trip: { select: { id: true, reference: true } },
+} satisfies Prisma.TripTransferSelect;
 
 /** A trip's price inputs — everything `priceQuote` reads, and nothing else. */
 const PRICING_SELECT = {
@@ -466,6 +479,7 @@ export class TripsService {
     // type here is evaluated at load time, before the other file exists (ESM).
     @Optional() @Inject(forwardRef(() => ClientCreditsService)) private readonly credits?: Pick<ClientCreditsService, 'appliedToTrips'>,
     @Optional() @Inject(forwardRef(() => TripExpensesService)) private readonly expenses?: Pick<TripExpensesService, 'includedByTrip' | 'excludedByTrip'>,
+    @Optional() @Inject(forwardRef(() => ClientsService)) private readonly clients?: Pick<ClientsService, 'assignBroker'>,
   ) {}
 
   /** Every trip price read goes through this batched owner lookup. */
@@ -912,13 +926,7 @@ export class TripsService {
           },
         }),
       ]);
-      const approvers = staff.filter((person) =>
-        canDo(
-          resolveAccess(person.role, person.permissions),
-          Module.TRIPS,
-          Action.APPROVE,
-        ),
-      );
+      const approvers = this.holders(staff, Action.APPROVE);
       const clientName = client
         ? `${client.firstName} ${client.lastName}`.trim() ||
           client.companyName ||
@@ -1126,6 +1134,7 @@ export class TripsService {
       : undefined;
     return {
       ...this.serialise(row, user, figures),
+      pendingTransfer: await this.prisma.tripTransfer.findFirst({ where: { tripId: id, status: TripTransferStatus.PENDING }, select: TRANSFER_SELECT }),
       ...(owed !== undefined
         ? { commissionsTotal: owed === null ? null : fromCents(owed), netProfit: netProfit(figures?.profit ?? null, owed) }
         : { commissionsTotal: undefined, netProfit: undefined }),
@@ -1392,6 +1401,200 @@ export class TripsService {
         departureDate: { gte: today },
       },
     });
+  }
+
+  private holders<T extends { role: UserRole; permissions: Prisma.JsonValue | null }>(staff: T[], action: Action) {
+    return staff.filter(person => canDo(resolveAccess(person.role, person.permissions), Module.TRIPS, action));
+  }
+
+  private async transferAudit(tx: Prisma.TransactionClient, actor: AuthenticatedUser, tripId: string, action: string, metadata: Prisma.InputJsonObject = {}) {
+    await tx.auditLog.create({ data: { actorId: actor.id, entityType: 'Trip', entityId: tripId, action: `trip.${action}`, metadata } });
+  }
+
+  private async transferNotice(actor: AuthenticatedUser, recipient: string | null, tripId: string, title: string, body: string) {
+    if (recipient && recipient !== actor.id) await this.notifications?.notify([recipient], {
+      kind: NotificationKind.TRIP_TRANSFER_DECIDED, title, body, link: `/dashboard/trips/${tripId}`, actorId: actor.id,
+    });
+  }
+
+  private async lockedTransferTrip(tx: Prisma.TransactionClient, user: AuthenticatedUser, id: string) {
+    await tx.$queryRaw`SELECT "id" FROM "trips" WHERE "id" = ${id}::uuid FOR UPDATE`;
+    const trip = await tx.trip.findFirst({ where: { id, deletedAt: null, ...this.visibilityScope(user) },
+      select: { id: true, reference: true, assignedBrokerId: true, clientId: true, status: true,
+        createdAt: true, leadOrigin: true, departureDate: true } });
+    if (!trip) throw new NotFoundException('Trip not found');
+    if (trip.status === TripStatus.COMPLETED || trip.status === TripStatus.CANCELLED)
+      throw new BadRequestException('A completed or cancelled trip cannot be transferred. Adjust settled money in Commissions.');
+    return trip;
+  }
+
+  private async cancelTransfers(tx: Prisma.TransactionClient, user: AuthenticatedUser, tripId: string, decisionNote: string, exceptId?: string) {
+    const pending = await tx.tripTransfer.findMany({ where: { tripId, status: TripTransferStatus.PENDING, ...(exceptId ? { id: { not: exceptId } } : {}) } });
+    for (const request of pending) {
+      await tx.tripTransfer.update({ where: { id: request.id }, data: { status: TripTransferStatus.CANCELLED,
+        decidedAt: new Date(), decidedById: user.id, decisionNote, updatedById: user.id } });
+      await this.transferAudit(tx, user, tripId, 'transfer_cancelled', { requestId: request.id });
+    }
+    return pending.map(row => ({ ...row, decisionNote }));
+  }
+
+  /** The only writer of an existing trip's broker. All callers hold the trip lock. */
+  async transfer(tx: Prisma.TransactionClient, actor: AuthenticatedUser, tripId: string,
+    input: Omit<DirectTransferInput, 'toBrokerId'> & { toBrokerId: string | null }, requestId?: string, decisionNote?: string) {
+    this.assertMayReassign(actor);
+    const trip = await this.lockedTransferTrip(tx, actor, tripId);
+    if (input.toBrokerId === trip.assignedBrokerId) {
+      const broker = input.toBrokerId ? await tx.user.findUnique({ where: { id: input.toBrokerId }, select: { firstName: true, lastName: true } }) : null;
+      throw new BadRequestException(`TJ-${trip.reference} is already with ${broker ? `${broker.firstName} ${broker.lastName}` : 'no broker'}`);
+    }
+    await assertBroker(tx, input.toBrokerId);
+    if (input.reassignClient && !canDo(actor.access, Module.CLIENTS, Action.ASSIGN))
+      throw new ForbiddenException('Reassigning the client needs Clients ? Assign');
+    if (input.commission.mode === TripCommissionMode.SPLIT) {
+      if (!canDo(actor.access, Module.COMMISSIONS, Action.EDIT)) throw new ForbiddenException('Splitting commission needs Commissions ? Set rates & overrides');
+      const split = input.commission.split;
+      if (!split || split.length < 2 || new Set(split.map(row => row.brokerId)).size !== split.length || split.reduce((sum, row) => sum + toCents(row.sharePercent), 0) !== 10000)
+        throw new BadRequestException('Choose distinct brokers with shares summing to exactly 100%');
+      for (const row of split) await assertBroker(tx, row.brokerId);
+    }
+    const person = await tx.user.findUnique({ where: { id: actor.id }, select: { firstName: true, lastName: true } });
+    const actorName = person ? `${person.firstName} ${person.lastName}` : actor.email;
+    const reason = decisionNote || input.note || `Transferred by ${actorName}`;
+    const zone = (await this.settings.read()).companyTimeZone;
+    const bookingDay = companyToday(trip.createdAt, zone);
+    const mode = input.toBrokerId ? input.commission.mode : TripCommissionMode.KEEP;
+    let warnings: string[] = [];
+    if (input.toBrokerId) {
+      if (!trip.assignedBrokerId) {
+        const raised = await raiseForBooking(tx, { id: trip.id, reference: trip.reference, brokerId: input.toBrokerId, leadOrigin: trip.leadOrigin }, actor.id, bookingDay);
+        if (!raised) warnings = await transferCommissions(tx, trip, input.toBrokerId, input.commission, actor.id, bookingDay, companyToday(new Date(), zone), reason);
+        else if (mode === TripCommissionMode.SPLIT) warnings = await transferCommissions(tx, trip, input.toBrokerId, input.commission, actor.id, bookingDay, companyToday(new Date(), zone), reason);
+      } else warnings = await transferCommissions(tx, trip, input.toBrokerId, input.commission, actor.id, bookingDay, companyToday(new Date(), zone), reason);
+    }
+    if (input.reassignClient) {
+      if (!input.toBrokerId) throw new BadRequestException('Choose a receiving broker to reassign the client');
+      if (!this.clients) throw new Error('Clients service unavailable');
+      await this.clients.assignBroker(actor, trip.clientId, input.toBrokerId, tx);
+    }
+    const cancelled = await this.cancelTransfers(tx, actor, trip.id, `Closed: the trip was transferred by ${actorName}`, requestId);
+    await tx.trip.update({ where: { id: trip.id }, data: { assignedBrokerId: input.toBrokerId, updatedById: actor.id } });
+    const decision = { status: TripTransferStatus.APPROVED, decidedAt: new Date(), decidedById: actor.id,
+      commissionMode: mode, clientReassigned: Boolean(input.reassignClient), updatedById: actor.id };
+    const record = requestId
+      ? await tx.tripTransfer.update({ where: { id: requestId }, data: { ...decision, decisionNote } })
+      : await tx.tripTransfer.create({ data: { ...decision, tripId: trip.id, fromBrokerId: trip.assignedBrokerId,
+        toBrokerId: input.toBrokerId, note: input.note, createdById: actor.id } });
+    await this.transferAudit(tx, actor, trip.id, 'transferred', { from: trip.assignedBrokerId, to: input.toBrokerId, mode, requestId: requestId ?? null });
+    if (requestId) await this.transferAudit(tx, actor, trip.id, 'transfer_approved', { requestId });
+    return { trip, record, cancelled, warning: warnings.length ? warnings.join(' ') : undefined };
+  }
+
+  private async dispatchTransfer(actor: AuthenticatedUser, result: Awaited<ReturnType<TripsService['transfer']>>) {
+    try {
+      const { trip, record, cancelled } = result;
+      if (record.toBrokerId && record.toBrokerId !== actor.id)
+        await this.notifyBrokerAssigned(actor, trip.id, trip.reference, record.toBrokerId, trip.clientId, trip.departureDate);
+      const receiver = record.toBrokerId ? await this.prisma.user.findUnique({ where: { id: record.toBrokerId }, select: { firstName: true, lastName: true } }) : null;
+      const body = `TJ-${trip.reference} moved to ${receiver ? `${receiver.firstName} ${receiver.lastName}` : 'Unassigned'}`;
+      await this.transferNotice(actor, trip.assignedBrokerId, trip.id, 'Trip transferred', body);
+      for (const request of cancelled) await this.transferNotice(actor, request.createdById, trip.id, 'Transfer cancelled', request.decisionNote);
+      if (record.createdById !== actor.id) await this.transferNotice(actor, record.createdById, trip.id, 'Transfer approved', `${body}${record.decisionNote ? ` ? ${record.decisionNote}` : ''}`);
+    } catch {
+      // Notification lookup/dispatch cannot undo a committed transfer.
+    }
+  }
+
+  async directTransfer(user: AuthenticatedUser, id: string, dto: DirectTransferInput) {
+    const result = await this.prisma.$transaction(tx => this.transfer(tx, user, id, dto));
+    await this.dispatchTransfer(user, result);
+    return { transfer: result.record, warning: result.warning };
+  }
+
+  async requestTransfer(user: AuthenticatedUser, id: string, dto: RequestTransferInput) {
+    if (canDo(user.access, Module.TRIPS, Action.ASSIGN)) throw new BadRequestException('You can transfer this trip yourself');
+    if (!dto.note || dto.note.trim().length < 3) throw new BadRequestException('Give a note (3?500 characters)');
+    let reference: number | undefined;
+    let result;
+    try {
+      result = await this.prisma.$transaction(async tx => {
+        const trip = await this.lockedTransferTrip(tx, user, id);
+        reference = trip.reference;
+        if (dto.toBrokerId === trip.assignedBrokerId) throw new BadRequestException(`TJ-${trip.reference} is already with that broker`);
+        await assertBroker(tx, dto.toBrokerId);
+        const row = await tx.tripTransfer.create({ data: { tripId: id, fromBrokerId: trip.assignedBrokerId,
+          toBrokerId: dto.toBrokerId, note: dto.note, createdById: user.id, updatedById: user.id }, select: TRANSFER_SELECT });
+        await this.transferAudit(tx, user, id, 'transfer_requested', { requestId: row.id, to: dto.toBrokerId });
+        return row;
+      });
+    } catch (error) {
+      if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002')
+        throw new ConflictException(`A transfer of TJ-${reference} is already waiting for approval`);
+      throw error;
+    }
+    try {
+      const staff = await this.prisma.user.findMany({ where: { status: UserStatus.ACTIVE, deletedAt: null, id: { not: user.id } },
+        select: { id: true, role: true, permissions: true } });
+      await this.notifications?.notify(this.holders(staff, Action.ASSIGN).map(person => person.id), {
+        kind: NotificationKind.TRIP_TRANSFER_REQUESTED, title: `Transfer of TJ-${reference} requested`, body: dto.note,
+        link: `/dashboard/trips/${id}`, actorId: user.id,
+      });
+    } catch {
+      // A notice must not fail the request that was already committed.
+    }
+    return result;
+  }
+
+  async listTransfers(user: AuthenticatedUser, query: QueryTransfersInput) {
+    const { page, limit, ...filters } = query;
+    const where = { ...filters, ...(!canDo(user.access, Module.TRIPS, Action.ASSIGN) ? { createdById: user.id } : {}) };
+    const [rows, total] = await Promise.all([
+      this.prisma.tripTransfer.findMany({ where, ...toPrismaPagination(query), orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], select: TRANSFER_SELECT }),
+      this.prisma.tripTransfer.count({ where }),
+    ]);
+    return paginate(rows, total, page, limit);
+  }
+
+  async decideTransfer(user: AuthenticatedUser, id: string, decision: 'approve' | 'decline' | 'withdraw', dto: ApproveTransferInput & { decisionNote?: string }) {
+    if (decision !== 'withdraw') this.assertMayReassign(user);
+    const initial = await this.prisma.tripTransfer.findFirst({ where: { id,
+      ...(!canDo(user.access, Module.TRIPS, Action.ASSIGN) ? { createdById: user.id } : {}) } });
+    if (!initial) throw new NotFoundException('Transfer request not found');
+    if (decision === 'withdraw' && initial.createdById !== user.id) throw new ForbiddenException('Only the requester can withdraw this transfer');
+    if (decision === 'decline' && (!dto.decisionNote || dto.decisionNote.trim().length < 3)) throw new BadRequestException('Give a decision note');
+    const outcome = await this.prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT "id" FROM "trips" WHERE "id" = ${initial.tripId}::uuid FOR UPDATE`;
+      const request = await tx.tripTransfer.findUniqueOrThrow({ where: { id } });
+      if (request.status !== TripTransferStatus.PENDING) throw new ConflictException('This transfer is no longer pending');
+      const trip = await tx.trip.findUniqueOrThrow({ where: { id: request.tripId }, select: { assignedBrokerId: true, reference: true, deletedAt: true } });
+      if (decision === 'approve' && (trip.assignedBrokerId !== request.fromBrokerId || trip.deletedAt)) {
+        const cancelled = await this.cancelTransfers(tx, user, request.tripId, `TJ-${trip.reference} has moved since this was requested`);
+        return { moved: true as const, cancelled, reference: trip.reference };
+      }
+      if (decision === 'approve') {
+        if (!request.toBrokerId) throw new BadRequestException('Choose a receiving broker');
+        return { moved: false as const, result: await this.transfer(tx, user, request.tripId, {
+          toBrokerId: request.toBrokerId, note: request.note ?? undefined,
+          commission: dto.commission, reassignClient: dto.reassignClient,
+        }, id, dto.decisionNote) };
+      }
+      const status = decision === 'decline' ? TripTransferStatus.DECLINED : TripTransferStatus.WITHDRAWN;
+      const record = await tx.tripTransfer.update({ where: { id }, data: { status, decidedAt: new Date(), decidedById: user.id,
+        decisionNote: dto.decisionNote, updatedById: user.id } });
+      await this.transferAudit(tx, user, request.tripId, `transfer_${decision === 'decline' ? 'declined' : 'withdrawn'}`, { requestId: id });
+      return { moved: false as const, record };
+    });
+    if (outcome.moved) {
+      for (const request of outcome.cancelled) await this.transferNotice(user, request.createdById, request.tripId, 'Transfer cancelled', request.decisionNote);
+      throw new ConflictException(`TJ-${outcome.reference} has moved since this was requested`);
+    }
+    if ('result' in outcome && outcome.result) {
+      await this.dispatchTransfer(user, outcome.result);
+      return { transfer: outcome.result.record, warning: outcome.result.warning };
+    }
+    if ('record' in outcome && outcome.record) {
+      await this.transferNotice(user, outcome.record.createdById, outcome.record.tripId, `Transfer ${outcome.record.status.toLowerCase()}`, dto.decisionNote ?? 'Transfer withdrawn');
+      return { transfer: outcome.record };
+    }
   }
 
   // ---- Writes -----------------------------------------------------------
@@ -1820,9 +2023,12 @@ export class TripsService {
       contractReceived,
       operatorPaymentReceived,
       lineItems,
+      assignedBrokerId,
       ...fields
     } = dto;
-    await this.prisma.$transaction(async (tx) => {
+    const transferResult = await this.prisma.$transaction(async (tx) => {
+      const moved = assignedBrokerId !== undefined && assignedBrokerId !== current.assignedBrokerId
+        ? await this.transfer(tx, user, id, { toBrokerId: assignedBrokerId, commission: { mode: assignedBrokerId ? TripCommissionMode.FOLLOW : TripCommissionMode.KEEP } }) : null;
       await tx.trip.update({
         where: { id },
         data: {
@@ -1886,37 +2092,12 @@ export class TripsService {
           passengers,
           current.passengers.map((p) => p.id),
         );
-      // B14a: a trip booked with no broker gets its automatic commission when
-      // its first one is assigned, at the rate in force on the booking day.
-      // Later broker changes are B14b's transfer.
-      if (!current.assignedBrokerId && dto.assignedBrokerId) {
-        await raiseForBooking(
-          tx,
-          { id, reference: current.reference, brokerId: dto.assignedBrokerId, leadOrigin: current.leadOrigin },
-          user.id,
-          companyToday(current.createdAt, (await this.settings.read()).companyTimeZone),
-        );
-      }
+      return moved;
     });
+    if (transferResult) await this.dispatchTransfer(user, transferResult);
 
     if (dto.tripRequestId && dto.tripRequestId !== current.tripRequestId) {
       await this.requests.markConverted(user, dto.tripRequestId);
-    }
-
-    if (
-      dto.assignedBrokerId !== undefined &&
-      dto.assignedBrokerId !== current.assignedBrokerId &&
-      dto.assignedBrokerId !== null &&
-      dto.assignedBrokerId !== user.id
-    ) {
-      await this.notifyBrokerAssigned(
-        user,
-        id,
-        current.reference,
-        dto.assignedBrokerId,
-        clientId,
-        current.departureDate,
-      );
     }
 
     await this.audit.record({
@@ -1952,7 +2133,7 @@ export class TripsService {
       await this.notifyApprovers(user, id, current.reference, clientId);
     }
 
-    return { ...await this.findOne(user, id), fetOverrideRetained: mode.fetOverrideRetained };
+    return { ...await this.findOne(user, id), ...(transferResult ? { warning: transferResult.warning } : {}), fetOverrideRetained: mode.fetOverrideRetained };
   }
 
   /**
@@ -2499,7 +2680,7 @@ export class TripsService {
   }
 
   private async archiveTrips(user: AuthenticatedUser, ids: string[]) {
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const scope = this.visibilityScope(user);
       const targets = await tx.trip.findMany({
         where: { ...scope, id: { in: ids }, deletedAt: null },
@@ -2512,12 +2693,15 @@ export class TripsService {
         reference: number;
         taskCount: number;
       }> = [];
+      const cancelled = [] as Prisma.TripTransferGetPayload<{}>[];
       for (const trip of targets) {
+        await tx.$queryRaw`SELECT "id" FROM "trips" WHERE "id" = ${trip.id}::uuid FOR UPDATE`;
         const result = await tx.trip.updateMany({
           where: { ...scope, id: trip.id, deletedAt: null },
           data: { ...stamp, updatedById: user.id },
         });
         if (!result.count) continue;
+        cancelled.push(...await this.cancelTransfers(tx, user, trip.id, 'Closed: the trip was archived'));
         const tasks = await tx.task.updateMany({
           where: {
             tripId: trip.id,
@@ -2529,8 +2713,10 @@ export class TripsService {
         });
         archived.push({ ...trip, taskCount: tasks.count });
       }
-      return archived;
+      return { archived, cancelled };
     });
+    for (const request of result.cancelled) await this.transferNotice(user, request.createdById, request.tripId, 'Transfer cancelled', request.decisionNote ?? 'The trip was archived');
+    return result.archived;
   }
 
   private async restoreTrips(user: AuthenticatedUser, ids: string[]) {

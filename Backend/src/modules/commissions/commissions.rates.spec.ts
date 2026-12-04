@@ -121,6 +121,7 @@ function fakeTx(options: { rates?: object[]; commissions?: Record<string, unknow
     brokerCommissionRate: { findMany: vi.fn(async () => options.rates ?? []) },
     commission: {
       findFirst: vi.fn(async () => commissions.find((row) => !row.deletedAt) ?? null),
+      findMany: vi.fn(async () => commissions.filter(row => !row.deletedAt)),
       create: vi.fn(async ({ data }) => { commissions.push({ ...data, id: 'new', reference: 9 }); return { id: 'new', reference: 9 }; }),
       update: vi.fn(async ({ data }) => Object.assign(commissions[0]!, data)),
     },
@@ -193,6 +194,19 @@ describe('changeLeadOrigin', () => {
     expect(tx.trip.update).toHaveBeenCalled();
     expect(tx.commissionChange.create).toHaveBeenCalled();
   });
+  it('re-copies every pending split row from its own copied rate', async () => {
+    const base = { trip: { id: 'trip', reference: 1, leadOrigin: LeadOrigin.BROKER, assignedBrokerId: 'broker' }, leadOrigin: LeadOrigin.TRIBECA, reason: 'Correct source', actorId: 'admin', today: day('2026-12-04') };
+    const commissions = [
+      { id: 'a', reference: 1, status: CommissionStatus.PENDING, overridden: false, brokerId: 'a', percentage: 30, rate: { ownLeadPercent: 30, tribecaLeadPercent: 20 } },
+      { id: 'b', reference: 2, status: CommissionStatus.PENDING, overridden: false, brokerId: 'b', percentage: 40, rate: { ownLeadPercent: 40, tribecaLeadPercent: 25 } },
+    ];
+    const tx = { $queryRaw: vi.fn(), trip: { update: vi.fn() }, commission: { findMany: vi.fn().mockResolvedValue(commissions), update: vi.fn() }, commissionChange: { create: vi.fn() }, auditLog: { create: vi.fn() } };
+    await changeLeadOrigin(tx as never, base);
+    expect(tx.commission.update).toHaveBeenCalledWith({ where: { id: 'a' }, data: { percentage: 20, leadOrigin: LeadOrigin.TRIBECA, updatedById: 'admin' } });
+    expect(tx.commission.update).toHaveBeenCalledWith({ where: { id: 'b' }, data: { percentage: 25, leadOrigin: LeadOrigin.TRIBECA, updatedById: 'admin' } });
+    expect(tx.commissionChange.create).toHaveBeenCalledTimes(2);
+  });
+
 });
 
 function service(prisma: Record<string, unknown>) {
@@ -256,9 +270,9 @@ describe('per-booking override', () => {
   function setup(status: CommissionStatus = CommissionStatus.PENDING) {
     const row = { id: 'c1', reference: 7, tripId, recipientType: CommissionRecipientType.BROKER, recipientUserId: 'broker',
       recipientClientId: null, recipientName: null, recipientCompany: null, referralId: null, brokerId: 'broker',
-      basis: CommissionBasis.PERCENT_OF_PROFIT, percentage: 30, amount: null, managementFeePercent: 10, rateId: 'rate',
+      basis: CommissionBasis.PERCENT_OF_PROFIT, percentage: 30, amount: null, managementFeePercent: 10, rateId: 'rate', sharePercent: 60,
       status, paidAt: null, method: null, paymentReference: null };
-    const tx = { commission: { update: vi.fn(async () => row) }, commissionChange: { create: vi.fn(async () => ({})) } };
+    const tx = { $queryRaw: vi.fn(), commission: { findMany: vi.fn().mockResolvedValue([{ sharePercent: 40 }]), update: vi.fn(async () => row) }, commissionChange: { create: vi.fn(async () => ({})) } };
     const prisma = { commission: { findFirst: vi.fn(async () => row) }, $transaction: vi.fn(async (run) => run(tx)) };
     const svc = service(prisma);
     vi.spyOn(svc, 'findOne').mockResolvedValue({} as never);
@@ -279,6 +293,20 @@ describe('per-booking override', () => {
   it('refuses a paid commission', async () => {
     const { svc } = setup(CommissionStatus.PAID);
     await expect(svc.update(admin(), 'c1', { percentage: 35, reason: 'Big client' })).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('refuses split share edits above 100 in total, in the trip lock', async () => {
+    const { svc, tx } = setup();
+    await expect(svc.update(admin(), 'c1', { sharePercent: 70, reason: 'More cover' })).rejects.toThrow(/cannot exceed 100/);
+    expect(tx.$queryRaw).toHaveBeenCalled();
+    expect(tx.commission.update).not.toHaveBeenCalled();
+  });
+  it('share edits need EDIT and a reason; valid changes record an override', async () => {
+    const { svc, tx } = setup();
+    await expect(svc.update(admin({ COMMISSIONS: ['VIEW', 'CREATE'] }), 'c1', { sharePercent: 50, reason: 'Cover' })).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(svc.update(admin(), 'c1', { sharePercent: 50 })).rejects.toMatchObject({ status: 400 });
+    await svc.update(admin(), 'c1', { sharePercent: 50, reason: 'Cover' });
+    expect(tx.commissionChange.create).toHaveBeenCalledWith({ data: expect.objectContaining({ before: expect.objectContaining({ sharePercent: 60 }), after: expect.objectContaining({ sharePercent: 50 }) }) });
   });
 
   it('sets overridden and writes the history row with it', async () => {

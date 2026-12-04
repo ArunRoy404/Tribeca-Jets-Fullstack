@@ -15,6 +15,7 @@ import { CommissionBasis, CommissionStatus } from '../../generated/prisma/enums.
 type Money = { toString(): string } | number | null;
 
 export interface CommissionTerms {
+  sharePercent?: Money;
   basis: CommissionBasis;
   /** Percent of profit, 0–100. Read only for PERCENT_OF_PROFIT. */
   percentage: Money;
@@ -62,9 +63,9 @@ export function estimateCommission(terms: CommissionTerms, grossProfit: number |
     const profitCents = Math.max(0, toCents(grossProfit));
     const base = profitCents - feeCents(terms, profitCents);
     const basisPoints = toCents(terms.percentage);
-    return fromCents(Math.round((base * basisPoints) / 10_000));
+    return fromCents(Math.round((base * basisPoints * toCents(terms.sharePercent ?? 100)) / 100_000_000));
   }
-  return terms.amount === null ? null : fromCents(toCents(terms.amount));
+  return terms.amount === null ? null : fromCents(Math.round(toCents(terms.amount) * toCents(terms.sharePercent ?? 100) / 10_000));
 }
 
 /** The figure that counts: the settled one when there is one, the estimate until then. */
