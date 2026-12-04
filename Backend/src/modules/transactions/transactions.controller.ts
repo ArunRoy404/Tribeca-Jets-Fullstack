@@ -14,7 +14,7 @@ import { QueryTransactionsDto, TransactionStatsDto } from './dto/transaction.dto
  * Staff-only desk financials: referral agents / partner roles are refused (403 StaffOnly).
  * Routes require TRANSACTIONS · VIEW (@RequireAccess).
  * Inside, each kind of row is read only if the caller's per-person permissions also include
- * that kind's own module VIEW (RECEIVABLES, OPERATOR_PAYMENTS, COMMISSIONS), and scoped by
+ * that kind's own module VIEW (RECEIVABLES, OPERATOR_PAYMENTS, COMMISSIONS, REIMBURSEMENTS), and scoped by
  * that module's row-level reach (Reach.OWN vs Reach.ALL).
  *
  * There are no writes: a movement is corrected or withdrawn on the bill it settles.
@@ -31,7 +31,7 @@ export class TransactionsController {
   @ApiOperation({
     summary: 'The money ledger',
     description:
-      'Every payment received (CLIENT_PAYMENT, direction IN), every payment sent to an operator (OPERATOR_PAYMENT, OUT) and every commission paid (COMMISSION, OUT), by the day the money moved. `document` is the bill it settles. A paid commission whose value cannot be known has `amount: null`. Read from each owning module under its own scope; nothing is stored here.',
+      'Every payment received (CLIENT_PAYMENT, direction IN), every payment sent to an operator (OPERATOR_PAYMENT, OUT) every commission paid (COMMISSION, OUT), and every reimbursement paid (REIMBURSEMENT, OUT), by the day the money moved. `document` is the bill it settles. A paid commission whose value cannot be known has `amount: null`. Read from each owning module under its own scope; nothing is stored here.',
   })
   findAll(@CurrentUser() user: AuthenticatedUser, @Query() query: QueryTransactionsDto) {
     return this.transactions.findAll(user, query);

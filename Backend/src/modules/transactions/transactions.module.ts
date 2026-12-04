@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ReimbursementsModule } from '../reimbursements/reimbursements.module.js';
 import { ReceivablesModule } from '../receivables/receivables.module.js';
 import { OperatorPaymentsModule } from '../operator-payments/operator-payments.module.js';
 import { CommissionsModule } from '../commissions/commissions.module.js';
@@ -10,7 +11,7 @@ import { TransactionsService } from './transactions.service.js';
  * Exported for the WhatsApp ledger read.
  */
 @Module({
-  imports: [ReceivablesModule, OperatorPaymentsModule, CommissionsModule],
+  imports: [ReimbursementsModule, ReceivablesModule, OperatorPaymentsModule, CommissionsModule],
   controllers: [TransactionsController],
   providers: [TransactionsService],
   exports: [TransactionsService],

@@ -1,0 +1,74 @@
+model Reimbursement {
+  id String @id @default(uuid()) @db.Uuid
+  reference Int @unique @default(autoincrement())
+  agentId String @db.Uuid
+  agent User @relation("ReimbursementAgent", fields: [agentId], references: [id], onDelete: Restrict)
+  expenseDate DateTime @db.Date
+  category ReimbursementCategory
+  categoryOther String? @db.VarChar(100)
+  amount Decimal @db.Decimal(12,2)
+  description String @db.VarChar(500)
+  businessPurpose String @db.VarChar(500)
+  receiptUploadId String @db.Uuid
+  receiptUpload Upload @relation(fields: [receiptUploadId], references: [id], onDelete: Restrict)
+  referralId String? @db.Uuid
+  referral Referral? @relation(fields: [referralId], references: [id], onDelete: SetNull)
+  status ReimbursementStatus @default(PENDING)
+  approvedAmount Decimal? @db.Decimal(12,2)
+  decidedAt DateTime? @db.Timestamptz(3)
+  decidedById String? @db.Uuid
+  decidedBy User? @relation("ReimbursementDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  paidAt DateTime? @db.Date
+  paidById String? @db.Uuid
+  paidBy User? @relation("ReimbursementPaidBy", fields: [paidById], references: [id], onDelete: SetNull)
+  method PaymentMethod?
+  paymentReference String? @db.VarChar(100)
+  events ReimbursementEvent[]
+  createdAt DateTime @default(now())
+  createdById String? @db.Uuid
+  createdBy User? @relation("ReimbursementCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedAt DateTime @updatedAt
+  updatedById String? @db.Uuid
+  updatedBy User? @relation("ReimbursementUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  deletedAt DateTime?
+  deletedById String? @db.Uuid
+  deletedBy User? @relation("ReimbursementDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  restoredAt DateTime?
+  restoredById String? @db.Uuid
+  restoredBy User? @relation("ReimbursementRestoredBy", fields: [restoredById], references: [id], onDelete: SetNull)
+  @@index([agentId, status, deletedAt])
+  @@index([status, deletedAt])
+  @@index([paidAt])
+  @@map("reimbursements")
+}
+
+// A3 history is append-only, retained through withdrawal, restore and payment undo.
+model ReimbursementEvent {
+  id String @id @default(uuid()) @db.Uuid
+  reimbursementId String @db.Uuid
+  reimbursement Reimbursement @relation(fields: [reimbursementId], references: [id], onDelete: Restrict)
+  fromStatus ReimbursementStatus?
+  toStatus ReimbursementStatus
+  note String? @db.VarChar(1000)
+  amount Decimal? @db.Decimal(12,2)
+  createdAt DateTime @default(now())
+  createdById String? @db.Uuid
+  createdBy User? @relation("ReimbursementEventCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  @@index([reimbursementId, createdAt])
+  @@map("reimbursement_events")
+}
+
+enum ReimbursementCategory {
+  CLIENT_MEETING
+  MARKETING
+  ENTERTAINMENT
+  NETWORKING
+  OTHER
+}
+enum ReimbursementStatus {
+  PENDING
+  INFO_REQUESTED
+  APPROVED
+  DECLINED
+  PAID
+}

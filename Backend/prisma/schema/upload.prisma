@@ -10,6 +10,7 @@
 /// *for* is the business of the record that stores its URL, and a new upload
 /// spot anywhere in the product needs no change to this model.
 model Upload {
+  reimbursements Reimbursement[]
   tripExpenses TripExpense[]
   id String @id @default(uuid()) @db.Uuid
 

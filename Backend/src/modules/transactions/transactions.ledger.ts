@@ -64,7 +64,7 @@ export function ledgerTotals(
     else outCents += t.cents;
   }
   const seesIn = permitted.has(MovementKind.CLIENT_PAYMENT);
-  const seesOut = permitted.has(MovementKind.OPERATOR_PAYMENT) || permitted.has(MovementKind.COMMISSION);
+  const seesOut = permitted.has(MovementKind.REIMBURSEMENT) || permitted.has(MovementKind.OPERATOR_PAYMENT) || permitted.has(MovementKind.COMMISSION);
   return {
     moneyIn: seesIn ? fromCents(inCents) : null,
     moneyOut: seesOut ? fromCents(outCents) : null,

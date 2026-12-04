@@ -624,6 +624,7 @@ export interface OperationsReportPdfInput {
   rows: readonly OperationsReportPdfRow[];
   totals: {
     otherInvoiced?: number;
+    reimbursementsPaid?: number;
     tripCount: number;
     revenue: number;
     fet: number;
@@ -658,6 +659,7 @@ export async function renderOperationsReportPdf(
       { label: 'Total Operations', value: String(report.totals.tripCount) },
       { label: 'Total Revenue', value: formatPdfMoney(report.totals.revenue) },
       { label: 'Other invoiced (no trip)', value: formatPdfMoney(report.totals.otherInvoiced ?? null) },
+      ...(report.totals.reimbursementsPaid === undefined ? [] : [{label:'Reimbursements paid (overhead)',value:formatPdfMoney(report.totals.reimbursementsPaid)}]),
       { label: 'FET Charged', value: formatPdfMoney(report.totals.fet) },
       {
         label: 'Profit (after expenses) · Margin',

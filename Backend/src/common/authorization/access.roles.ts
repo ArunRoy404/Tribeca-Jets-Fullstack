@@ -44,6 +44,8 @@ const ADMIN_GRANTS: RoleGrants = Object.fromEntries(
 ADMIN_GRANTS[Module.USERS] = grant(ALL,
   [VIEW, CREATE, EDIT, Action.MANAGE_ACCESS], [Action.RESET_PASSWORD]);
 
+ADMIN_GRANTS[Module.REIMBURSEMENTS] = grant(ALL, [VIEW, Action.APPROVE, PAY, ARCHIVE, EXPORT]);
+
 const BROKER_GRANTS: RoleGrants = {
   [Module.EXPENSES]: grant(OWN, [VIEW, CREATE, EDIT], [ARCHIVE, EXPORT]),
   [Module.DASHBOARD]: grant(OWN, [VIEW, VIEW_MONEY]),
@@ -110,6 +112,7 @@ const ASSISTANT_GRANTS: RoleGrants = {
  * every staff module whatever an administrator ticks.
  */
 const REFERRAL_AGENT_GRANTS: RoleGrants = {
+  [Module.REIMBURSEMENTS]: grant(OWN, [VIEW, CREATE]),
   [Module.REFERRALS]: grant(OWN, [VIEW, CREATE]),
   [Module.COMMISSIONS]: grant(OWN, [VIEW]),
 };

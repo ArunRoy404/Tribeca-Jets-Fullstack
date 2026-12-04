@@ -9,6 +9,7 @@
 /// referral then points at. The agent only ever reads this row; the desk's
 /// records, notes and figures stay on the desk's side.
 model Referral {
+  reimbursements Reimbursement[]
   id String @id @default(uuid()) @db.Uuid
 
   /// "RF-1001" on screen. Assigned by the database, never reused.

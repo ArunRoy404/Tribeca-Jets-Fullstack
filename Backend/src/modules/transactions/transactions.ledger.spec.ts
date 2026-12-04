@@ -4,11 +4,11 @@ import { mergePages } from '../../common/database/merge-pages.js';
 import { kindsFor, ledgerTotals } from './transactions.ledger.js';
 
 const ALL = new Set(Object.values(MovementKind));
-const { CLIENT_PAYMENT, OPERATOR_PAYMENT, COMMISSION } = MovementKind;
+const { CLIENT_PAYMENT, OPERATOR_PAYMENT, COMMISSION, REIMBURSEMENT } = MovementKind;
 
 describe('kindsFor', () => {
   it('reads every kind the caller may see', () => {
-    expect(kindsFor(ALL)).toEqual([CLIENT_PAYMENT, OPERATOR_PAYMENT, COMMISSION]);
+    expect(kindsFor(ALL)).toEqual([CLIENT_PAYMENT, OPERATOR_PAYMENT, COMMISSION, REIMBURSEMENT]);
   });
 
   it('never reads a kind the caller may not see, whatever was asked for', () => {
@@ -17,7 +17,7 @@ describe('kindsFor', () => {
   });
 
   it('narrows by direction', () => {
-    expect(kindsFor(ALL, undefined, 'OUT')).toEqual([OPERATOR_PAYMENT, COMMISSION]);
+    expect(kindsFor(ALL, undefined, 'OUT')).toEqual([OPERATOR_PAYMENT, COMMISSION, REIMBURSEMENT]);
     expect(kindsFor(ALL, OPERATOR_PAYMENT, 'IN')).toEqual([]);
   });
 });

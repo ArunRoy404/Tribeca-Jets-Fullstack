@@ -1,5 +1,6 @@
 import { TripExpensesModule } from '../trip-expenses/trip-expenses.module.js';
 import { Module } from '@nestjs/common';
+import { ReimbursementsModule } from '../reimbursements/reimbursements.module.js';
 import { TripsModule } from '../trips/trips.module.js';
 import { ReceivablesModule } from '../receivables/receivables.module.js';
 import { OperatorPaymentsModule } from '../operator-payments/operator-payments.module.js';
@@ -11,7 +12,7 @@ import { ReportsService } from './reports.service.js';
  * Exported for the WhatsApp financial summary.
  */
 @Module({
-  imports: [TripExpensesModule, TripsModule, ReceivablesModule, OperatorPaymentsModule],
+  imports: [ReimbursementsModule, TripExpensesModule, TripsModule, ReceivablesModule, OperatorPaymentsModule],
   controllers: [ReportsController],
   providers: [ReportsService],
   exports: [ReportsService],

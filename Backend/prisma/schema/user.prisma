@@ -1,6 +1,15 @@
 /// Staff accounts. Clients authenticate through the separate client portal and
 /// are NOT users — see client.prisma.
 model User {
+  reimbursements Reimbursement[] @relation("ReimbursementAgent")
+  reimbursementsCreated Reimbursement[] @relation("ReimbursementCreatedBy")
+  reimbursementsUpdated Reimbursement[] @relation("ReimbursementUpdatedBy")
+  reimbursementsDeleted Reimbursement[] @relation("ReimbursementDeletedBy")
+  reimbursementsRestored Reimbursement[] @relation("ReimbursementRestoredBy")
+  reimbursementsDecided Reimbursement[] @relation("ReimbursementDecidedBy")
+  reimbursementsPaid Reimbursement[] @relation("ReimbursementPaidBy")
+  reimbursementEvents ReimbursementEvent[] @relation("ReimbursementEventCreatedBy")
+
   transfersFrom TripTransfer[] @relation("TransferFrom")
   transfersTo TripTransfer[] @relation("TransferTo")
   transfersDecided TripTransfer[] @relation("TransferDecidedBy")

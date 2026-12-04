@@ -33,7 +33,8 @@ const ROLE_NAMES: Record<UserRole, string> = {
 /** The role's grant for one module, or undefined when the module is locked. */
 function grantFor(role: UserRole, module: Module): RoleGrant | undefined {
   if (role === UserRole.SUPER_ADMIN) {
-    return { reach: Reach.ALL, defaults: [...MODULE_BY_KEY[module].actions], optional: [] };
+    // A reimbursement is always an agent's own claim, including for the owner.
+    return { reach: Reach.ALL, defaults: MODULE_BY_KEY[module].actions.filter(a => module !== Module.REIMBURSEMENTS || a !== Action.CREATE), optional: [] };
   }
   return ROLE_GRANTS[role]?.[module];
 }

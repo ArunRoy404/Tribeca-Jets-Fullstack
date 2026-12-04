@@ -23,7 +23,7 @@ function setup() {
  const receivables={otherInvoiced:vi.fn(async()=>0),collectedBetween:vi.fn(async()=>({cash:0,fet:0,paymentCount:0})),stats:vi.fn(async()=>({outstanding:0})),uninvoiced:vi.fn(async()=>0)};
  const expenses={categoriesForTrips:vi.fn(async()=>({count:2,included:500,excluded:200,total:700,categories:[{category:'CATERING',label:'Catering',count:2,included:500,excluded:200,total:700}]}))};
  const settings={read:vi.fn(async()=>({companyName:'Example Air'})),documentBranding:vi.fn(async()=>({companyName:'Example Air',showLogo:false}))};
- const service=new ReportsService(trips as never,receivables as never,{stats:vi.fn(async()=>({outstanding:0}))} as never,settings as never,expenses as never);
+ const service=new ReportsService(trips as never,receivables as never,{stats:vi.fn(async()=>({outstanding:0}))} as never,settings as never,expenses as never,{movementTotals:vi.fn(async()=>({count:0,cents:0,unvalued:0}))} as never);
  return {service,trips,expenses,settings};
 }
 describe('B13 expenses in Reports',()=>{

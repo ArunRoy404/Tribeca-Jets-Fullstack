@@ -10,7 +10,7 @@ function setup() {
     figures: priceQuote({ basePrice: 20000, fetEnabled: true, fetRate: 0.075, lineItems: [], operatorCost: 16000 }, { beforeFet: 500000, afterFet: 0 }) };
   const trips = { reportRows: vi.fn().mockResolvedValue([trip]), reportCount: vi.fn().mockResolvedValue(1) };
   const receivables = { otherInvoiced: vi.fn().mockResolvedValue(1250.25), collectedBetween: vi.fn().mockResolvedValue({ cash: 100, fet: 7.5, paymentCount: 1 }), stats: vi.fn().mockResolvedValue({ outstanding: 1000 }), uninvoiced: vi.fn().mockResolvedValue(16125) };
-  const service = new ReportsService(trips as never, receivables as never, { stats: vi.fn().mockResolvedValue({ outstanding: 0 }) } as never, { read: vi.fn().mockResolvedValue({ companyName: 'Example Air' }) } as never);
+  const service = new ReportsService(trips as never, receivables as never, { stats: vi.fn().mockResolvedValue({ outstanding: 0 }) } as never, { read: vi.fn().mockResolvedValue({ companyName: 'Example Air' }) } as never, undefined, { movementTotals: vi.fn().mockResolvedValue({count:0,cents:0,unvalued:0}) } as never);
   return { service, trips, receivables };
 }
 describe('B11 other invoiced reporting', () => {

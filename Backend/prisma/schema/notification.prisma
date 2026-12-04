@@ -40,6 +40,9 @@ model Notification {
 /// What happened. A new kind is a value here and a call to `notify()` from
 /// the module where it happens.
 enum NotificationKind {
+  REIMBURSEMENT_SUBMITTED
+  REIMBURSEMENT_DECIDED
+  REIMBURSEMENT_PAID
   TRIP_TRANSFER_REQUESTED
   TRIP_TRANSFER_DECIDED
  FET_DUE_SOON

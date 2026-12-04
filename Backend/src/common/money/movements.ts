@@ -16,6 +16,7 @@ export const MovementKind = {
   OPERATOR_PAYMENT: 'OPERATOR_PAYMENT',
   /** Money out: a commission marked paid. */
   COMMISSION: 'COMMISSION',
+  REIMBURSEMENT: 'REIMBURSEMENT',
 } as const;
 export type MovementKind = (typeof MovementKind)[keyof typeof MovementKind];
 export const MOVEMENT_KINDS = Object.values(MovementKind) as [MovementKind, ...MovementKind[]];
@@ -27,6 +28,7 @@ export const DIRECTION_OF: Record<MovementKind, MovementDirection> = {
   CLIENT_PAYMENT: MovementDirection.IN,
   OPERATOR_PAYMENT: MovementDirection.OUT,
   COMMISSION: MovementDirection.OUT,
+  REIMBURSEMENT: MovementDirection.OUT,
 };
 
 /** What a ledger query narrows by. Each owner applies it to its own table. */

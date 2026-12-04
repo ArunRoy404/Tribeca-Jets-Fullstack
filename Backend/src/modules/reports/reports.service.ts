@@ -1,6 +1,7 @@
 import { companySlug } from '../../common/files/filename.js';
 import { TripExpensesService } from '../trip-expenses/trip-expenses.service.js';
 import { Action, Module, canDo } from '../../common/authorization/access.js';
+import { ReimbursementsService } from '../reimbursements/reimbursements.service.js';
 import { Injectable, Optional } from '@nestjs/common';
 import { paginate, type AuthenticatedUser } from '../../common/types/api.types.js';
 import { toPrismaPagination } from '../../common/dto/pagination.dto.js';
@@ -75,6 +76,7 @@ export class ReportsService {
     private readonly operatorPayments: OperatorPaymentsService,
     private readonly settings: SettingsService,
     @Optional() private readonly expenses?: TripExpensesService,
+    @Optional() private readonly reimbursements?: ReimbursementsService,
   ) {}
 
   /** The tiles and the financial summary for the window. */
@@ -102,6 +104,7 @@ export class ReportsService {
       /** By departure date: booked and flown trips leaving in the window. */
       ...money(tally),
       ...netMoney(tally),
+      ...(canDo(user.access,Module.REIMBURSEMENTS,Action.VIEW) ? {reimbursementsPaid: fromCents((await this.reimbursements!.movementTotals(user,{from:query.from,to:query.to,order:'desc'})).cents)} : {}),
       expensesIncluded: expenses?.included ?? null,
       expensesExcluded: expenses?.excluded ?? null,
       expensesByCategory: expenses?.categories ?? null,
@@ -174,6 +177,7 @@ export class ReportsService {
     const window = query.from && query.to ? windowFromDays(query.from, query.to) : null;
     const trips = await this.trips.reportRows(user, window);
     const otherInvoiced = await this.receivables.otherInvoiced(user, window);
+    const reimbursementsPaid = canDo(user.access,Module.REIMBURSEMENTS,Action.VIEW) ? fromCents((await this.reimbursements!.movementTotals(user,{from:query.from,to:query.to,order:'desc'})).cents) : undefined;
     const mayExpenses = canDo(user.access,Module.EXPENSES,Action.VIEW);
     const mayCommissions = seesCommissions(user);
     const expenses = mayExpenses ? await this.expenses?.categoriesForTrips(trips.map(t=>t.id)) : null;
@@ -203,6 +207,7 @@ export class ReportsService {
           expenses: expenses ?? undefined,
           totals: {
             otherInvoiced,
+            reimbursementsPaid,
             tripCount: tally.tripCount,
             revenue: tally.revenue,
             fet: fetTotal,
@@ -219,7 +224,8 @@ export class ReportsService {
       };
     }
     const columns: Column<ReportTrip | null>[] = [...[...OPERATION_COLUMNS, ...(mayExpenses ? EXPENSE_OPERATION_COLUMNS : []), ...(mayCommissions ? COMMISSION_OPERATION_COLUMNS : [])].map((col) => ({ ...col, value: (row: ReportTrip | null) => row ? col.value(row) : col.header === 'Trip' ? 'Other invoiced (no trip)' : null })),
-      { header: 'Other invoiced (no trip)', value: (row) => row === null ? otherInvoiced : null, numberFormat: MONEY_FORMAT }];
+      { header: 'Other invoiced (no trip)', value: (row) => row === null ? otherInvoiced : null, numberFormat: MONEY_FORMAT },
+      ...(reimbursementsPaid === undefined ? [] : [{header:'Reimbursements paid (overhead)',value:(row:ReportTrip|null)=>row===null?reimbursementsPaid:null,numberFormat:MONEY_FORMAT}])];
     let body = await toFile(query.format, columns, [...trips, null], 'Operations');
     if (expenses) {
       if (query.format === 'XLSX') body = await toMultiSheetXlsx([

@@ -29,7 +29,7 @@ describe('the role grants', () => {
 
   it('never let a referral agent into a staff module', () => {
     const agent = new Set(Object.keys(ROLE_GRANTS.REFERRAL_AGENT));
-    expect([...agent].sort()).toEqual([Module.COMMISSIONS, Module.REFERRALS].sort());
+    expect([...agent].sort()).toEqual([Module.COMMISSIONS, Module.REFERRALS, Module.REIMBURSEMENTS].sort());
   });
 
   it('give a broker no way to manage users or settings', () => {
@@ -59,7 +59,7 @@ describe('defaultGrants', () => {
 
   it('gives an administrator everything except the optional reset power', () => {
     const grants = defaultGrants(UserRole.ADMIN);
-    for (const definition of MODULES) expect(grants[definition.module]).toEqual(definition.actions.filter((action) => action !== Action.RESET_PASSWORD));
+    for (const definition of MODULES) expect(grants[definition.module]).toEqual(definition.actions.filter((action) => action !== Action.RESET_PASSWORD && (definition.module !== Module.REIMBURSEMENTS || action !== Action.CREATE)));
   });
 });
 
@@ -85,7 +85,7 @@ describe('resolveAccess', () => {
   it('gives the owner every action at every reach', () => {
     const access = resolveAccess(UserRole.SUPER_ADMIN, { TRIPS: [] });
     for (const definition of MODULES) {
-      expect(access[definition.module]).toEqual({ reach: Reach.ALL, actions: definition.actions });
+      expect(access[definition.module]).toEqual({ reach: Reach.ALL, actions: definition.actions.filter(action => definition.module !== Module.REIMBURSEMENTS || action !== Action.CREATE) });
     }
   });
 });

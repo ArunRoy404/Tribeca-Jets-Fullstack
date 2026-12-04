@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { ReimbursementsService } from '../reimbursements/reimbursements.service.js';
+import { Injectable, Optional } from '@nestjs/common';
 import {
   paginate,
   type AuthenticatedUser,
@@ -39,6 +40,7 @@ export class TransactionsService {
     private readonly receivables: ReceivablesService,
     private readonly operatorPayments: OperatorPaymentsService,
     private readonly commissions: CommissionsService,
+    @Optional() private readonly reimbursements?: ReimbursementsService,
   ) {}
 
   /** The kinds this user may read, each by its own module's per-person permission. */
@@ -47,6 +49,7 @@ export class TransactionsService {
     if (canDo(user.access, Module.RECEIVABLES, Action.VIEW)) kinds.add(MovementKind.CLIENT_PAYMENT);
     if (canDo(user.access, Module.OPERATOR_PAYMENTS, Action.VIEW)) kinds.add(MovementKind.OPERATOR_PAYMENT);
     if (canDo(user.access, Module.COMMISSIONS, Action.VIEW)) kinds.add(MovementKind.COMMISSION);
+    if (canDo(user.access, Module.REIMBURSEMENTS, Action.VIEW)) kinds.add(MovementKind.REIMBURSEMENT);
     return kinds;
   }
 
@@ -56,6 +59,8 @@ export class TransactionsService {
         return this.receivables.movements(user, filter, take);
       case MovementKind.OPERATOR_PAYMENT:
         return this.operatorPayments.movements(user, filter, take);
+      case MovementKind.REIMBURSEMENT:
+        return this.reimbursements!.movements(user, filter, take);
       default:
         return this.commissions.movements(user, filter, take);
     }
@@ -67,6 +72,8 @@ export class TransactionsService {
         return this.receivables.movementTotals(user, filter);
       case MovementKind.OPERATOR_PAYMENT:
         return this.operatorPayments.movementTotals(user, filter);
+      case MovementKind.REIMBURSEMENT:
+        return this.reimbursements!.movementTotals(user, filter);
       default:
         return this.commissions.movementTotals(user, filter);
     }

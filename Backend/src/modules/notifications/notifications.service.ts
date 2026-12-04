@@ -51,6 +51,7 @@ export interface Notice {
 
 /** The small label above an email's heading, per kind. */
 const EYEBROWS: Record<NotificationKind, string> = {
+  REIMBURSEMENT_SUBMITTED: 'Expense submitted', REIMBURSEMENT_DECIDED: 'Expense decision', REIMBURSEMENT_PAID: 'Expense reimbursed',
   TRIP_TRANSFER_REQUESTED: 'Trip transfer requested', TRIP_TRANSFER_DECIDED: 'Trip transfer decision',
   FET_DUE_SOON: 'FET due soon', FET_DUE: 'FET due today', FET_OVERDUE: 'FET overdue',
   [NotificationKind.FOLLOW_UP_DUE]: 'Follow-up due',
