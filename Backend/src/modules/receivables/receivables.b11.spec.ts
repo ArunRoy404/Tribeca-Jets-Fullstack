@@ -74,7 +74,7 @@ describe('B11 standalone invoices', () => {
     const { service, prisma } = setup();
     await service.findAll(user, queryInvoicesSchema.parse({ search: 'Catering', withoutTrip: 'true' }));
     const where = prisma.invoice.findMany.mock.calls[0][0].where;
-    expect(where.AND[1]).toEqual({ OR: [{ trip: { assignedBrokerId: 'broker' } }, { tripId: null, client: { assignedBrokerId: 'broker' } }] });
+    expect(where.AND[1]).toEqual({ OR: [{ tripId: { not: null }, trip: { assignedBrokerId: 'broker' } }, { tripId: null, client: { assignedBrokerId: 'broker' } }] });
     expect(where.AND[3]).toEqual({ tripId: null });
     expect(where.AND[5].OR).toBeDefined();
   });

@@ -201,8 +201,9 @@ export class ReceivablesService {
    * `where`"). Put both in one `AND`, as `findAll` does.
    */
   private scope(user: AuthenticatedUser): Prisma.InvoiceWhereInput {
+    // Prisma drops an empty ALL-reach relation filter inside OR; retain the trip branch.
     return { OR: [
-      { trip: this.trips.visibleWhere(user) },
+      { tripId: { not: null }, trip: this.trips.visibleWhere(user) },
       { tripId: null, client: this.clients.visibleWhere(user) },
     ] };
   }
