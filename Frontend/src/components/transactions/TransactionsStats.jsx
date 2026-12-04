@@ -23,6 +23,7 @@ export default function TransactionsStats() {
     { label: "NET", value: money(data?.net), tone: "foreground" },
     { label: "CLIENT PAYMENTS", value: count("CLIENT_PAYMENT"), tone: "success" },
     { label: "OPERATOR PAYMENTS", value: count("OPERATOR_PAYMENT"), tone: "warning" },
+    ...(data?.byKind?.REIMBURSEMENT ? [{ label: "REIMBURSEMENTS PAID", value: count("REIMBURSEMENT"), tone: "warning" }] : []),
     { label: "COMMISSIONS PAID", value: count("COMMISSION"), tone: "info" },
   ];
 

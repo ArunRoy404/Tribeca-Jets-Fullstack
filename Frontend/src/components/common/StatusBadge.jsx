@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
 const STATUS_TONES = {
+  "More information required": "warning",
   Included: "success",
   Excluded: "outline",
   Confirmed: "info",

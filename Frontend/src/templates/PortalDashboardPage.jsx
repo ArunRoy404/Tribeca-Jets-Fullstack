@@ -1,5 +1,6 @@
 "use client";
 
+import ReimbursementStats from "@/components/reimbursements/ReimbursementStats";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import Reveal from "@/components/common/Reveal";
@@ -51,6 +52,7 @@ export default function PortalDashboardPage() {
         <PortalCommissionStats />
       </section>
 
+      <ReimbursementStats portal/>
       <Reveal className="w-full">
         <RecentReferrals />
       </Reveal>

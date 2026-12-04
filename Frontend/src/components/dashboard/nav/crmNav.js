@@ -52,6 +52,7 @@ export const CRM_SECTIONS = [
   {
     label: "Finance",
     items: [
+      { label: "Reimbursements", icon: "nav-receivables", href: "/dashboard/reimbursements", module: Module.REIMBURSEMENTS },
       { label: "Expenses & Receipts", icon: "nav-receivables", href: "/dashboard/expenses", module: Module.EXPENSES },
       { label: "FET Accounting", icon: "nav-receivables", href: "/dashboard/fet-accounting", module: Module.FET },
       { label: "Invoices", icon: "nav-receivables", href: "/dashboard/invoices", module: Module.RECEIVABLES },

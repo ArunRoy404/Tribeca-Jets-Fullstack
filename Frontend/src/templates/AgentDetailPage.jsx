@@ -1,6 +1,10 @@
 "use client";
 
 import { use, useMemo, useState } from "react";
+import { useUser } from "@/hooks/users";
+import ReimbursementList from "@/components/reimbursements/ReimbursementList";
+import { usePermissions } from "@/hooks/common/usePermissions";
+import { Module, Action } from "@/lib/access";
 import ReferredClients from "@/components/referrals/ReferredClients";
 import CommonCard from "@/components/common/CommonCard";
 import AgentDetailHeader from "@/components/leads-agents/AgentDetailHeader";
@@ -35,6 +39,7 @@ import { useRouter } from "next/navigation";
  */
 export default function AgentDetailPage({ params }) {
   const router = useRouter();
+  const {canAccess}=usePermissions();
   const unwrappedParams = use(params);
   const rawId = decodeURIComponent(unwrappedParams?.agentId || "");
 
@@ -52,6 +57,7 @@ export default function AgentDetailPage({ params }) {
     { enabled: Boolean(rawId) },
   );
 
+  const person = useUser(rawId);
   const agent = useMemo(() => {
     const row = (data ?? []).find((a) => a?.id === rawId);
     return row ? toAgentRow(row) : null;
@@ -62,7 +68,9 @@ export default function AgentDetailPage({ params }) {
     return rows.map((client) => toLeadRow(client));
   }, [leadsData?.data]);
 
-  if (isPending && !data) {
+  if (person.data?.role === "REFERRAL_AGENT") return <div className="p-4 sm:p-6 flex flex-col gap-5"><h2 className="text-xl font-semibold">{person.data.firstName} {person.data.lastName}</h2><ReferredClients referredByUserId={rawId}/>{canAccess(Module.REIMBURSEMENTS,Action.VIEW)&&<ReimbursementList agentId={rawId}/>}</div>;
+
+  if ((isPending && !data) || person.isPending) {
     return (
       <div className="p-4 sm:p-6">
         <TableStatus isLoading={isPending} error={error} onRetry={refetch} />
@@ -127,6 +135,7 @@ export default function AgentDetailPage({ params }) {
             />
           </div>
 
+          {canAccess(Module.REIMBURSEMENTS,Action.VIEW)&&<ReimbursementList agentId={rawId}/>}
           {/* Section 3: Bottom 2-Column Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start w-full">
             <AgentAssociatedTrips agentId={rawId} />

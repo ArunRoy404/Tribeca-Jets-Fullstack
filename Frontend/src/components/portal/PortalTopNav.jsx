@@ -5,9 +5,9 @@ import { useCurrentUser } from "@/hooks/auth";
 import { toDisplayUser } from "@/lib/user";
 import { portalTitleFor } from "./portalNav";
 
-/** The CRM's header, with the portal's titles and without the desk's bell. */
+/** The shared header with portal titles and the partner's own notification bell. */
 export default function PortalTopNav() {
   const { data: user, isLoading } = useCurrentUser();
 
-  return <TopNav user={toDisplayUser(user, { isLoading })} titleFor={portalTitleFor} showNotifications={false} />;
+  return <TopNav user={toDisplayUser(user, { isLoading })} titleFor={portalTitleFor} showNotifications notificationViewAll={false} />;
 }

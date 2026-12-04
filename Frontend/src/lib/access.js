@@ -12,6 +12,7 @@
  */
 
 export const Module = {
+  REIMBURSEMENTS: "REIMBURSEMENTS",
   EXPENSES: "EXPENSES",
   FET: "FET",
   DASHBOARD: "DASHBOARD",

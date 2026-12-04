@@ -151,6 +151,7 @@ export function toFinancialSummary(summary) {
   if (!summary) return [];
   return [
     { label: "Other invoiced (no trip)", value: formatMoney(summary?.otherInvoiced), tone: "info" },
+    ...(summary?.reimbursementsPaid == null ? [] : [{label:"Reimbursements paid (overhead)",value:formatMoney(summary.reimbursementsPaid),tone:"destructive"}]),
     { label: "Total Revenue", value: formatMoney(summary?.revenue), tone: "success" },
     { label: "Total FET Collected", value: formatMoney(summary?.collected?.fet), tone: "info" },
     { label: "Cash Collected", value: formatMoney(summary?.collected?.cash), tone: "success" },

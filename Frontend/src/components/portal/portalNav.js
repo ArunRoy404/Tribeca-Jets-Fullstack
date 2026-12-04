@@ -17,12 +17,14 @@ export const PORTAL_SECTIONS = [
       { label: "Submit Referral", icon: "nav-quotes", href: "/portal/submit" },
       { label: "My Referrals", icon: "nav-leads-agents", href: "/portal/referrals" },
       { label: "Commissions", icon: "nav-commissions", href: "/portal/commissions" },
+      { label: "Expenses", icon: "nav-receivables", href: "/portal/expenses", module: "REIMBURSEMENTS" },
       { label: "Resources", icon: "nav-itineraries", href: "/portal/resources" },
     ],
   },
 ];
 
 const TITLES = {
+  "/portal/expenses": "Expenses",
   "/portal": "Dashboard",
   "/portal/submit": "Submit Referral",
   "/portal/referrals": "My Referrals",

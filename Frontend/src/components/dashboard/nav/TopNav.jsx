@@ -7,6 +7,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 
 const routeNameMap = {
   "/dashboard": "Dashboard",
+  "/dashboard/reimbursements": "Reimbursements",
   "/dashboard/trips": "Trips",
   "/dashboard/trips/new": "New Trip",
   "/dashboard/schedule": "Schedule",
@@ -74,7 +75,7 @@ function getRouteTitle(pathname) {
  * default to the CRM's — the partner portal (#11) passes its own titles and
  * hides the bell, which carries desk notifications an agent has no part in.
  */
-export default function TopNav({ user, titleFor = getRouteTitle, showNotifications = true, assistant }) {
+export default function TopNav({ user, titleFor = getRouteTitle, showNotifications = true, notificationViewAll = true, assistant }) {
   const pathname = usePathname();
   const routeTitle = titleFor(pathname);
 
@@ -88,7 +89,7 @@ export default function TopNav({ user, titleFor = getRouteTitle, showNotificatio
       </div>
       <div className="flex items-center gap-2 sm:gap-4 shrink-0">
         {assistant}
-        {showNotifications && <NotificationPopover />}
+        {showNotifications && <NotificationPopover showViewAll={notificationViewAll} />}
         {/* Below `md` the sidebar footer carries the profile instead, so the
             two never appear together. */}
         <div className="hidden md:flex">

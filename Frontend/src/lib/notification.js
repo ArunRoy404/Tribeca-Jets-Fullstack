@@ -3,6 +3,9 @@ import { formatTimestamp } from "@/lib/archive";
 
 /** How each kind reads in the bell. The wire value is the backend's enum. */
 const KINDS = {
+  REIMBURSEMENT_SUBMITTED: { label: "Expense submitted", tone: "info" },
+  REIMBURSEMENT_DECIDED: { label: "Expense decision", tone: "info" },
+  REIMBURSEMENT_PAID: { label: "Expense reimbursed", tone: "success" },
   FOLLOW_UP_DUE: { label: "Follow-up due", tone: "info" },
   INVOICE_DUE: { label: "Invoice due", tone: "info" },
   INVOICE_OVERDUE: { label: "Invoice overdue", tone: "destructive" },
@@ -27,7 +30,7 @@ const KINDS = {
 export function toNotification(row) {
   const kind = KINDS[row?.kind] ?? { label: "Notice", tone: "info" };
   const link =
-    typeof row?.link === "string" && row.link.startsWith("/dashboard/")
+    typeof row?.link === "string" && (row.link.startsWith("/dashboard/") || row.link.startsWith("/portal/"))
       ? row.link
       : null;
   return {

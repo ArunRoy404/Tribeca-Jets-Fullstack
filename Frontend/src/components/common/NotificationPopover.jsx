@@ -32,7 +32,7 @@ const TABS = { NOTIFICATIONS: "notifications", TASKS: "tasks" };
  * counts both. Opening a notification marks it read and goes to its page;
  * "View all" opens the full list.
  */
-export default function NotificationPopover() {
+export default function NotificationPopover({ showViewAll = true }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState(TABS.NOTIFICATIONS);
@@ -168,7 +168,7 @@ export default function NotificationPopover() {
                 ))}
               </div>
             )}
-            <div className="flex items-center justify-between p-3 border-t border-border bg-secondary/30">
+            {showViewAll && <div className="flex items-center justify-between p-3 border-t border-border bg-secondary/30">
               <button
                 type="button"
                 onClick={() => go("/dashboard/notifications")}
@@ -177,7 +177,7 @@ export default function NotificationPopover() {
                 View all notifications
                 <ArrowRight className="size-3.5" />
               </button>
-            </div>
+            </div>}
           </>
         ) : (
           <TasksDuePanel

@@ -13,11 +13,12 @@ import { personName } from "@/lib/lead";
 
 const DASH = "—";
 
-export const MOVEMENT_KINDS = ["CLIENT_PAYMENT", "OPERATOR_PAYMENT", "COMMISSION"];
+export const MOVEMENT_KINDS = ["CLIENT_PAYMENT", "OPERATOR_PAYMENT", "COMMISSION", "REIMBURSEMENT"];
 const KIND_LABELS = {
   CLIENT_PAYMENT: "Client Payment",
   OPERATOR_PAYMENT: "Operator Payment",
   COMMISSION: "Commission",
+  REIMBURSEMENT: "Reimbursement",
 };
 export const formatMovementKind = (v) => (v ? (KIND_LABELS[v] ?? v) : DASH);
 
@@ -30,6 +31,8 @@ function sourceHref(movement) {
       return `/dashboard/invoices?invoice=${id}`;
     case "OPERATOR_PAYMENT":
       return `/dashboard/operator-payments?bill=${id}`;
+    case "REIMBURSEMENT":
+      return `/dashboard/reimbursements/${id}`;
     case "COMMISSION":
       return `/dashboard/commissions?commission=${id}`;
     default:
