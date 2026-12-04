@@ -1,0 +1,39 @@
+B15a referral-agent reimbursements
+Done 1: REIMBURSEMENTS catalogue/roles; agent VIEW/CREATE OWN; staff CREATE locked, including owner.
+Done 2: submit/edit/resubmit/withdraw with required own PDF/JPG/PNG receipt and own live referral validation.
+Done 3: lower/full approval, decline, request-info and reopen; conditional writes prevent duplicate decisions.
+Done 4: pay approved amount once; required date/method, optional reference; undo retains the history.
+Done 5: immutable events, scoped vouched receipt bytes, masked desk actors and no desk metadata in partner responses.
+Done 6: separate OUT movement and permission-filtered Transactions totals; Reports summary, CSV/XLSX/PDF cash figure.
+Done 7: portal list/cards/forms/detail/history, expense stats, nav and working notification bell links.
+Done 8: desk tabs/filters/cards/export/detail/actions/confirmation, archive trail and agent-specific list.
+Done 9: hand-written migration sorts after B14b; restored tribeca_jets into tribeca_b15a_check and deployed there.
+Done 10: copy schema diff empty; API started via node dist/main; 56 live API assertions passed across the workflow and latest-build checks; test API stopped.
+Done 11: no Markdown, Postman, commission calculation or trip-profit changes.
+Decisions: company calendar day governs future-date checks and current-month/year statistics.
+Decisions: PATCH and withdraw require CREATE; restore requires ARCHIVE; withdrawal preserves its current status.
+Decisions: unchanged filed receipts/referrals are not revalidated on an edit-form resend.
+Mismatch found/fixed: existing agent detail supported only brokers; referral-agent identity now opens its own view/list.
+Consequence of existing grant rules: staff cannot grant agent CREATE because they cannot hold it; the owner can.
+Existing stored permission sets receive no automatic new grants, as required by the brief.
+Transitions (all paths below start /reimbursements):
+POST / : null -> PENDING; CREATE; submitting agent only.
+PATCH /:id : INFO_REQUESTED -> PENDING; CREATE; owning agent; response becomes the event note.
+PATCH /:id : PENDING -> PENDING event only with response; CREATE; otherwise audit only.
+POST /:id/withdraw : open -> archived, status retained; CREATE; owning agent; withdrawal event.
+POST /:id/restore : archived -> live, status retained; ARCHIVE; restoration event and audit.
+POST /:id/approve : PENDING -> APPROVED; APPROVE; lower amount needs a note, never higher.
+POST /:id/decline : PENDING or INFO_REQUESTED -> DECLINED; APPROVE; note required.
+POST /:id/request-info : PENDING -> INFO_REQUESTED; APPROVE; note required.
+POST /:id/reopen : DECLINED -> PENDING; APPROVE; note required.
+POST /:id/pay : APPROVED -> PAID; PAY; amount copied from approvedAmount.
+POST /:id/unpay : PAID -> APPROVED; PAY; note required; payment columns cleared.
+Notifications: REIMBURSEMENT_SUBMITTED -> active APPROVE holders on submission and information resubmission.
+Notifications: REIMBURSEMENT_DECIDED -> owning agent on approve/decline/request-info/reopen/unpay; decision note visible.
+Notifications: REIMBURSEMENT_PAID -> owning agent when the payment is recorded.
+Checks: backend 147 test files / 1,672 tests passed; lint 0 findings; tsc 0 errors; compiled build passed.
+Checks: frontend lint 0 findings; build passed, 53 static pages generated (67 app-route entries).
+Checks: 4 notification-link mapping assertions passed, including portal navigation and external-URL refusal.
+Final full run initially exposed 6 older Reports-fixture failures; fixtures now inject the new owner and all pass.
+Limits: browser interaction/visual checks not run; Postman deliberately deferred.
+Nothing committed or pushed; migration applied only to throwaway copy, never tribeca_jets or tribeca_postman; no .env edited.
