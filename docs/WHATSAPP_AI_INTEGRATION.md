@@ -8,6 +8,28 @@
 
 ## 1. Overview & Business Value
 
+### Shared engine and Ask AI (B15b, reviewed 4 December 2026)
+
+`modules/ai/` now owns the Responses adapter (`store: false`), five-request
+loop and namespaced Redis memory. WhatsApp calls that loop while retaining
+its original phone verification, CONFIRM/proposal flow, documents, prefixes
+and audit behavior. Its existing tests are unchanged.
+
+The staff header's Ask AI uses the same engine with the asking person's
+permissions/reach and 27 read tools, including how-to guides and the finance
+tools recorded in the builder's launcher scope. It cannot dispatch documents,
+proposals or `set_my_timezone`. New finance tools return explicit safe fields;
+money formatting converts dollars to integer cents, and own rates need no UUID.
+Page context accepts known labels only. All tool safety rules in AGENTS.md apply.
+
+Ask AI has its own default-off switch (`whatsapp_settings.askAiEnabled`),
+Super Admin password-on/session-off, independent of WhatsApp. No key means
+disabled. Accountant and referral agents are refused. Memory uses
+`ask-ai:memory:<userId>`, six exchanges/30 minutes, user/final text only;
+reset clears it. Audit retains tools/outcome, never conversation text.
+The keyword engine is gone; web writes/documents wait on a separate decision.
+Review uses a local fake provider; real OpenAI integration approval is pending.
+
 A conversational WhatsApp AI executive assistant connected directly to the Tribeca Jets Command Center NestJS backend. It empowers the Super Admin to monitor flights, review desk financial KPIs, approve/decline trips, look up clients, capture leads, and download branded PDF itineraries/quotes directly inside WhatsApp without logging into the desktop web dashboard.
 
 ---
@@ -334,8 +356,8 @@ The webhook acts as the active Super Admin with the verified sending
 number, checking the account on each message. The lost-phone switch lives
 in `whatsapp_settings` and on Settings › WhatsApp & AI. Turning it off
 requires only the Super Admin session. `GET /api/health` reports whether the panel has a
-readable OpenAI key and a model. Ask Anything continues to use its own
-CRM-backed service.
+readable OpenAI key and a model. Since B15b, Ask Anything uses the shared
+engine through its own staff-scoped, read-only service and independent switch.
 
 The first migration creates the settings and verification fields. The
 switch migration copies its existing value out of company settings.

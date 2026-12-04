@@ -1505,6 +1505,31 @@ The Super Admin runs the CRM over WhatsApp (16 Nov 2026, plan in
   or an earlier reply treated as current CRM data. A missing fact is not on
   file; a failed tool is not an empty result.
 
+**Ask AI runs on the same engine** (B15b, reviewed 4 Dec 2026).
+`modules/ai/` owns the provider adapter, bounded loop and namespaced memory;
+WhatsApp keeps its phone gates, proposals, documents and confirmations. Ask AI
+uses the asking staff member's own access and reach, read tools only (explicit
+`read: true`, no proposals, documents or own-account writes), plus `how_to`.
+Every tool and data rule above applies unchanged. New finance read tools use
+their owning services and explicit fields; dollar amounts go through cents
+before `formatDollars`. Own commission rates default to the caller's id.
+
+`whatsapp_settings.askAiEnabled` is independent of the WhatsApp switch and off
+by default. Only Super Admin changes it: password and configured OpenAI key
+to enable, session only to disable. Staff status reveals only enabled; off or
+missing key gives 409 on ask. Accountant and referral-agent logins cannot use
+any assistant route. Ask/reset act on the caller's own conversation, requiring
+no module action; ask has a per-user 20/minute cost guard.
+
+Memory is `ask-ai:memory:<userId>`: at most six user/final-answer exchanges,
+30-minute TTL, no tool calls/results; reset/new and the reset route clear it.
+Every answer audits tool names and outcome only, never question/answer text;
+reset audits likewise. `store: false` remains mandatory. Page context is a
+catalogue label, never arbitrary instructions, record ids or fetched records.
+The keyword engine is deleted. The header is hidden while off; answers use
+escaped text with limited Markdown and permission-gated reference links.
+Web actions and document delivery wait on a separate decision.
+
 ## A timeline is two sources merged, and the merge is a pure function
 
 The client asked for a notes timeline; half of it was already in `audit_logs`.

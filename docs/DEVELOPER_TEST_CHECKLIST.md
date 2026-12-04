@@ -740,3 +740,41 @@ screens after the pending migrations are deployed. Postman is deferred.
   link to the portal with no desk View all; decision notes and paid notice show.
 - [ ] Check list, detail, receipt, form and confirmations at 375/768/1440 px;
   no horizontal overflow and all timestamps use 24-hour time.
+
+## B15b — Ask AI shared engine (reviewed 4 Dec 2026)
+
+Use the migrated review copy and a local fake provider for these checks until
+Ari approves the integration. Do not send a real CRM question to OpenAI.
+
+- [ ] Default off: no header button or keyboard-opened panel; staff status
+  returns only enabled=false and ask answers 409. Accountant and referral
+  agents get 403 on status, suggestions, ask and reset.
+- [ ] Settings → WhatsApp & AI → Ask AI: only Super Admin sees/uses its
+  switch. On requires current password and configured key; wrong/missing
+  password and missing key fail. Off needs no password. Switching Ask AI
+  leaves the WhatsApp switch unchanged; the header reflects the new status.
+- [ ] As a broker, ask for clients and invoices: only their reached records
+  return. Compare with ALL reach. A tool without module VIEW returns a
+  refusal; commission history also needs EDIT. No documents, proposals or
+  own-timezone writes can dispatch from Ask AI, even if requested directly.
+- [ ] Ask for expenses/reimbursements: $420.05 stays $420.05, approved
+  amounts retain cents and an absent approval stays blank. Ask for “my
+  commission rates” without supplying a UUID; use the caller's current rates.
+- [ ] Ask a workflow question; how_to returns the existing guide. Ask about
+  current CRM data after changing it: tools reread it, never guess from a
+  prior answer. Failed tools are explained as failures, never zero.
+- [ ] At 375/768/1440 px, send enough questions for scrolling. New questions
+  and answers scroll into view, Thinking shows during the request, the input
+  stays usable and the panel stays within the viewport. Errors show API words.
+- [ ] Verify bold, bullets and line breaks; HTML stays text. TJ/Q/INV/COM
+  links open scoped list searches only with the target module's VIEW.
+- [ ] New conversation and typed reset/new clear the panel and Redis memory.
+  Different users keep separate six-exchange/30-minute memories; tool payloads
+  are absent. Sign out/in: the browser shows none of the previous user's turns.
+- [ ] Ask/reset audits contain tool names/outcome only, never question/answer
+  text. With the fake provider unavailable or five rounds exhausted, record
+  unavailable/too_many_steps and keep those responses out of memory.
+- [ ] Check the 20/minute per-user cost refusal and that another user's
+  allowance is independent. The switch ends off after testing.
+- [ ] WhatsApp still handles confirmations, cancellation, document delivery,
+  phone memory and history as before; existing WhatsApp tests remain unchanged.

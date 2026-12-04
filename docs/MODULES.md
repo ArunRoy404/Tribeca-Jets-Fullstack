@@ -63,7 +63,7 @@ set of broken joins the day the real table arrives.
 | 24 | **Dashboard** | ✅ Done (28 Sep) — tiles, priorities, activity; lists read the owning modules | Nearly everything — built last |
 | 25 | **Client Portal** | 🟡 Built & ready for owner test | Trips, Quotes, Documents |
 | 26 | **Settings / Import / Export / Backup** | ✅ Settings done 8 Oct (owner tested); 🟡 Import hidden, Export not connected — see the settings map below | Users, Uploads; every module in the map reads it |
-| 27 | **AI Assistant** | Stub only | All |
+| 27 | **AI Assistant** | B15b reviewed 4 Dec 2026; hidden until approved/enabled | Shared AI engine, module-owned read tools, Settings, Redis |
 | 28 | **Uploads** | ✅ Done | — (built out of order; see below) |
 | 29 | **Notes / Timeline** | ✅ Done — Clients, Trips, Referrals, Flights | Clients, Users (built out of order; adjustment #5) |
 | 30 | **Client Credits** | ✅ Done | Clients, Trips (built out of order; adjustment #9) |
@@ -741,7 +741,8 @@ Quotes · View money, rather than published in these defaults.
 | Warning before logout, show warning (Security) | Auth — `IdleLogoutWatcher` via `/auth/me` → `session` | — | ✅ |
 | Require 2FA for admins (Security) | Auth — sign-in (SUPER_ADMIN and ADMIN) | — | ✅ |
 | WhatsApp assistant on/off (WhatsApp & AI, 20 Nov) | `WhatsappService`'s incoming-message gate reads `whatsapp_settings.assistantEnabled` | Off by default | 🔍 8c awaiting review |
-| OpenAI key and model (WhatsApp & AI, 20 Nov) | `WhatsappSettingsService.ai()` supplies the bot, CLI and health readiness | Assistant reports unavailable | 🔍 8a awaiting review |
+| OpenAI key and model (WhatsApp & AI, 20 Nov) | `WhatsappSettingsService.ai()` supplies the shared provider for WhatsApp, Ask AI, CLI and health readiness | Assistant reports unavailable; Ask AI status false without key | ✅ B15b shared reader reviewed |
+| Ask AI on/off (`askAiEnabled`, WhatsApp & AI, B15b) | `AssistantService.status/ask`; staff header reads `/assistant/status`; Super Admin password-on/session-off | Off until approved; independent of WhatsApp | ✅ B15b |
 | Meta token, app secret, verify token, phone number ID and Graph version | `WhatsappSettingsService.current()` supplies the webhook, sender and link flow | Webhook 404, link-code send 400 | 🔍 8a awaiting review |
 | Super Admin's verified phone | `WhatsappService` checks the account on each message | Message silently dropped | 🔍 8a awaiting review |
 | **Company timezone** (Company & Branding, default `America/New_York`) | WhatsApp assistant ✅; broker rates/effective-day picker and booking-rate lookup ✅ B14a; transfer booking-rate lookup and commission-history effective day ✅ B14b; reimbursement future-date checks and month/year cash statistics ✅ B15a; other desk rules (`todayUtc()`) ⬜ | UTC for remaining desk rules | 🟡 |
@@ -765,8 +766,23 @@ When a row is wired, mark it ✅ here and move its line in
 
 ### 27. AI Assistant
 
-Currently four hardcoded suggestion strings. The scope doc describes an
-in-app assistant answering questions about the desk's own data.
+**B15b reviewed 4 Dec 2026.** Read-only questions about the caller's scoped
+records and workflow guides use the shared `modules/ai/` loop and provider.
+The old keyword engine and private Prisma queries are removed. The 27 tools
+are pinned in tests, including the later finance tools recorded in the
+builder's launcher scope. They recheck permissions and call owning services;
+only explicit safe fields are sent. Page context is a known label only.
+
+Settings › WhatsApp & AI has its independent, default-off Ask AI switch;
+only Super Admin enables it with a password and configured key. Staff see the
+button only while enabled; Accountant and referral agents are refused. Per-user
+six-exchange memory expires after 30 minutes; reset clears it. Questions audit
+tool names/outcome without text. Answers support escaped bold/bullets and
+permission-gated TJ/Q/INV/COM search links, with after-render scrolling.
+
+Hidden until Ari approves and the owner enables it. Web actions/document
+delivery await a separate decision; final Postman capture and owner screen
+sign-off remain. Fake-provider HTTP/browser verification sends no data to OpenAI.
 
 ### 28. Uploads ✅
 

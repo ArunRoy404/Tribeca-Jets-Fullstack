@@ -276,6 +276,9 @@ appear in the CRM at all. The old Ask AI, which matched keywords and gave
 the poor answers you reported, has been removed rather than left running.
 When you switch it on, it can only read: it answers questions but makes
 no changes and sends no documents.
+It can also read permitted trip costs, reimbursement claims, current broker
+rates, commission-history references and transfer statuses. These use the
+same screen permissions; financial answers preserve the amounts on file.
 
 
 3. ANSWERS TO YOUR QUESTIONS

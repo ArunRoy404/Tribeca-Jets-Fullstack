@@ -2033,8 +2033,12 @@ it should is the open question in [CLIENT_ADJUSTMENTS.md](CLIENT_ADJUSTMENTS.md)
 
 | Feature | Unblocked by |
 |---|---|
-| "Ask Anything" in the header | **AI Assistant (#27)** |
 | A daily brief by email | **A scheduled job** — nothing in the system runs on a timer yet |
+
+**B15b dependant working · 4 Dec 2026:** Ask AI is wired into every staff
+header through the shared engine. Its button is deliberately hidden until
+integration approval and the independent Settings switch, rather than waiting
+on an unbuilt module. See the Assistant working/hidden lists below.
 
 **Deferred by decision:** the sparkline graphs the design drew on each tile.
 They were static images — a trend nobody computed — so they are gone rather
@@ -2065,6 +2069,12 @@ role.
 ---
 
 ## 26. Settings / Import / Export / Backup — Settings ✅, Import/Export 🟡 *(screens 6 Oct, API 7 Oct, signed off 8 Oct 2026)*
+
+**B15b dependant working · 4 Dec 2026:** WhatsApp & AI exposes independent
+Ask AI and WhatsApp switches. Ask AI defaults off, needs the Super Admin's
+password and configured OpenAI key to enable, disables without a password,
+audits the switch, and refreshes the header's staff-only status query. The
+shared key/model reader serves both assistants; no new credential or env flag.
 
 **Feedback B10 (3 Dec 2026, built; migration/live verification deferred):** Removes the two unused channel controls from schema, DTO, view and fixtures after preserving the old email value in the migration. Notification descriptions now name their readers and recipients. Timing options match the strict server choices: quote 1/2/4/12/24 hours, payment 0/1/3/7 days, follow-up 0/15/60/1440 minutes; payment 0 reads “Only on the due date”.
 
@@ -2209,12 +2219,43 @@ has five sections, the open one in the URL (`?section=`).
 
 ## 27. AI Assistant 🟡 *(built 29 Oct 2026 as review row #34 — ready for owner test)*
 
+**B15b reviewed · 4 Dec 2026 — working behind a default-off switch:**
+
+- Shared `modules/ai/` provider, five-request loop and namespaced memory,
+  used by WhatsApp without changing its phone/proposal/document behavior.
+- Staff-only status/suggestions/ask/reset; Accountant and referral agents
+  refused. Ask is permissionless as an own-conversation action, cost-limited
+  to 20 per user/minute; every tool rechecks its own module action and reach.
+- 27 read tools including `how_to` and the B13–B15a finance reads recorded in
+  the builder's launcher scope. Explicit result fields exclude sensitive
+  passenger/bank data. Finance amounts retain cents; own rates default to the
+  caller. Context accepts known page labels, with no record lookup or raw text.
+- Six exchanges/30 minutes per user; only user/final answer text, `store:false`,
+  no saved tool arguments/results. Reset/new clear memory. Asked/reset audits
+  contain tool names/outcome only, never conversation text.
+- Header hidden while disabled; safe bold/bullets/text, permission-gated
+  TJ/Q/INV/COM reference links, pending/error states, New conversation and
+  after-render autoscroll. Browser state clears on session teardown.
+- Removed: keyword answers, private Prisma queries and old link-list response.
+  Replaced by the shared read-only agent and the `how_to` workflow-guide tool;
+  starter suggestions remain. No fallback to the old engine.
+
+**Hidden / waiting:**
+
+| Piece | What enables it |
+|---|---|
+| Ask AI header button while off | Ari's integration approval, then Super Admin enabling Ask AI with password and configured OpenAI key |
+| Web write proposals / document delivery | Separate product decision; WhatsApp retains these capabilities |
+| Real-provider verification, owner screen sign-off, Postman examples | Integration approval / final validation pass; review uses a local fake provider only |
+
 **B2 · 27 Nov 2026:** Ask AI is beside the notification bell in the staff TopNav, opening the same panel and retaining the keyboard shortcut; the floating bottom trigger is removed. Header height is `h-9 sm:h-11`; mobile is icon-only. Portal header remains unchanged. Layout classes reviewed at 375 / 768 / 1440 px; browser checks deferred.
 
 Built on 29 Oct: `GET /assistant/suggestions` and `POST /assistant/ask`
 (`Backend/src/modules/assistant/`, `@StaffOnly()`), answering within the
 caller's reach and money permission; the header's **Ask Anything** popover
 (`AskAnythingPopover.jsx`). HANDOFF.md, Part 1, has the detail.
+
+That original keyword-backed answer path was replaced in B15b as described above.
 
 - **9 Nov 2026 (client feedback 4.1):** the popover moved from the
   Dashboard into `app/dashboard/layout.js`, so it is on every CRM screen,
@@ -2230,6 +2271,9 @@ Plan and progress: `docs/WHATSAPP_AI_INTEGRATION.md`. Rules: AGENTS.md,
 **Working**
 - `GET /api/webhooks/whatsapp` — Meta's verification, echoes the challenge
   as plain text when the verify token matches.
+- **B15b dependant working:** WhatsApp now calls the shared AI loop/client/
+  memory; the compatibility wrapper preserves Redis phone keys and existing
+  tests. Ask AI independently uses read tools as its own caller, never a phone.
 - `POST /api/webhooks/whatsapp` — refused (401) unless signed by the app
   secret; reads messages leniently; answers at once.
 - The gates in `WhatsappService`: configured, Settings switch on, sender

@@ -15,6 +15,14 @@ for a review, and how the owner likes to work, is in
 
 ## Part 1 — Where we are
 
+- **B15b reviewed on current `roy` (4 Dec 2026), fixes committed as API/docs:** corrected
+  expense/reimbursement AI money formatting, made own broker rates callable
+  without a UUID, and restricted model page context to known labels. Shared
+  WhatsApp behavior retained; fake-provider verification sends no CRM data
+  to OpenAI. Fresh `tribeca_review`: migration chain applied, no drift;
+  88 live and 44 browser assertions. Backend 149 files / 1,718 tests, lints,
+  tsc and 53-page frontend build green. Findings/Postman work: B15b report.
+
 - **B15a reviewed on current `roy` (4 Dec 2026), fixes committed as API/web/docs:** repaired
   All/Archived exports, gated direct expense forms, guarded unsaved changes,
   made confirmations reviewable with inline errors, and routed picked-file /

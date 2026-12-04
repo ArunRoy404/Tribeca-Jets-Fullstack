@@ -31,3 +31,63 @@ CHECKS: tribeca_b15b_check migrated successfully; Prisma schema diff empty; node
 LIMITATION: Real OpenAI responses deliberately not exercised; approval is pending and Ask AI stays off.
 DEFERRED AS BRIEFED: Ask AI actions/documents; Markdown documentation and Postman builders/Newman belong to review/final pass.
 Nothing committed or pushed; migration not applied to tribeca_jets/tribeca_postman; only throwaway tribeca_b15b_check changed; no .env touched.
+
+Review — 4 December 2026, current roy; scope 0a45e55..c6b1570
+Scope assumption: retained B13–B15a read tools because the builder records an
+explicit launcher override of the brief's exclusion; no new tools added here.
+Findings and fixes (resulting file:line):
+- P1: expense/reimbursement tools passed dollars to a cents formatter,
+  presenting $420.05 as $4.20. Backend/src/modules/assistant/assistant.tools.ts:35,
+  42–43 now converts through toCents before formatDollars; cent-precision
+  regression assertions cover both requested and approved amounts.
+- P2: “my commission rates” required a broker UUID the model could not obtain.
+  Backend/src/modules/assistant/assistant.tools.ts:45–48 makes brokerId optional,
+  defaults it from the authenticated caller and preserves service scope checks.
+- P2: arbitrary context text was appended to system instructions after a
+  character strip (letters-only instructions still survived; ids left fragments).
+  Backend/src/modules/assistant/assistant.service.ts:17–19,39 now accepts only
+  catalogue page labels/known account labels; unknown context becomes Dashboard.
+  Tests ensure arbitrary instructions and record ids never reach that line.
+Verified: additive hand-written boolean migration, no drop/rename or new unique
+index/model; no grant migration needed. Existing audit models remain in use.
+Staff-only routes and Accountant refusal; owner-only credential switch;
+password-on/key-required/session-off, independent switches and next-click status.
+Exact 27 read tools pinned; proposal/document/timezone tools refused at dispatch;
+permissions rechecked, owning services apply reach, explicit field allowlists.
+No new trip-profit arithmetic, money storage, passenger/client-document surface.
+WhatsApp tests were not edited; shared client/loop/memory preserve phone keys,
+CONFIRM/cancel/proposals/documents/history behavior. store:false remains pinned.
+Fresh tribeca_review cloned with createdb + pg_dump | pg_restore; all 67
+migrations deployed (15 pending through B15b), schema diff empty. API started
+with node dist/main, log mail, isolated Redis db 4 and a local fake Responses API.
+Live flow: 64 assertions passed: off/status/409, all agent/Accountant refusals,
+admin switch refusal, missing/wrong password and missing key, enable/disable
+independence, ALL/OWN clients and invoices, missing VIEW, own rates, precise
+reimbursement money, excluded document dispatch, how_to, loop exhaustion,
+provider outage, memory TTL/text-only/reset/new, audit tools/outcome only.
+Cost guard: 24 more assertions; first 20 allowed, 21st 429 with API wording,
+another user still allowed. Total live assertions: 88; real OpenAI calls: 0.
+Browser: 44 assertions, 4 screenshots at 375/768/1440; newest replies visible,
+safe HTML/bold/bullets and all four links, reset, viewport bounds, independent
+Settings switch/password dialog and hidden off-state; 0 runtime errors.
+Backend: lint 0 findings, tsc 0 errors, emit passed; 149 files / 1718 tests green.
+Initial full run timed out once in unchanged auth/password-link.spec.ts (5000ms);
+full npm test -- --maxWorkers=2 passed unchanged. No WhatsApp tests touched.
+Frontend: full lint 0 findings; production build passed, 53 static pages.
+Only existing Next workspace-lockfiles warning; screenshot evidence in
+%TEMP%/tribeca-b15b-panel-{375,768,1440}.png and tribeca-b15b-switch-password.png.
+Docs: AGENTS shared-engine/data rules; WHATSAPP_AI_INTEGRATION shared engine;
+MODULES assistant + §26 readers; MODULE_FEATURE_STATUS Assistant/Settings/
+WhatsApp/header dependants and hidden/waiting lists; B15b developer checklist;
+HANDOFF Where we are; reply-to-ari lists the newer permitted finance reads.
+Postman needed, not built/run: GET assistant suggestions/status; POST ask while
+off (409), reset; PATCH settings/whatsapp/ask-ai on/off, missing/wrong password,
+missing key (400), non-owner/partner/Accountant refusals (403), no session (401).
+Capture a successful ask only against an injectable local fake provider;
+otherwise omit that example. Never ask OpenAI from Postman; teardown leaves off.
+Open: Ari's real-integration approval, real-provider verification, owner screen
+sign-off and final Postman capture. Web actions/documents remain deferred.
+Review verification ended uncommitted; dev/Postman databases and .env unchanged.
+Final review switch off; API, fake provider and browser dev server stopped;
+temporary test drivers moved out of the repository.
+Subsequent owner-authorized commit pass: API/docs; no web changes to commit.
