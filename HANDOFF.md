@@ -15,6 +15,12 @@ for a review, and how the owner likes to work, is in
 
 ## Part 1 — Where we are
 
+- **Client update sent by the owner (5 Dec 2026):** Ari received only lines
+  1–191 of [the final reply](docs/feedback-replies/final-reply-to-ari.txt).
+  The remaining decisions, answers, outstanding checks and requests are retained
+  for the next discussion and have not been sent. Check the OpenAI policy wording
+  against its current page before sending that later section.
+
 - **B8–B15b final Postman pass completed (4 Dec 2026), committed as API/docs on 5 Dec:** builders
   captured on a refreshed `tribeca_postman`; fixed the Receivables ALL-reach
   invoice scope and stale fixtures/scripts. Two consecutive full Newman runs

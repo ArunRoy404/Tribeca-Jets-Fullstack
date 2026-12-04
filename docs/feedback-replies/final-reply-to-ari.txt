@@ -1,0 +1,299 @@
+Hello Ari,
+
+I hope you are doing well.
+All feedback items are now complete in the build:
+
+Here is a summary of the completed feedback work, including the related workflow improvements from our earlier update:
+
+1. Trip Management
+ - 1.1 Booking from Quotes and Trip Requests:
+   - Your team can book a trip directly from an approved quote in the quote list or turn a trip request into a trip with the available details already filled in.
+
+ - 1.2 Passengers and Aircraft Photos:
+   - The Passenger Names button opens the trip's passenger list for editing. Previous passengers can be reused with their name, date of birth, weight and passport details, with a reminder to check the passport is still current.
+   - Passenger weights, bag counts and luggage weights stay with the operator information and do not appear on client documents.
+   - Interior and exterior photos on the quote carry through to the itinerary.
+
+ - 1.3 Confirmation and Completion Checks:
+   - A trip cannot be confirmed until the operator has confirmed and the departure time is set. The trip page shows what is missing, and the approval banner includes an Edit financials button.
+   - Completing a trip warns your team about unpaid operator bills and any amount not yet invoiced. Your team can still complete the trip after reviewing the warning.
+   - Invoice and operator payment due dates appear on the Schedule.
+
+ - 1.4 Airports and FBOs:
+   - Each airport has an FBO directory with names, addresses, phone numbers and email addresses. Each flight leg can have its own departure and arrival FBO.
+   - Your team can change airports and FBOs for existing legs inside the itinerary builder. Those changes also update the trip, keeping the itinerary and Schedule together.
+   - Every itinerary leg shows both FBOs and their available contact details. Where no FBO is chosen, the airport's default is used; missing information is shown as not on file.
+
+ - 1.5 Instant Estimates and Route Checks:
+   - An Instant Estimate carries its estimated operator cost into a new quote, with your default markup applied.
+   - Minimum billable hours can be selected per leg, per day or per trip, with an adjustable number of hours. They are off unless selected.
+   - Trips, leads, enquiries and quotes refuse the same departure and arrival airport. Trip and itinerary times use a 24-hour clock, such as 14:30.
+
+
+2. Broker & Commissions
+ - 2.1 Rates for Each Broker:
+   - You can set separate broker-generated and Tribeca-generated commission percentages, together with a management fee for each broker.
+   - New rates can start today or on a future date. Each broker can view their own current rates.
+
+ - 2.2 Automatic Booking Commissions:
+   - A booking records its lead origin and creates the broker's commission when the broker, lead origin and applicable rates are available. Missing rates are not guessed.
+   - The booking keeps the rates in force on its booking date. Later rate changes do not rewrite it.
+   - The management fee comes off profit after included trip expenses, and the broker's percentage applies to what remains. Trip details and Reports show net profit after commissions, including downloaded reports.
+
+ - 2.3 Overrides and Permanent History:
+   - Authorised admins can correct a booking's lead origin or commission terms with a reason. A different final settlement is recorded as an override too.
+   - Rate changes, overrides, lead-origin changes and commission transfers retain the old and new figures, the person responsible, the reason and the dates. This history cannot be edited or deleted.
+   - History is available from the broker's profile, the booking and the searchable commission history list.
+
+ - 2.4 Earned and Paid Commissions:
+   - A commission becomes Earned when its trip is completed or the last flight lands.
+   - Recording payment requires a payment method and confirmation, with a reference field. Referral agents can see their payment date, method and reference in their portal.
+
+ - 2.5 Trip Transfers and Commission Splits:
+   - Admins can transfer a trip directly. Brokers can request a transfer with a note, follow its progress and withdraw their own pending request. An authorised admin approves or declines it.
+   - The automatic unpaid broker commission follows by default. An authorised admin can keep it with the original broker or split it between brokers by percentage.
+   - Moving the client permanently is a separate option, left unticked. Referral commissions, hand-raised commissions and paid commissions are not automatically moved.
+
+
+3. Invoices & Credit
+ - 3.1 Invoices Without a Trip:
+   - Your team can invoice a client for catering, transport, Wi-Fi or another service without attaching a trip, with a description and an optional Charge FET tick.
+   - These charges appear as Other invoiced, separately from trip revenue. Receivables is now labelled Invoices.
+
+ - 3.2 Credit Before FET:
+   - Credit applied to a trip reduces the amount the client owes. With Before FET selected, it also reduces the amount on which FET is calculated.
+   - Your example is supported: a $20,000 charter less $5,000 eligible credit leaves $15,000, with $1,125 FET and $16,125 still to pay.
+   - Applying credit does not count as a new cash payment or start a new FET reminder.
+
+ - 3.3 Billing Checks and Outstanding Amounts:
+   - A deposit cannot exceed the quote total, and the form shows the maximum. Trip invoices are checked against the remaining amount due after credit.
+   - Reports and the Dashboard show Not yet invoiced alongside Outstanding AR, so your team can distinguish unbilled bookings from invoices already issued.
+
+
+4. FET Accounting
+ - 4.1 FET on Trips and Payments:
+   - Trips and quotes support FET added, included in the price or not applicable. The initial choice follows the itinerary, with applicability overrides restricted to authorised people.
+   - FET is allocated proportionally as payments are recorded. Included FET is separated from revenue and profit.
+
+ - 4.2 FET Ledger and IRS Payments:
+   - Your team can review entries, filter the ledger, see monthly or quarterly totals, record exemptions and corrections, and record the amount paid to the IRS.
+   - Collected, reported and paid to the IRS are tracked separately. Corrections to reported figures are added to the history rather than replacing the original figures.
+
+ - 4.3 Reports and Accountant Correspondence:
+   - Reports can be generated for selected entries, a month, a quarter, a date range or everything outstanding, and downloaded as PDF, Excel or CSV.
+   - Each report keeps the figures it contained when generated. Report and correspondence history supports resending the same report.
+   - The Send to Accountant form uses the accountant's details, copied recipients and message defaults from Settings. Nothing is sent automatically. Live email delivery checks remain listed under Still in progress.
+
+ - 4.4 Anthony's Access:
+   - The Accountant role provides access to FET Accounting, with trip dates and booking or invoice references, without client names or access to the rest of the CRM.
+
+
+5. Expenses & Receipts
+ - 5.1 Trip Expenses:
+   - Brokers can add Catering, Transportation or Other expenses to their own trips, with an amount and a description for Other.
+   - New expenses count towards profit by default. Authorised admins can include or exclude individual expenses or all expenses on a trip.
+
+ - 5.2 Receipt Library:
+   - A receipt photo or PDF is attached to its expense, so your team can see what it was for and which trip it belongs to.
+   - Expenses & Receipts under Finance brings the expenses and their receipts together, with filters, exports and an archive.
+
+ - 5.3 Internal Profit and Reporting:
+   - Included expenses reduce trip profit and commissions based on that profit. Reports include expense totals and categories.
+   - These internal costs do not appear on client documents, the client portal or referral-agent views.
+
+
+6. Reimbursements
+ - 6.1 Agent Expense Requests:
+   - Referral agents can submit their own expenses with a required PDF, JPG or PNG receipt, a description, a business purpose and an optional link to one of their own referrals.
+   - They can edit an open request, respond when more information is requested, resubmit it or withdraw it while it is open.
+
+ - 6.2 Review and Payment:
+   - Your team can request information, approve, decline or reopen a declined request. A lower approval amount requires a note visible to the agent.
+   - Payment records the approved amount, date, method and optional reference. A payment can be reversed with a reason while preserving its history.
+   - The agent can follow decisions, notes and payment details in their portal.
+
+ - 6.3 Separate Company Costs:
+   - Paid reimbursements have their own entries in Transactions and a separate figure in Reports, counted by payment date.
+   - They do not change a trip's profit or any trip commission calculation.
+
+
+7. Notifications & Reminders
+ - 7.1 Notification Bell:
+   - The top-bar bell shows new activity, with links to the relevant records. Booking, approval, assignment, transfer and reimbursement events have their own notifications.
+   - Booking notices go to you and your admins, excluding the person who made the booking.
+
+ - 7.2 Notification Email Control:
+   - One company-wide switch controls the email copies of notifications. The notification bell stays on.
+   - Invitations, password resets, sign-in verification and password-change notices are separate security emails. Emails deliberately composed by your team are separate too.
+   - Reminder rules and recipient lists have been built; their live scheduled and inbox checks are listed under Still in progress.
+
+
+8. Users & Invitations
+ - 8.1 Invitation Links:
+   - A new team member sets their own password from an invitation link. Your team no longer chooses or sends them a password.
+   - An invitation can be resent, replacing the earlier link, or withdrawn before the person joins.
+
+ - 8.2 Password Resets and Required Changes:
+   - The Super Admin can send a password-reset link or require a password change. Selected admins can be given those controls individually.
+   - Requiring a change signs the person out everywhere and makes them choose a new password at their next sign-in. Using a reset link also ends their existing sessions.
+   - Stored passwords cannot be viewed, including by the Super Admin.
+
+
+9. Clients & Referrals
+ - 9.1 Referrers and Desk Submissions:
+   - The desk has an Add Referral button. Clients and leads have a Referred by field for a referral agent, a broker or a typed name.
+   - The referrer field records where the client came from; it does not itself create a payable referral or commission.
+   - Other lead sources have a box for the explanation, and lead stages use the same choices throughout.
+
+ - 9.2 Client Progress:
+   - Sending a quote moves the client to Quoted. Booking moves the client to Active / Won, with the changes on their timeline and their latest trip on the client page.
+   - Referred clients can be found from Referrals and the relevant agent's details.
+
+ - 9.3 Clearer Activity History:
+   - The timeline describes changes in plain words, such as updated phone and email. New client payments appear on the client's timeline too.
+
+
+10. Emails & Documents
+ - 10.1 Shared Document Design:
+   - Emails have a cleaner layout that is easier to read on a phone. Emails and PDFs use the logo and company information in Settings.
+   - Quote, itinerary, invoice and report PDFs use one consistent style. An invoice can be prepared for email with its PDF attached.
+
+ - 10.2 Outgoing Requests and Delivery Status:
+   - Ask an Operator uses the outgoing email flow, with the correspondence recorded in Sent.
+   - If sending fails, the related quote, itinerary or invoice is no longer marked Sent, and the sender is notified. The final real-inbox checks remain in progress.
+   - Client requirements are carried into internal quote notes and stay off the client's quote.
+
+ - 10.3 Contracts and External Links:
+   - Contract is a separate document category, alongside Charter Agreement.
+   - The Avinode link has been corrected.
+
+
+11. AI Assistant
+ - 11.1 Read-Only Ask AI:
+   - The old keyword-based answers have been removed. The replacement is built into the top bar and remains switched off and hidden until you approve it.
+   - When enabled, it is designed to answer questions about the records the person can already see and explain how to use the CRM. It makes no changes and sends no documents.
+   - The conversation includes a New conversation control and scrolls to the latest response. Checks with real OpenAI responses are still in progress.
+
+ - 11.2 Permitted Information:
+   - Its available information includes permitted trips, clients, quotes, invoices, payments, tasks, follow-ups, expenses, reimbursement claims, current broker rates, commission-history references and transfer statuses.
+   - Each person's access still applies. More detail about which information is included and excluded is below.
+
+
+12. Settings & General Improvements
+ - 12.1 Quote Defaults:
+   - New quotes use the markup, FET rate, validity and terms in Settings for brokers as well as admins.
+
+ - 12.2 Clearer Forms:
+   - Airport coordinate errors are clearer, aircraft years can be entered up to the current year, and each operator has an OA required choice of Yes, No or Not set.
+
+ - 12.3 Consistent Figures:
+   - Empty-leg match counts agree across the tiles, Dashboard and cards.
+   - The made-up figures on the sign-in page have been removed.
+
+
+Decisions we made where your answer left it open
+
+ - We have set it up so that FET is allocated proportionally to payments and the initial applicability follows the itinerary: US-only flights attract FET and an overseas leg defaults to not applicable; tell us if you'd prefer a different starting rule. Airports with an unknown country are treated as domestic until corrected.
+ - We have set it up so that brokers can choose included or added FET, while changing whether FET applies requires an authorised admin; tell us if you'd prefer a different allocation of responsibility.
+ - We have set it up so that the FET deadline starts at 14 days with a 3-day warning, both adjustable in Settings for new entries; tell us if you'd prefer other timings after Anthony checks the IRS deadlines.
+ - We have set it up so that applying existing client credit does not reduce trip profit, because it represents money already paid; tell us if you'd prefer a different treatment after Anthony reviews it.
+ - We have set it up so that credit applied to a trip is Before FET by default, with an option to untick it for a credit that must not reduce the taxable amount; tell us if you'd prefer a different default after Anthony confirms which credits qualify.
+ - We have set it up so that credit is not a new payment and starts no new FET reminder; tell us if you'd prefer a different credit workflow.
+ - We have set it up so that an invoice without a trip belongs to a client, requires a description, can charge FET and is reported as Other invoiced rather than trip revenue; tell us if you'd prefer a different grouping.
+ - We have set it up so that Anthony's Accountant login sees FET, dates and references without client names or other CRM areas; tell us if you'd prefer a different access arrangement.
+ - We have set it up so that FET reports use booking and invoice numbers rather than client names, following your later answer; tell us if you'd prefer different information in the emailed report.
+ - We have set it up so that every new trip expense counts towards profit and profit-based commissions, while authorised admins can include or exclude it and brokers can add their own expenses; tell us if you'd prefer a different starting rule.
+ - We have set it up so that trip expenses stay internal and appear in Reports by the trip's departure date; tell us if you'd prefer a different internal reporting view.
+ - We have set it up so that each receipt belongs to an expense, brokers see their own trip expenses and authorised admins see them all; tell us if you'd prefer a different sharing arrangement.
+ - We have set it up so that the receipt page uses include or exclude from profit rather than the extra Legitimate, Potential and Non-expense labels; tell us if you'd prefer those additional classifications later.
+ - We have set it up so that changing an airport inside the itinerary builder also updates the trip and Schedule; tell us if you'd prefer your team to make route changes only from the trip page.
+ - We have set it up so that the current artwork remains until a top-down private jet image has been selected and approved by you; tell us if you'd prefer to supply that image yourself.
+ - We have set it up so that emails and PDFs keep their current font until your licensed Sofia Pro Light files arrive; tell us if you'd prefer to keep the current font.
+ - We have set it up so that notification emails have one company-wide switch and the bell always remains available; tell us if you'd prefer any event added, removed or directed to different people.
+ - We have set it up so that Website, both Facebook groups and Referral count as Tribeca-generated leads, while Direct, Travel Agent and Other count as broker-generated; tell us if you'd prefer any source assigned differently.
+ - We have set it up so that the management fee is a percentage of profit after included expenses, deducted before the broker's percentage, with zero meaning waived; tell us if you'd prefer a different fee calculation. For example, $10,000 profit with a 10% fee and a 30% broker rate gives a $1,000 fee and $2,700 commission.
+ - We have set it up so that a commission is raised at booking using that day's applicable rates, and later rate changes leave existing bookings alone; tell us if you'd prefer a different booking rule.
+ - We have set it up so that new rates start today or later and past bookings are corrected individually with an override; tell us if you'd prefer a different process for corrections.
+ - We have set it up so that Tribeca net profit on the trip and in Reports is profit after included expenses less all non-cancelled commissions; tell us if you'd prefer an additional profit view.
+ - We have set it up so that authorised admins control rates, lead origins and booking overrides, while brokers can read their own current rates; tell us if you'd prefer a different responsibility split.
+ - We have set it up so that a changed broker settlement needs a reason and both override and payment authority, while paying the recorded amount needs no new override; tell us if you'd prefer a different settlement process. Paid money terms stay in history and a correction is a new commission.
+ - We have set it up so that commission history permanently records old and new terms, the reason, the responsible person and the relevant dates; tell us if you'd prefer additional information shown in that history.
+ - We have set it up so that admins transfer trips directly and brokers request approval with a note, with notifications for the people involved; tell us if you'd prefer a different approval process.
+ - We have set it up so that the client stays with their existing broker unless an authorised person separately selects the unticked client-reassignment option; tell us if you'd prefer a different default.
+ - We have set it up so that automatic unpaid broker commissions follow the trip using the receiver's booking-date rates, with options to keep or split them; tell us if you'd prefer a different default. Existing overrides are retained when following, missing rates produce a warning rather than a guessed rate, and paid, cancelled, hand-raised and referral commissions stay untouched.
+ - We have set it up so that removing a trip's broker is recorded and leaves its commission with the current payee; tell us if you'd prefer a different unassignment rule.
+ - We have set it up so that a replacement split replaces the unpaid automatic shares, clears a provisional settlement and records the old and new terms, while paid shares require a correction in Commissions; tell us if you'd prefer a different re-splitting process.
+ - We have set it up so that reimbursement categories are Client meeting, Marketing, Entertainment, Networking and Other with a description; tell us if you'd prefer different categories.
+ - We have set it up so that reimbursement requests have no business amount or monthly cap, require a receipt and are approved by a person; tell us if you'd prefer spending limits.
+ - We have set it up so that an agent links a claim to one of their own referrals rather than browsing your client list; tell us if you'd prefer a different way to identify the related business.
+ - We have set it up so that a lower reimbursement approval requires a note, agents see decisions as coming from Tribeca Jets and your team sees which admin decided; tell us if you'd prefer a different presentation.
+ - We have set it up so that reimbursements are company costs, separate from commissions and trip profit, reported by payment date; tell us if you'd prefer an additional breakdown.
+ - We have set it up so that reimbursement dates and monthly or yearly totals follow the company time zone, agents can withdraw open requests and your team can restore them with their history; tell us if you'd prefer a different date or withdrawal policy.
+ - We have set it up so that Ask AI stays off until you approve it and, when enabled, only reads permitted information without making changes or sending documents; tell us if you'd prefer a different scope for a future version.
+
+
+Answers to your questions
+
+Portal Resources
+ - This is the library referral agents see in their portal: brochures, the aircraft category guide, programme terms and marketing material. An admin uploads a resource and agents can open it.
+ - The desk's Add Referral button has also been added, so your team can log a referral on an agent's behalf.
+
+Notifications — events and recipients
+ - We configured the following event and reminder rules. The live scheduled reminder and inbox checks remain in progress, so we are not yet claiming that every reminder has been received by its intended inbox.
+ - A trip is booked: every Admin and Super Admin except the person who booked it.
+ - A broker's trip needs approval: the people authorised to approve trips, with an email notification and a task on their board.
+ - A trip is approved or declined: the trip's broker.
+ - Someone assigns a trip to a broker: that broker.
+ - An outgoing email fails: the person who sent it.
+ - A client follow-up is due: the client's broker, or admins where no broker is assigned.
+ - A trip invoice is coming due, due today or overdue: the trip's broker and admins. An invoice without a trip goes to admins. Overdue invoice reminders repeat weekly while unpaid.
+ - An operator bill is coming due, due today or overdue: the people authorised to pay operator bills. Overdue reminders repeat weekly while unpaid.
+ - A quote is about to expire: its broker, or admins where no broker is assigned. The reminder does not automatically close the quote.
+ - A flight status changes: the trip's broker, unless they made the change themselves.
+ - FET is approaching its deadline, due today or overdue and unreported: the people with access to FET Accounting, with daily overdue reminders until reported.
+ - A broker requests a trip transfer: the people authorised to reassign trips. The requester is told when it is approved, declined or closed because the trip moved another way or was archived. The previous and receiving brokers are told when the trip moves.
+ - A referral agent submits an expense or supplies requested information: the people authorised to approve reimbursements. The agent is told about decisions and payment.
+ - Reminder types have their own switches and timing choices in Settings. The company-wide notification email switch controls email copies; it does not turn off the bell.
+ - Invitations, password resets, sign-in codes and password-change notices are account security emails and are not covered by that switch.
+
+Ask AI and the WhatsApp assistant — information used
+ - The assistants request only the information needed for a question. They do not receive the database or a whole client record; the CRM supplies a short, fixed selection of information for the particular question.
+ - Depending on the question and the person's access, that information can include client and company names, client email and phone, the assigned broker, trip references, airports, dates and times, aircraft and operators, operator contacts, passenger names and counts, prices, invoice and payment figures, commissions, tasks, follow-ups and client notes of up to 500 characters each.
+ - The newer read-only information also includes permitted trip expenses, reimbursement claims, current broker percentages, commission-history references and transfer statuses. Commission history supplied to the assistant excludes its free-text reasons.
+ - Passport numbers, ID documents, dates of birth, passenger weights, luggage and bank or wire details are excluded. Documents are produced by the CRM and sent directly to the phone through WhatsApp; the assistant does not receive their contents.
+ - Client notes are free text. A sensitive number typed into a note could still be passed on by a question about those notes. Sensitive numbers belong in the Document Vault rather than notes.
+ - WhatsApp is restricted to the Super Admin and verified phones. Ask AI uses each staff member's own access, so a broker's assistant cannot see another broker's private clients. Referral agents and the Accountant do not have Ask AI access.
+ - Ask AI is read-only. WhatsApp proposes a change first and carries it out only after CONFIRM. Its questions, actions and document activity are recorded without message text; Ask AI records the information sources used and the outcome without the question or answer text.
+ - Information is sent to OpenAI's business service over an encrypted connection. We request that the conversation is not stored there. On our side, only the last six questions and answers are kept for 30 minutes; the information looked up for an answer is not kept in that conversation history.
+ - OpenAI does not use information sent through this service to train its models. OpenAI may keep requests for up to 30 days for abuse monitoring only. A zero-retention arrangement can be requested from OpenAI if you want that too.
+ - WhatsApp and Ask AI have separate on/off switches and remain off until you approve them.
+
+
+Still in progress
+ - Live email delivery: confirming invitations, resets, composed emails, reminders and accountant reports arrive correctly in real inboxes. Recent checks used a safe test setup that delivered no real emails.
+ - FET reporting after real delivery: the rules mark entries reported only when the mail service accepts the report. That real-delivery step still needs checking; a test-only or failed send leaves entries unreported.
+ - Scheduled reminders: the follow-up, invoice, operator-bill, quote-expiry and FET reminder rules are built, but their complete live scheduling and delivery checks remain outstanding.
+ - Historical FET entries: the process for bringing earlier payments into the new ledger is built but has not been run. We will not describe old payments as already loaded.
+ - Real OpenAI responses and WhatsApp use: the replacement Ask AI has been checked using test replies, without sending questions to OpenAI. Real-service verification and your approval remain outstanding. Changes and document sending through Ask AI itself have not been added.
+ - Final screen review: your sign-off and the remaining browser checks on the earlier airport/FBO, invitation, reminder and FET screens are still needed. The wider interface also has a known expanded pop-up timestamp that still needs to be brought into the 24-hour format.
+ - Sofia Pro Light and the jet artwork: the licensed font files are still needed, and the proposed top-down jet image still needs to be selected, sent to you and approved.
+
+
+What we need from you
+ - Anthony's email address so we can invite him with the Accountant role.
+ - The Sofia Pro Light font files from your licence.
+ - Anthony's confirmation of FET applicability, which credits may reduce the taxable amount, the credit treatment for profit and the IRS deadlines after reviewing the screens.
+ - Your OK on Ask AI and WhatsApp after reading the explanation above.
+ - Your OK on the proposed jet image when we send it.
+ - A final walkthrough and sign-off on the screens and workflows, including the outstanding live checks above.
+ - Please use the Super Admin account to review each existing admin in Users & Roles. New sections do not automatically add themselves to an existing person's saved access. Tick the controls needed for their responsibilities:
+   - FET Accounting: View, Correct entries and override FET, Mark paid to IRS, Export, and Send.
+   - Expenses & Receipts: View, Add expenses & receipts, Edit expenses, Include / exclude from profit, Archive / restore, and Export.
+   - Reimbursements: View, Approve / decline, Record payments, Archive / restore, and Export. Submission belongs to referral agents rather than staff.
+   - Commissions: check Set rates & overrides, alongside the person's existing commission and payment controls. Admins who already held the commission-creation control were carried forward, but please confirm each person's intended access.
+   - Trips: check Approve trips and Reassign trips for the admins handling approvals and transfers. Clients: check Reassign for anyone allowed to move the client permanently.
+   - Users & Roles: tick Reset passwords only for admins you want to send reset links or require password changes. This is optional for admins.
+ - For existing referral agents who should use reimbursements, the Super Admin also needs to enable Reimbursements access and Submit expenses on their accounts.
+
+
+Best regards.
