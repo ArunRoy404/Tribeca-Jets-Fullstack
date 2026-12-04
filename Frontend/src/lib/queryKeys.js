@@ -93,6 +93,7 @@ export const queryKeys = {
   /** Booked flights (#11). */
   trips: {
     all: ["trips"],
+    transfers: (params) => ["trips", "transfers", params ?? {}],
     list: (params) => ["trips", "list", params ?? {}],
     detail: (id) => ["trips", "detail", id],
     stats: ["trips", "stats"],

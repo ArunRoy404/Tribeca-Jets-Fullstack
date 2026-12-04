@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import DetailField from "@/components/common/DetailField";
+import { Checkbox } from "@/components/ui/checkbox";
 import BrokerPicker from "@/components/users/BrokerPicker";
 import CommonInput from "@/components/common/CommonInput";
 import CommonSelect from "@/components/common/CommonSelect";
@@ -16,13 +17,12 @@ import { Action, Module } from "@/lib/access";
 export default function TransferTripDialog({ trip, request, action = "transfer", open, onOpenChange }) {
   return <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
-      {open && <TransferForm trip={trip} request={request} action={action} onDone={() => onOpenChange(false)} />}
+      {open && <TransferForm trip={trip} request={request} action={action} onDone={() => onOpenChange?.(false)} />}
     </DialogContent>
   </Dialog>;
 }
 
 function TransferForm({ trip, request, action, onDone }) {
-  const router = useRouter();
   const raw = trip?.raw ?? trip;
   const currentBroker = raw?.assignedBrokerId ?? request?.fromBrokerId;
   const reference = trip?.reference ?? `TJ-${request?.trip?.reference}`;
@@ -57,18 +57,16 @@ function TransferForm({ trip, request, action, onDone }) {
     const payload = isDecline ? { decisionNote: note.trim() }
       : isRequest ? { toBrokerId, note: note.trim() }
       : { ...(action === "transfer" ? { toBrokerId, ...(note.trim() ? { note: note.trim() } : {}) } : note.trim() ? { decisionNote: note.trim() } : {}), commission, ...(mayAssignClient ? { reassignClient } : {}) };
-    mutate({ action, id: request?.id ?? raw?.id, ...payload }, { onSuccess: () => {
-      onDone();
-      if (!isRequest && !isDecline) router.push("/dashboard/trips?tab=TRANSFERS");
-    }, onError: error => { setConfirm(false); setErrors(error?.fieldErrors ?? {}); } });
+    mutate({ action, id: request?.id ?? raw?.id, ...payload }, { onSuccess: () => onDone?.(),
+      onError: error => setErrors({ ...error?.fieldErrors, form: error?.message ?? "Could not update the transfer" }) });
   };
   return <>
     <DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription>{reference}{request?.note ? ` — ${request.note}` : ""}</DialogDescription></DialogHeader>
     <form className="flex flex-col gap-4" onSubmit={submit}>
-      {!isDecline && <FormField label="Receiving broker" error={errors.toBrokerId}>
-        <BrokerPicker value={toBrokerId} disabled={action === "approve"} excludeIds={currentBroker ? [currentBroker] : []} allowClear={false} placeholder="Choose broker" onChange={(id, record) => { setBroker(id); setReceiver(record ? `${record.firstName} ${record.lastName}` : ""); }} />
+      {action === "approve" ? <DetailField label="RECEIVING BROKER" value={receiver} /> : !isDecline && <FormField label="Receiving broker" error={errors.toBrokerId}>
+        <BrokerPicker value={toBrokerId} excludeIds={currentBroker ? [currentBroker] : []} allowClear={false} placeholder="Choose broker" onChange={(id, record) => { setBroker(id); setReceiver(record ? `${record.firstName} ${record.lastName}` : ""); setSplit(previous => previous.map((row, i) => i === 1 && !row.brokerId ? { ...row, brokerId: id } : row)); }} />
       </FormField>}
-      <CommonInput type="textarea" label={isDecline ? "Decision note (required)" : isRequest ? "Note (required)" : "Note (optional)"} value={note} onChange={e => setNote(e.target.value)} maxLength={500} error={errors.note ?? errors.decisionNote} />
+      <CommonInput name="transfer-note" type="textarea" label={isDecline ? "Decision note (required)" : isRequest ? "Note (required)" : "Note (optional)"} value={note} onChange={e => setNote(e.target.value)} maxLength={500} error={errors.note ?? errors.decisionNote} />
       {!isRequest && !isDecline && <>
         <FormField label="Commission"><CommonSelect value={mode} onChange={setMode} options={[
           { value: "FOLLOW", label: "Follow the trip" }, { value: "KEEP", label: `Keep with ${original}` }, ...(maySplit ? [{ value: "SPLIT", label: "Split" }] : []),
@@ -76,16 +74,16 @@ function TransferForm({ trip, request, action, onDone }) {
         {mode === "SPLIT" && <div className="space-y-3">
           {split.map((row, i) => <div key={i} className="flex flex-wrap gap-2 items-end">
             <div className="flex-1 min-w-40"><BrokerPicker value={row.brokerId} allowClear={false} placeholder="Broker" onChange={id => setSplit(previous => previous.map((entry, j) => i === j ? { ...entry, brokerId: id } : entry))} /></div>
-            <CommonInput className="w-24" aria-label={`Broker ${i + 1} share percent`} type="number" min="0.01" max="100" step="0.01" placeholder="Share %" value={row.sharePercent} onChange={e => setSplit(previous => previous.map((entry, j) => i === j ? { ...entry, sharePercent: e.target.value } : entry))} />
+            <div className="w-24"><CommonInput aria-label={`Broker ${i + 1} share percent`} type="number" min="0.01" max="100" step="0.01" placeholder="Share %" value={row.sharePercent} onChange={e => setSplit(previous => previous.map((entry, j) => i === j ? { ...entry, sharePercent: e.target.value } : entry))} /></div>
             {split.length > 2 && <Button type="button" variant="outline" onClick={() => setSplit(previous => previous.filter((_, j) => j !== i))}>Remove</Button>}
           </div>)}
           <Button type="button" variant="outline" onClick={() => setSplit(previous => [...previous, { brokerId: "", sharePercent: "" }])}>Add broker</Button>
           <p className={errors.split ? "text-destructive text-sm" : "text-sm"}>Total {total}%{errors.split ? ` — ${errors.split}` : " (must be 100%)"}</p>
         </div>}
-        {mayAssignClient && <label className="flex gap-2 text-sm"><input type="checkbox" checked={reassignClient} onChange={e => setReassign(e.target.checked)} />Also reassign {trip?.client ?? "the client"} to {receiver || "the receiving broker"} permanently</label>}
+        {mayAssignClient && <label className="flex items-start gap-2 text-sm"><Checkbox checked={reassignClient} onCheckedChange={setReassign} />Also reassign {trip?.client ?? "the client"} to {receiver || "the receiving broker"} permanently</label>}
       </>}
       <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onDone}>Cancel</Button><Button type="submit" disabled={isPending}>Review</Button></div>
     </form>
-    <ConfirmDialog open={confirm} onOpenChange={setConfirm} title={title} description={`${reference}${isDecline ? ": decline this request" : ` to ${receiver || "the selected broker"}`}.${!isDecline && !isRequest ? ` Commission: ${mode.toLowerCase()}${mode === "SPLIT" ? ` (${split.map(row => `${row.sharePercent}%`).join(" / ")})` : ""}. ${reassignClient ? "Permanently reassign the client too." : "The client keeps their broker."}` : ""}`} onConfirm={save} pending={isPending} />
+    <ConfirmDialog open={confirm} onOpenChange={setConfirm} title={title} description={`${reference}${isDecline ? ": decline this request" : ` to ${receiver || "the selected broker"}`}.${!isDecline && !isRequest ? ` Commission: ${mode.toLowerCase()}${mode === "SPLIT" ? ` (${split.map(row => `${row.sharePercent}%`).join(" / ")})` : ""}. ${reassignClient ? "Permanently reassign the client too." : "The client keeps their broker."}` : ""}`} onConfirm={save} pending={isPending} error={errors.form} />
   </>;
 }

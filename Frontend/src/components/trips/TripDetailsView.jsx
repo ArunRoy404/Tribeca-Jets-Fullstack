@@ -50,9 +50,9 @@ export default function TripDetailsView({ trip }) {
       />
 
       {trip?.raw?.pendingTransfer && <div className="mx-4 md:mx-6 mt-4 p-4 border border-border rounded-md space-y-3 text-sm" role="status">
-        <p>Transfer to {trip.raw.pendingTransfer.toBroker?.firstName} {trip.raw.pendingTransfer.toBroker?.lastName} requested by {trip.raw.pendingTransfer.createdBy?.firstName} {trip.raw.pendingTransfer.createdBy?.lastName} ? waiting for approval</p>
-        <p>{trip.raw.pendingTransfer.note}</p>
-        <TransferRequestActions request={trip.raw.pendingTransfer} trip={trip} />
+        <p>Transfer to {trip?.raw?.pendingTransfer?.toBroker?.firstName} {trip?.raw?.pendingTransfer?.toBroker?.lastName} requested by {trip?.raw?.pendingTransfer?.createdBy?.firstName} {trip?.raw?.pendingTransfer?.createdBy?.lastName} — waiting for approval</p>
+        <p>{trip?.raw?.pendingTransfer?.note}</p>
+        <TransferRequestActions request={trip?.raw?.pendingTransfer} trip={trip} />
       </div>}
       <TripApprovalBanner trip={trip} className="mx-4 md:mx-6 mt-4" />
 

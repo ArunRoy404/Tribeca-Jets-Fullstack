@@ -26,6 +26,7 @@ export default function ConfirmDialog({
   tone = "default",
   onConfirm,
   pending = false,
+  error,
 }) {
   const destructive = tone === "destructive";
   return (
@@ -50,6 +51,7 @@ export default function ConfirmDialog({
             </DialogDescription>
           )}
         </DialogHeader>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <div className="flex items-center justify-end gap-3 w-full">
           <Button type="button" disabled={pending} variant="outline" className="gap-1.5 px-4 h-10 font-medium text-[13px]" onClick={() => onOpenChange?.(false)}>
             <X className="size-4" />

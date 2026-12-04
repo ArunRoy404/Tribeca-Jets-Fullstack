@@ -25,6 +25,7 @@ const FIELD_LABELS = {
   recipient: "Recipient",
   sharePercent: "Share",
   status: "Status",
+  overridden: "Overridden",
   ownLeadPercent: "Own-lead",
   tribecaLeadPercent: "Tribeca-lead",
   managementFeePercent: "Management fee",
