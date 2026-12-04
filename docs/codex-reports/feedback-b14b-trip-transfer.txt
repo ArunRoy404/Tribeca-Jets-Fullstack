@@ -67,3 +67,52 @@ Frontend/src/lib/notification.js
 Frontend/src/services/trips.service.js
 Nothing committed or pushed. No migrations or writes to tribeca_jets/tribeca_postman; only the throwaway copy changed.
 No .env or Markdown changes; no Postman builders or Newman run. Temporary scripts/logs removed.
+
+Review — 4 Dec 2026
+Scope: entire f97317a..be68240 diff, checked/fixed on current roy; B14a review and later B15a/B15b retained.
+P1 FIXED: split multiplication exceeded exact Number integer precision and could round a valid commission a cent high.
+  Backend/src/modules/commissions/commissions.amounts.ts:50 uses BigInt products through the single final rounding.
+  Regression: profit 99,867,513.37, fee 0%, rate 82.51%, share 75.11% gives 61,891,154.71, not .72; live verified too.
+P2 FIXED: a split cleared finalAmount/overridden or replaced basis/amount without those previous terms in its permanent history.
+  Backend/src/modules/commissions/commissions.transfer.ts:21 now snapshots all these terms plus status; the history renderer
+  Frontend/src/lib/commissionRates.js:28 labels overridden. Clearing an overridden flat settlement is pinned in a regression.
+P2 FIXED: original broker's profile lost a transfer because its history filter matched only the new brokerId.
+  Backend/src/modules/commissions/commissions.service.ts:188 also matches before.brokerId inside its own OR in the existing AND.
+P2 FIXED: approval offered a disabled record picker; client reassignment used a raw checkbox; split recipient started blank after picking receiver.
+  Frontend/src/components/trips/transfers/TransferTripDialog.jsx:66 renders the fixed receiver read-only, prefills the blank second
+  split row, and :83 uses shared Checkbox; the client option stays unticked and permission-gated.
+P2 FIXED: API refusals appeared only in a toast behind confirmation, losing the actionable error in the modal.
+  Frontend/src/components/trips/transfers/TransferTripDialog.jsx:61 retains and displays errors; Frontend/src/components/common/ConfirmDialog.jsx:54
+  adds an optional inline error without changing other callers; Frontend/src/components/trips/transfers/TransferRequestActions.jsx:22 handles withdrawal errors too.
+P2 FIXED: new transfer queries bypassed shared keys/presets/previous-page data, and the component owned the success redirect.
+  Frontend/src/hooks/trips/useTripTransfers.js:12 uses queryKeys.trips.transfers and the standard preset; :22 owns navigation.
+P3 FIXED: literal question marks replaced intended permission/notice/banner/share separators.
+  Backend/src/modules/trips/trips.service.ts:1450, :1452, :1499, :1513; Frontend/src/components/trips/TripDetailsView.jsx:53;
+  Frontend/src/lib/commission.js:73 now use UTF-8 punctuation. Banner properties use optional chaining.
+Migration: original additive migration reviewed; no DROP/rename, no new action/grant needed, partial index matches schema, no TripTransfer upsert.
+  toBrokerId nullable is required by the brief's PATCH-unassignment rule despite its earlier NOT NULL line; direct/request DTOs reject null.
+Audit: TripTransfer is mutable by decision, with four audit columns and no archive trail; documented, not a write-once exemption.
+  Existing eight append-only exemptions retained. Transfer/decision/client/commission history writes stay in the owning transaction.
+Access: writes retain catalogue guards, scoped 404, picked-broker validation and per-person split/client checks; no role authority added.
+  Withdrawal intentionally needs only own-request identity, like own notifications, so a requester can withdraw after losing EDIT.
+Live: fresh tribeca_review clone of tribeca_jets; all 15 pending migrations through B15b deployed (67 total), schema diff empty.
+  node dist/main started against the copy, MAIL_DRIVER=log, separate Redis db 15, CSRF header matching tj_csrf.
+  117 main-flow + 7 extra assertions passed: request/approve/decline/withdraw, duplicate/stale 409, direct cancellation, archive cancellation,
+  FOLLOW/KEEP/SPLIT, 60/40 amounts, shares/reason refusals, final/paid/manual protections, missing-rate warning, exact large amount,
+  explicit client reassignment/audit, first/null broker paths, finished-trip refusals, prior broker trip 404/KEEP read, both broker histories,
+  recipient notices, no actor self-notice, limited Admin/broker/partner/Accountant refusals and scoped paginated requests.
+Browser: 39 flow + 9 URL/layout assertions passed against production Next at 375/768/1440 px; responsive cards/table inspected.
+  Approve/split/withdraw, read-only receiver, unticked client, validation inside confirmation, permission visibility, no overflow,
+  status/page-2 reload; screenshots inspected. Auth-activity stub used only for fixture JWTs without refresh sessions.
+Checks: Backend 149 files / 1,714 tests passed; lint and tsc clean; generate/build passed. Frontend lint clean; build 53/53 pages.
+  Existing Next workspace-root warning only. Touched tests passed before the one final full check; git diff --check clean.
+Docs: AGENTS transfer/identity/audit rules and two notice kinds; MODULE_FEATURE_STATUS Trips/Clients/Commissions/Notifications,
+  dependency moved to working; MODULES Trips and section 26 company-zone reader; DEVELOPER_TEST_CHECKLIST B14b;
+  HANDOFF Where we are (and B14a commit state corrected); reply-to-ari unassignment/re-split assumptions and system-cancel notice.
+Postman needed: direct transfer FOLLOW/KEEP/SPLIT; request, list/filter/page, approve, decline, withdraw; trip-detail pending banner.
+  Capture 400 same/finished broker, missing note, invalid/duplicate/non-100 shares, stale/paid money; 403 missing ASSIGN/EDIT/client ASSIGN,
+  other-visible-request withdrawal; scoped 404, duplicate/stale-decision 409, archive/system cancellation, notices, client audit,
+  first/null assignment, KEEP visibility, fallback-rate warning, full history and exact cents. Probe brokers/trips and explicit teardown.
+Open outside this diff: goey-toast's existing expanded timestamp can show AM/PM (Frontend/src/lib/toast.js:74 calls the library);
+  shared toast rendering is unchanged. Transfer timestamps themselves use formatTimestamp and are 24-hour. No other B14b finding left open.
+No commit/push, Postman builders or Newman. Dev/Postman databases and .env untouched; only disposable copies changed.

@@ -440,6 +440,33 @@ dependency's own fact through the relation instead; store only what nothing
 else in the schema tracks. Expect this to recur for Schedule (#13) and Flight
 Tracking (#14), which read the same trip facts a third and fourth time.
 
+## A trip changes broker in one place (B14b, 4 Dec 2026)
+
+`TripsService.transfer()` is the only writer of an existing trip's broker,
+including the edit form's PATCH, first assignment and null unassignment.
+TRIPS · ASSIGN transfers directly; TRIPS · EDIT without ASSIGN requests with
+a note. Requests are closed by approve, decline, requester-only withdrawal or
+system cancellation; the trip lock serializes decisions and broker changes.
+Withdrawal is an own-request identity action, like marking one's notification
+read, and remains possible after EDIT is removed. Other writes require their
+catalogue action. A moved request is cancelled before approval returns 409.
+
+Automatic, unpaid, non-cancelled broker commissions follow by default, using
+the receiver's original-booking-day rates; missing rates retain copied terms
+with a warning, and overridden terms stay. KEEP leaves ownership; SPLIT needs
+COMMISSIONS · EDIT, distinct eligible brokers and shares totalling 100.
+Paid, hand-raised and referral commissions never move. Share multiplication
+stays exact through final cent rounding. Transfer/split history records all
+changed money terms, and a transfer appears in both affected brokers' history.
+The client stays unless explicitly reassigned with CLIENTS · ASSIGN through
+`ClientsService.assignBroker` in the same transaction, with its own audit.
+
+`TripTransfer` carries the four audit columns and no archive trail: it is a
+request and decision retained as history, closed by status rather than removed.
+It is mutable while pending, so it is not a write-once audit-column exemption.
+The target is nullable only to record PATCH unassignment; direct/request DTOs
+require a broker. Company time zone decides booking-rate and history days.
+
 ## Contract rules that apply to both sides
 
 **Passenger weights and luggage are operator data: never on a client
@@ -1816,6 +1843,12 @@ never builds its own dialog, its own preview or its own merge.
     (`create` and `bookFromQuote`) tells every active Admin and Super Admin
     except the booker — the stored role, as Ari asked (R2-T5); approval
     tasks stay for those who may approve. A failed email tells its sender.
+  - Transfer requests (`TRIP_TRANSFER_REQUESTED`) tell active TRIPS · ASSIGN
+    holders except the requester. Decisions (`TRIP_TRANSFER_DECIDED`) tell
+    the requester on approval, decline or system cancellation, with the
+    decision note, and the previous broker when the trip moves. The receiver
+    gets the existing TRIP_ASSIGNED notice/task. Actor notices are suppressed;
+    requests/decisions create no tasks.
   - **The bell and `/notifications` are your own rows only**, with no
     permission decorator, like `/auth/*`; someone else's notice is a 404.
     The bell is not optional. Whether the *email* copy is optional — per

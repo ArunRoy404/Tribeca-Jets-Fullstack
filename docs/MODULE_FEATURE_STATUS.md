@@ -405,6 +405,10 @@ entered into the operator's fleet.
 
 ## 5. Clients ✅
 
+**B14b review · 4 Dec 2026:** transfers keep the client's broker by default.
+The explicit, unticked CLIENTS · ASSIGN option calls the shared assignment
+path in the trip transaction and records `client.reassigned` on its timeline.
+
 **Feedback B10 (3 Dec 2026, built; migration/live verification deferred):** Follow-up reminders read live clients through `ClientsService.followUpsDue`; tell the assigned broker or administrators, using company time and a 24-hour catch-up limit. Rescheduling creates a new dedupe key.
 
 **Feedback B8 (3 Dec 2026):** Clients and Leads share optional Referred by (CRM referral agent/broker or typed name), visible only for REFERRAL; source changes clear both. Picked users are checked only on change. List/detail, edit forms, sidebar and timeline labels carry it. This attribution creates no Referral or commission.
@@ -912,6 +916,16 @@ rules the scope says nobody has agreed.
 ---
 
 ## 11. Trips ✅ *(27 Sep 2026)*
+
+**B14b reviewed · 4 Dec 2026:** direct transfer, PATCH assignment/unassignment
+and first assignment share `TripsService.transfer`; trip locks serialize
+request/approve/decline/withdraw, direct cancellation and archive cancellation.
+TRIPS · ASSIGN approves; other EDIT holders request with a note. Requests are
+scoped to their requester otherwise, with server pagination, URL tabs/status,
+cards below lg and pending banners. Confirmations show API refusals inside
+the dialog; approval shows the fixed receiver as a read-only fact. The fresh
+`tribeca_review` copy has the full migration chain, no schema drift; live flow
+and browser coverage are recorded in the batch report. Dev/Postman unchanged.
 
 **B14a · 3 Dec 2026:** `trips.leadOrigin` (Broker- / Tribeca-generated) set from the client's lead source at every insert; `PATCH /trips/:id/lead-origin` (Commissions · Set rates & overrides, with a reason). Every insert path, and a first broker on a trip booked without one, raises the automatic broker commission in the same transaction. The detail returns `commissionsTotal` and `netProfit` with View money; the financial card shows Commissions, Tribeca net profit, the lead origin, each broker line's rate, origin and fee, and the trip's commission history.
 
@@ -1528,8 +1542,12 @@ status and balance live on its own board, one click away.
   Commissions page's "Rate history" tab, the broker's profile and the trip's
   financial card. New action `COMMISSIONS · EDIT` "Set rates & overrides"
   (Admin; locked elsewhere), granted to every stored Admin set holding CREATE.
-- Working: trip transfer and the commission split shipped in B14b (outside
-  this review). History uses URL pagination and a page-size control; all
+- Working: B14b FOLLOW/KEEP/SPLIT reviewed on 4 Dec 2026: original-booking-day
+  rates, overridden/paid protections, exact final-cent share rounding and
+  per-row permanent history, including cleared settlement/basis/amount terms.
+  Transfers appear under both affected brokers. Shares need EDIT/reason and
+  cannot exceed 100% on edit; client/hand-raised/agent rows stay untouched.
+  History uses URL pagination and a page-size control; all
   commission writes refresh trip and Reports totals. Reports PDF now carries
   commissions/net profit, matching CSV/Excel and respecting VIEW.
 - Waiting: referral-agent
@@ -2911,6 +2929,12 @@ their modules are finished.
 
 ## Notifications *(Feedback B7, 29 Nov 2026)*
 
+**B14b reviewed · 4 Dec 2026:** transfer-request notices reach actual active
+TRIPS · ASSIGN holders; approval/decline/system cancellation tell the
+requester, transfer tells the previous broker, and the receiver gets the
+existing assignment notice/task. Actors are omitted; no request/decision
+tasks. The company email switch still governs only the queued email copy.
+
 **Feedback B10 (3 Dec 2026, built; migration/live verification deferred):** Five-minute BullMQ reminders and event-driven flight status alerts add seven bell labels. Optional `dedupeKey` uses the plain recipient/key unique index; only new rows receive email. One fixed scheduler and global concurrency 1 prevent overlapping instances. Ordinary unkeyed events retain existing behavior.
 
 **Feedback B8 (3 Dec 2026):** Company-wide email switch, default on, is read on notify(). Off writes every bell row and queues no emails. Added TRIP_APPROVAL_REQUESTED, TRIP_APPROVAL_DECIDED, TRIP_ASSIGNED, with existing recipients/tasks and booking email dedupe based on successfully queued recipient ids. New kinds have bell labels. Migration not applied; Postman captures not run.
@@ -2923,7 +2947,7 @@ their modules are finished.
 |---|---|
 | Notification email switch | Built B8; migration/live verification deferred by request |
 | FET reminders (warning days, due, daily overdue until sent) | ✅ B12a `RemindersService` through FET owner, own setting and daily dedupe |
-| Trip transfer requests and approvals | Trip transfer (B11, Ari's Q8) — will call `notify()` |
+| ~~Trip transfer requests and approvals~~ | ✅ B14b through `notify()`; live verified on the review copy |
 
 
 ## Feedback B12a — FET Accounting (3 Dec 2026, built; migration and live checks deferred)

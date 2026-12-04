@@ -672,3 +672,35 @@ B14b–B15b code remains present. The migration chain applied with no schema dri
   commission totals and net profit refresh without a hard reload.
 - [ ] Export Reports as PDF: summary and per-trip rows include Commissions
   and Tribeca net profit; remove Commissions VIEW and both disappear.
+
+### B14b review — 4 Dec 2026
+
+API flows run on a fresh `tribeca_review` clone; never the dev or Postman
+database. Later batches and B14a review fixes remain in the current tree.
+
+- [ ] As a broker, request a transfer with a note. The pending banner names
+  requester and receiver; Withdraw closes it. Another broker cannot withdraw
+  it, while an approver sees Approve/Decline, with a required decline note.
+- [ ] As an approver, approve from the banner and from Trips → Transfer
+  requests. The receiver is read-only, FOLLOW is selected and client reassignment
+  is unticked. Confirm names the receiver, commission mode and client effect.
+- [ ] Transfer directly while another request is pending: it becomes CANCELLED
+  and tells its requester. Archive also cancels; an already-moved approval
+  returns 409 with cancellation retained. Finished trips refuse transfer.
+- [ ] FOLLOW uses the receiver's original-booking-day rates; missing rates
+  warn and retain copied terms. Overridden terms stay; PAID/manual/agent rows
+  never move. KEEP remains readable by the previous payee after trip reach ends.
+- [ ] SPLIT: distinct brokers at 60/40, profit $10,000, fee 10%, rate 30%
+  returns $1,620/$1,080. Missing EDIT hides Split; totals other than 100 fail.
+  A later share edit above the live 100% total is refused, with a reason needed.
+- [ ] Override a provisional final amount then split: history shows the old
+  amount and its clearing, along with basis, fee, recipient and share changes.
+  A transfer appears in both the old and new brokers' filtered history.
+- [ ] Client ownership stays unless the explicit option is selected by a
+  CLIENTS · ASSIGN holder; its timeline records the reassignment atomically.
+- [ ] Verify a failed confirmation keeps its error inside the dialog; no
+  forbidden controls or raw record ids. The client option uses shared Checkbox.
+- [ ] At 375/768/1440 px check cards/table, dialogs and no horizontal overflow.
+  Transfer status, page size and page survive reload. Timestamps use 24-hour time.
+- [ ] Check both brokers' bell notices, approver request notices and decision
+  note; the actor receives no self-notice and no request/decision task is created.

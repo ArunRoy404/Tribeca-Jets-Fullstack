@@ -246,6 +246,12 @@ admin can instead keep it with the original broker or split it between
 brokers by percentage (for example 60/40). Commissions for referral
 agents and others are never moved by a transfer.
 
+An unassignment through the trip edit form is recorded as a transfer to
+nobody; its commission stays with its current payee. Paid and cancelled
+commissions stay untouched. Re-splitting replaces the unpaid automatic
+shares, clears a provisional settlement, and records all old/new terms;
+paid automatic shares require a correction in Commissions instead.
+
 Referral agent reimbursements (additional request 3). Unless you tell us
 otherwise:
   - Categories: Client meeting, Marketing, Entertainment, Networking and
@@ -300,7 +306,8 @@ Events and who is told:
     accountant (daily while unsent): everyone allowed to see FET
     Accounting.
   - A broker asks to transfer a trip: everyone allowed to reassign trips.
-    The broker is told when it is approved or declined, and the trip's
+    The broker is told when it is approved, declined or closed because the
+    trip moved another way or was archived, and the trip's
     previous and new brokers are told when it moves.
   - A referral agent submits or updates an expense: everyone allowed to
     approve reimbursements. The agent is told of every decision and when

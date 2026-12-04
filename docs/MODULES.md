@@ -472,6 +472,12 @@ rather than zeroed — a `0` margin is a number someone could repeat out loud.
 
 ### 11. Trips ✅
 
+B14b reviewed 4 Dec 2026: one transactional transfer path, broker requests
+and approver decisions, FOLLOW/KEEP/SPLIT automatic commissions and explicit
+client reassignment. Exact cents, complete permanent commission history,
+own-request visibility, notifications and responsive transfer screens verified
+against the current tree on a disposable database; Postman capture deferred.
+
 The booked flight, and the centre of the system: client, broker, operator,
 aircraft, route, dates, status, client payment state, operator payment state,
 FET and profit. Almost every remaining module reads from it.
@@ -737,7 +743,7 @@ Quotes · View money, rather than published in these defaults.
 | OpenAI key and model (WhatsApp & AI, 20 Nov) | `WhatsappSettingsService.ai()` supplies the bot, CLI and health readiness | Assistant reports unavailable | 🔍 8a awaiting review |
 | Meta token, app secret, verify token, phone number ID and Graph version | `WhatsappSettingsService.current()` supplies the webhook, sender and link flow | Webhook 404, link-code send 400 | 🔍 8a awaiting review |
 | Super Admin's verified phone | `WhatsappService` checks the account on each message | Message silently dropped | 🔍 8a awaiting review |
-| **Company timezone** (Company & Branding, default `America/New_York`) | WhatsApp assistant ✅; broker rates/effective-day picker and booking-rate lookup ✅ B14a; other desk rules (`todayUtc()`) ⬜ | UTC for remaining desk rules | 🟡 |
+| **Company timezone** (Company & Branding, default `America/New_York`) | WhatsApp assistant ✅; broker rates/effective-day picker and booking-rate lookup ✅ B14a; transfer booking-rate lookup and commission-history effective day ✅ B14b; other desk rules (`todayUtc()`) ⬜ | UTC for remaining desk rules | 🟡 |
 | Failed sign-ins allowed, counting window, pause length, whose failures count (Rate Limiting, 15 Oct) | Auth — `SignInThrottleService` on sign-in and on My Account's password re-check | `@RateLimit` 5 requests / 15 min per IP on `/auth/login` (counted correct sign-ins too) — removed | ✅ |
 | Codes per address + window, wrong guesses per code (Rate Limiting, 15 Oct) | Auth — reset codes and two-factor resends; code verification | `@RateLimit` 3 / 15 min per IP on resends; `VERIFICATION_MAX_ATTEMPTS` env var — both removed | ✅ |
 | Email channel; bell always on (Notifications) | `NotificationsService.notify()` reads `notificationEmailsEnabled`; the bell is always on. Account security and composed emails are unaffected | email default on; one company switch (B8) | ✅ |

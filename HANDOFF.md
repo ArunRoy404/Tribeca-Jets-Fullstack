@@ -15,14 +15,22 @@ for a review, and how the owner likes to work, is in
 
 ## Part 1 — Where we are
 
-- **B14a reviewed on current `roy` (4 Dec 2026), fixes uncommitted:** closed
+- **B14b reviewed on current `roy` (4 Dec 2026), fixes uncommitted:** exact
+  split rounding, complete transfer money history on both brokers, readable
+  permission/banner separators and corrected approval/confirmation controls.
+  Requests, decisions, commission modes and explicit client reassignment
+  passed 124 live assertions on a fresh `tribeca_review` clone; current
+  migrations have no drift. Later batches retained; Postman remains for the
+  final pass. Full checks and browser results are in the B14b report's Review.
+
+- **B14a reviewed on current `roy` (4 Dec 2026), fixes committed and pushed:** closed
   final-settlement/basis override bypasses, serialized broker writes with
   completion/transfers, accepted zero percentages, used stored booking dates,
   and finished PDF net-profit output, history URL state and dependant cache
   refreshes. B14b–B15b retained. Live flow: 70 assertions on `tribeca_review`;
   migration chain applied there only, schema diff empty. Full checks and
   screen/PDF evidence are in the B14a report's Review section; Postman remains
-  for the final pass. No commit or push authorized for this review.
+  for the final pass. Review commits: `b818637`, `a64c842`, `7358563`.
 
 ### Read this first — 3 Dec 2026: re-planned to B15; B8 built and reviewed
 
