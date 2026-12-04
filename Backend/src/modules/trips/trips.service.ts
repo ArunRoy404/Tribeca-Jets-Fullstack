@@ -1447,9 +1447,9 @@ export class TripsService {
     }
     await assertBroker(tx, input.toBrokerId);
     if (input.reassignClient && !canDo(actor.access, Module.CLIENTS, Action.ASSIGN))
-      throw new ForbiddenException('Reassigning the client needs Clients ? Assign');
+      throw new ForbiddenException('Reassigning the client needs Clients · Assign');
     if (input.commission.mode === TripCommissionMode.SPLIT) {
-      if (!canDo(actor.access, Module.COMMISSIONS, Action.EDIT)) throw new ForbiddenException('Splitting commission needs Commissions ? Set rates & overrides');
+      if (!canDo(actor.access, Module.COMMISSIONS, Action.EDIT)) throw new ForbiddenException('Splitting commission needs Commissions · Set rates & overrides');
       const split = input.commission.split;
       if (!split || split.length < 2 || new Set(split.map(row => row.brokerId)).size !== split.length || split.reduce((sum, row) => sum + toCents(row.sharePercent), 0) !== 10000)
         throw new BadRequestException('Choose distinct brokers with shares summing to exactly 100%');
@@ -1496,7 +1496,7 @@ export class TripsService {
       const body = `TJ-${trip.reference} moved to ${receiver ? `${receiver.firstName} ${receiver.lastName}` : 'Unassigned'}`;
       await this.transferNotice(actor, trip.assignedBrokerId, trip.id, 'Trip transferred', body);
       for (const request of cancelled) await this.transferNotice(actor, request.createdById, trip.id, 'Transfer cancelled', request.decisionNote);
-      if (record.createdById !== actor.id) await this.transferNotice(actor, record.createdById, trip.id, 'Transfer approved', `${body}${record.decisionNote ? ` ? ${record.decisionNote}` : ''}`);
+      if (record.createdById !== actor.id) await this.transferNotice(actor, record.createdById, trip.id, 'Transfer approved', `${body}${record.decisionNote ? ` — ${record.decisionNote}` : ''}`);
     } catch {
       // Notification lookup/dispatch cannot undo a committed transfer.
     }
@@ -1510,7 +1510,7 @@ export class TripsService {
 
   async requestTransfer(user: AuthenticatedUser, id: string, dto: RequestTransferInput) {
     if (canDo(user.access, Module.TRIPS, Action.ASSIGN)) throw new BadRequestException('You can transfer this trip yourself');
-    if (!dto.note || dto.note.trim().length < 3) throw new BadRequestException('Give a note (3?500 characters)');
+    if (!dto.note || dto.note.trim().length < 3) throw new BadRequestException('Give a note (3–500 characters)');
     let reference: number | undefined;
     let result;
     try {

@@ -46,6 +46,11 @@ export function managementFee(terms: Pick<CommissionTerms, 'basis' | 'management
   return fromCents(feeCents(terms, toCents(profit)));
 }
 
+/** Keep the product exact until the single final cent rounding. */
+function sharedCents(base: number, percentage: number, share: number): number {
+  return Number((BigInt(base) * BigInt(percentage) * BigInt(share) + 50_000_000n) / 100_000_000n);
+}
+
 /**
  * The working estimate, or null when it cannot be known.
  *
@@ -63,9 +68,9 @@ export function estimateCommission(terms: CommissionTerms, grossProfit: number |
     const profitCents = Math.max(0, toCents(grossProfit));
     const base = profitCents - feeCents(terms, profitCents);
     const basisPoints = toCents(terms.percentage);
-    return fromCents(Math.round((base * basisPoints * toCents(terms.sharePercent ?? 100)) / 100_000_000));
+    return fromCents(sharedCents(base, basisPoints, toCents(terms.sharePercent ?? 100)));
   }
-  return terms.amount === null ? null : fromCents(Math.round(toCents(terms.amount) * toCents(terms.sharePercent ?? 100) / 10_000));
+  return terms.amount === null ? null : fromCents(sharedCents(toCents(terms.amount), 10_000, toCents(terms.sharePercent ?? 100)));
 }
 
 /** The figure that counts: the settled one when there is one, the estimate until then. */

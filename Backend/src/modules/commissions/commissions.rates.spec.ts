@@ -381,7 +381,8 @@ describe('the history is permanent (A2)', () => {
     const where = historyWhere({ page: 1, limit: 10, brokerId: 'b', kind: CommissionChangeKind.RATE, search: 'TJ-1048' });
     expect(Object.keys(where)).toEqual(['AND']);
     expect(where.AND).toEqual(expect.arrayContaining([
-      expect.objectContaining({ brokerId: 'b', kind: CommissionChangeKind.RATE }),
+      expect.objectContaining({ kind: CommissionChangeKind.RATE }),
+      { OR: [{ brokerId: 'b' }, { before: { path: ['brokerId'], equals: 'b' } }] },
       { OR: expect.arrayContaining([{ trip: { reference: 1048 } }]) },
     ]));
   });

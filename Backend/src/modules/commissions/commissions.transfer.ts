@@ -20,6 +20,9 @@ bookingDay: Date, today: Date, reason: string) {
   const warnings: string[] = [];
   const snapshot = (row: typeof rows[number]) => ({
     recipientUserId: row.recipientUserId, brokerId: row.brokerId,
+    basis: row.basis, amount: row.amount === null ? null : fromCents(toCents(row.amount)),
+    finalAmount: row.finalAmount === null ? null : fromCents(toCents(row.finalAmount)),
+    overridden: row.overridden, status: row.status,
     percentage: row.percentage === null ? null : fromCents(toCents(row.percentage)),
     managementFeePercent: row.managementFeePercent === null ? null : fromCents(toCents(row.managementFeePercent)),
     sharePercent: fromCents(toCents(row.sharePercent)),

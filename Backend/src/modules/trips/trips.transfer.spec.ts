@@ -231,4 +231,17 @@ describe('automatic commission transfer', () => {
     expect(estimateCommission({ ...source, sharePercent: 40 }, 10000)).toBe(1080);
     expect(estimateCommission({ ...source, percentage: 50, managementFeePercent: 0, sharePercent: 50 }, 0.05)).toBe(0.01);
   });
+  it('keeps large valid split products exact through the final cent rounding', () => {
+    expect(estimateCommission({ ...source, percentage: 82.51, managementFeePercent: 0, sharePercent: 75.11 }, 99867513.37)).toBe(61891154.71);
+  });
+  it('records money cleared by a split, including an overridden flat settlement', async () => {
+    const { tx, commissionRows } = fixture();
+    Object.assign(commissionRows[0], { basis: CommissionBasis.FLAT_FEE, percentage: null, managementFeePercent: null,
+      amount: 1200, finalAmount: 900, overridden: true });
+    await transferCommissions(tx as never, trip, 'receiver', { mode: 'SPLIT', split: [{ brokerId: 'original', sharePercent: 60 }, { brokerId: 'receiver', sharePercent: 40 }] }, admin.id, day, day, 'Split cover');
+    expect(tx.commissionChange.create.mock.calls[0][0].data).toMatchObject({
+      before: { basis: 'FLAT_FEE', amount: 1200, finalAmount: 900, overridden: true },
+      after: { basis: 'PERCENT_OF_PROFIT', amount: null, finalAmount: null, overridden: false },
+    });
+  });
 });

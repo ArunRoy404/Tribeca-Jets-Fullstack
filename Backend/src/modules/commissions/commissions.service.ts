@@ -184,7 +184,11 @@ export function historyWhere(query: QueryHistoryInput): Prisma.CommissionChangeW
       : null;
   return {
     AND: [
-      equalsAny(query, ['brokerId', 'tripId', 'kind']),
+      equalsAny(query, ['tripId', 'kind']),
+      query.brokerId ? { OR: [
+        { brokerId: query.brokerId },
+        { before: { path: ['brokerId'], equals: query.brokerId } },
+      ] } : {},
       created ? { createdAt: created } : {},
       term
         ? {
