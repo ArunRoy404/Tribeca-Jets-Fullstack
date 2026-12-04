@@ -15,6 +15,14 @@ for a review, and how the owner likes to work, is in
 
 ## Part 1 — Where we are
 
+- **B15a reviewed on current `roy` (4 Dec 2026), fixes committed as API/web/docs:** repaired
+  All/Archived exports, gated direct expense forms, guarded unsaved changes,
+  made confirmations reviewable with inline errors, and routed picked-file /
+  referral checks through their owners. Migration chain through B15b tested
+  only on fresh `tribeca_review`, no drift; API flow passed 67 assertions.
+  Backend 1,715 tests, lints/tsc/build green; browser 20 assertions / 15
+  screenshots. Full findings and Postman work are in the B15a report's Review.
+
 - **B14b reviewed on current `roy` (4 Dec 2026), fixes uncommitted:** exact
   split rounding, complete transfer money history on both brokers, readable
   permission/banner separators and corrected approval/confirmation controls.

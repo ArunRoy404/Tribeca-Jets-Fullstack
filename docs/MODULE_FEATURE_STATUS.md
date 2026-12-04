@@ -587,6 +587,9 @@ makes the create form work. See **Uploads (#28)**.
 
 ## 7. Leads & Agents ✅
 
+**B15a reviewed · 4 Dec 2026:** agent detail now opens referral-agent records
+and shows that agent's scoped reimbursement list for REIMBURSEMENTS · VIEW.
+
 **Feedback B8 (3 Dec 2026):** Add/Edit Lead uses the same Referred by field and client API as Clients. CRM person or typed name, only for Referral source; no second lead/referral table.
 
 **B3 · 27 Nov 2026 — implemented, awaiting review and unapplied migration `20261127120000_feedback_b3`:** R2-C1: Add/Edit Lead shares the conditional OTHER source description field with Add/Edit Client; description is required for OTHER and preserved on unrelated partial edits. Postman definitions written; live capture/Newman deferred by the B3 brief.
@@ -1895,6 +1898,10 @@ anywhere in the system.
 
 ## 23. Reports ✅ *(4 Oct 2026)*
 
+**B15a reviewed · 4 Dec 2026:** `reimbursementsPaid` is a separate overhead
+line in summary and CSV/XLSX/PDF exports, by payment day. Hidden without
+REIMBURSEMENTS · VIEW; profit, net profit and commissions are unchanged.
+
 **B14a · 3 Dec 2026; reviewed 4 Dec:** summary and broker ranking carry `commissions` and `netProfit` (by departure, through `tallyTrips`; null without Commissions · View), and CSV / Excel / PDF exports carry the figures. The PDF includes summary totals, per-trip net profit and coverage of known figures; permission-hidden fields are omitted. The Dashboard is unchanged in B14a.
 
 **Feedback B11 (3 Dec 2026, built; review and live verification deferred; migration NOT applied):** Other invoiced (no trip) sums live SENT tripless charges, before FET, by issuedAt in the selected window; drafts/cancellations excluded. Shown in Financial Summary and CSV/XLSX/PDF exports separately from trip revenue/profit/margin. Cash/FET collected and outstanding AR include tripless invoices. Trip pricing and uninvoiced incorporate applied credits.
@@ -2637,7 +2644,7 @@ inventing the value now would be guessing at a workflow nobody has described.
 **Working now — the desk half**
 
 - `REFERRAL_AGENT` role, denied everything outside its own referrals and
-  commissions (rules in `AGENTS.md`, "The referral agent is a partner")
+  commissions and reimbursements (rules in `AGENTS.md`, "The referral agent is a partner")
 - `Referral`: the client's name and contact (phone or email required), route,
   dates, passengers, aircraft preference, budget, notes and private
   attachments; ladder Submitted → Contacted → Quoting → Booked → Completed
@@ -2680,7 +2687,7 @@ inventing the value now would be guessing at a workflow nobody has described.
 - `/portal`, its own shell: the CRM's sidebar and header (`AppSidebar` /
   `NavMain` / `TopNav` take optional `home`, `sections`, `titleFor` and
   `showNotifications`, defaulting to the CRM's) showing only **Dashboard |
-  Submit Referral | My Referrals | Commissions | Resources**, with idle sign-out
+  Submit Referral | My Referrals | Commissions | Expenses | Resources**, with idle sign-out
 - **Routing by role:** sign-in lands each role in its own area
   (`landingFor` in `lib/roles.js`, honouring `?next=` only inside that area);
   the two-factor "all set" screen continues to the right home; `proxy.js`
@@ -2702,6 +2709,11 @@ inventing the value now would be guessing at a workflow nobody has described.
   (`earnedToDate` added to `GET /commissions/stats`, summed in cents), and
   client/trip, trip date, structure, estimated, final, status and paid date
 - **Resources:** what the desk published, opening the file
+- **B15a reviewed · 4 Dec 2026:** Expenses list/cards, status filter and pager
+  in the URL; submit/edit/resubmit, own receipt and referral picker, masked
+  history, withdrawal, two server-supplied dashboard cash/request tiles, and
+  a portal notification bell with working portal links and no desk View all.
+  Direct expense forms honor CREATE; leaving unsaved work asks first.
 
 **Not built yet**
 
@@ -2720,16 +2732,19 @@ three optional fields as the update. The seed adds `agent@tribecajets.com`
 ## 25. Transactions
 
 **Working now**
-- The consolidated money ledger at `/dashboard/transactions`: virtual view over the 3 money movement sources:
+- The consolidated money ledger at `/dashboard/transactions`: virtual view over the 4 money movement sources:
   - `CLIENT_PAYMENT` (direction `IN`) from Receivables (#21)
   - `OPERATOR_PAYMENT` (direction `OUT`) from Operator Payments (#22)
   - `COMMISSION` (direction `OUT`) from Commissions (#23)
-- Paged via shared `mergePages` across the 3 sources by payment date (`newest first` / `oldest first`, tie-broken by entry timestamp and id)
+  - `REIMBURSEMENT` (direction `OUT`) from Reimbursements, approved amount
+    by paid date, hidden and never queried without REIMBURSEMENTS · VIEW (B15a)
+- Paged via shared `mergePages` across the 4 sources by payment date (`newest first` / `oldest first`, tie-broken by entry timestamp and id)
 - Server-side summed stats row in cents: `Money In`, `Money Out`, `Net Cash Flow`, counts per kind, and unvalued paid commissions note
 - Deep-links from rows directly to the bill it settles:
   - Client Payment -> `/dashboard/receivables?invoice={id}`
   - Operator Payment -> `/dashboard/operator-payments?bill={id}`
   - Commission -> `/dashboard/commissions?commission={id}`
+  - Reimbursement → `/dashboard/reimbursements/{id}`
   - Trip -> `/dashboard/trips/{tripId}`
 - Filters in URL: search text, kind, direction, date range (`from`/`to`), limit, and sort order
 - Mobile cards view below `lg` with `TransactionsCardsContainer` and `TransactionCard`
@@ -2929,6 +2944,13 @@ their modules are finished.
 
 ## Notifications *(Feedback B7, 29 Nov 2026)*
 
+**B15a reviewed · 4 Dec 2026:** REIMBURSEMENT_SUBMITTED tells active APPROVE
+holders on submission and information resubmission; REIMBURSEMENT_DECIDED
+tells the owning agent on decisions and undo; REIMBURSEMENT_PAID tells them
+on payment. Notes remain visible, staff actors masked in claim history. Portal
+links open in the bell, the desk's View all link is omitted, and the existing
+company email switch still governs only the email copy.
+
 **B14b reviewed · 4 Dec 2026:** transfer-request notices reach actual active
 TRIPS · ASSIGN holders; approval/decline/system cancellation tell the
 requester, transfer tells the previous broker, and the receiver gets the
@@ -2996,4 +3018,29 @@ Related modules updated in the same pass:
 - Settings exports: trip export "Profit (after expenses)"; commission export's effective value from `profitByTrip`.
 - WhatsApp: `get_trip` returns profit, and expense totals for Expenses · View holders.
 - Boot: fixed an import cycle (Trips ↔ Client Credits ↔ Clients) that stopped the API starting since B11 — see AGENTS.md, "This is not the Nest/Prisma you know".
+
+## Feedback B15a — Reimbursements (reviewed 4 Dec 2026)
+
+**Working now (verified against the migrated throwaway database):**
+
+- REIMBURSEMENTS: agent VIEW/CREATE OWN; Admin VIEW/APPROVE/PAY/ARCHIVE/EXPORT
+  ALL; staff CREATE locked including Super Admin; other roles locked.
+- Own required receipt and optional own live referral, validated through their
+  owning services; unchanged filed ids survive resends. Create, open edit,
+  information resubmission, withdrawal, desk restore, decisions and pay/unpay
+  have conditional writes, audit and permanent status history.
+- Scope resolves before claim detail or vouched receipt bytes; partner output
+  excludes desk metadata/related client/trip joins and masks desk actor names.
+- Portal list/cards, forms, detail/receipt/history, server stats and bell;
+  desk status/Archived tabs, filters, export, decisions, payment confirmation
+  and agent-specific list. Direct forms honor CREATE and guard unsaved work.
+- Dependants working: Transactions' fourth movement source and totals; Reports'
+  separate overhead cash line in screen/CSV/XLSX/PDF; Leads & Agents' referral
+  agent detail; Notifications' submitted/decided/paid kinds. No trip-profit or
+  commission arithmetic changed.
+- Company timezone is read for date validation and current month/year stats.
+
+**Waiting:** owner screen sign-off and final Postman request/example capture.
+Migrations were applied only to `tribeca_review`; neither `tribeca_jets` nor
+`tribeca_postman` was changed. Existing stored sets need explicit grants.
 

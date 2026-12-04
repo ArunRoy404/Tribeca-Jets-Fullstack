@@ -268,6 +268,8 @@ otherwise:
     commissions, as their own entries in Transactions and their own line
     in Reports, by payment date. They are company costs and do not
     change any trip's profit.
+  - Dates and monthly/yearly totals follow the company's time zone. An agent
+    can withdraw an open claim; your team can restore it with its history.
 
 Ask AI (Q19). Until you approve it, Ask AI is switched off and does not
 appear in the CRM at all. The old Ask AI, which matched keywords and gave

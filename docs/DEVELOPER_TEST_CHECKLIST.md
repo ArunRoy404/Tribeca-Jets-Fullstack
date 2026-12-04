@@ -704,3 +704,39 @@ database. Later batches and B14a review fixes remain in the current tree.
   Transfer status, page size and page survive reload. Timestamps use 24-hour time.
 - [ ] Check both brokers' bell notices, approver request notices and decision
   note; the actor receives no self-notice and no request/decision task is created.
+## B15a — Referral-agent reimbursements (reviewed 4 Dec 2026)
+
+Automated verification uses `tribeca_review` only; the owner still checks these
+screens after the pending migrations are deployed. Postman is deferred.
+
+- [ ] Give an agent REIMBURSEMENTS · VIEW/CREATE and an admin VIEW/APPROVE/PAY/
+  ARCHIVE/EXPORT. Existing stored sets do not gain new grants automatically;
+  the owner grants agent CREATE (staff cannot hold or grant it).
+- [ ] Portal → Expenses → Submit: enter date, category, amount, description,
+  purpose and a PDF/JPG/PNG receipt. Other requires its description. Pick an
+  own referral; future dates, a missing receipt and unsupported types fail.
+- [ ] Leave a changed form: Cancel and navigation ask before discarding it.
+  Removing CREATE hides Submit/Edit/Withdraw and refuses direct form visits.
+- [ ] Desk → Finance → Reimbursements: status tabs, agent/category/date/search,
+  pagination and reload preserve URL state. All and Archived CSV/XLSX export
+  successfully; below lg the same rows use cards, with honest empty values.
+- [ ] Request information with a note. The agent sees the note and replies;
+  resubmission returns to Pending and notifies approvers. Check own referral
+  labels and the receipt image preview/PDF download, including original bytes.
+- [ ] Approve lower: a note is required; higher is refused. Confirmation names
+  the request, amount and note. Decline/Reopen keep every history event.
+- [ ] Record one payment of the approved amount with date/method/reference;
+  future dates and repeated payments fail. A refusal stays inside confirmation.
+  Undo with a reason clears payment fields and retains both events.
+- [ ] Transactions shows a separate OUT reimbursement; Reports shows overhead
+  by payment date. Unpay removes that cash figure without altering trip profit,
+  net profit or commission amounts. Hidden without REIMBURSEMENTS · VIEW.
+- [ ] Agent history shows desk actors as Tribeca Jets; desk history names staff.
+  Another agent gets 404 on the claim/receipt; a broker cannot submit/approve;
+  Accountant cannot read claims or client data through these routes.
+- [ ] Withdraw an open claim: absent from portal, visible in desk Archived;
+  detail opens there and Restore retains history. Agent detail lists its claims.
+- [ ] Portal dashboard shows decision/year totals from the server. Bell notices
+  link to the portal with no desk View all; decision notes and paid notice show.
+- [ ] Check list, detail, receipt, form and confirmations at 375/768/1440 px;
+  no horizontal overflow and all timestamps use 24-hour time.

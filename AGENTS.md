@@ -467,6 +467,21 @@ It is mutable while pending, so it is not a write-once audit-column exemption.
 The target is nullable only to record PATCH unassignment; direct/request DTOs
 require a broker. Company time zone decides booking-rate and history days.
 
+## Reimbursements are company overhead (A3, B15a, 4 Dec 2026)
+
+A reimbursement never reduces a trip's profit or net profit and never appears
+among commissions. Transactions reads its own OUT movement kind; Reports shows
+its own cash line by payment date. Only the owning referral agent submits or
+edits a PENDING / INFO_REQUESTED claim (`REIMBURSEMENTS · CREATE`, locked for
+all staff, including the owner). The desk decides with APPROVE and pays with
+PAY; a lower approval needs a note. One payment settles the approved amount;
+undo retains its event. Writes are conditional; state changes and withdrawal
+record an event and audit in the same transaction (an ordinary PENDING edit
+needs only the audit unless it includes a response). Withdrawal archives without
+inventing a sixth status; only the desk restores. Company-zone days govern
+future dates and month/year totals. Decision notes are visible to the agent;
+desk actors become “Tribeca Jets” in their history, with no desk metadata.
+
 ## Contract rules that apply to both sides
 
 **Passenger weights and luggage are operator data: never on a client
@@ -926,7 +941,7 @@ updatedBy   User?    @relation("<Model>UpdatedBy", fields: [updatedById], refere
   `20260915142333_add_created_by_updated_by_audit_columns`, which carries the
   old invitedBy values across rather than losing them.
 
-**Eight models are exempt, and these eight only** — each is a record that is
+**Nine models are exempt, and these nine only** — each is a record that is
 written once and never edited, so an `updatedBy` would have nothing to say:
 
 - `AuditLog` — it *is* the audit trail; its actor is `actorId`.
@@ -953,7 +968,11 @@ written once and never edited, so an `updatedBy` would have nothing to say:
   `createdAt`/`createdById` only. Nothing in the code updates or deletes
   either table (`commissions.rates.spec.ts` greps for it).
 
-A ninth exception needs a line here, with its reason, in the same pass.
+- `ReimbursementEvent` (B15a) — the permanent claim history shown to the agent,
+  written once in the change's transaction and never edited or archived,
+  including after payment undo or withdrawal. `createdAt`/`createdById` only.
+
+A tenth exception needs a line here, with its reason, in the same pass.
 
 ## Account status is administrative, and `INVITED` is not a decision
 
@@ -1590,8 +1609,9 @@ The only subject an agent reaches is `REFERRAL`, resolved through
 ## The referral agent is a partner, not staff
 
 `REFERRAL_AGENT` (`isPartner(role)` in `roles.ts`) can hold **nothing but
-its own referrals and commissions** (`access.roles.ts`: Referrals VIEW /
-CREATE and Commissions VIEW, both at OWN). Four rules hang off that, and each
+its own referrals, commissions and reimbursements** (`access.roles.ts`:
+Referrals VIEW / CREATE, Commissions VIEW, Reimbursements VIEW / CREATE,
+all at OWN — five actions). Four rules hang off that, and each
 closes a leak that permissions alone would not:
 
 - **The staff directory is desk data** — `GET /users` and `/users/:id` are
@@ -1617,6 +1637,11 @@ closes a leak that permissions alone would not:
   B13), with the same rule on the way in: a receipt is stored only if its
   attacher could already read the file — checked when the receipt changes,
   never on an edit that re-sends the stored one.
+  The fourth caller is a reimbursement receipt (`GET
+  /reimbursements/:id/receipt`, B15a): it resolves the scoped claim first;
+  filing requires the agent's own live PDF/JPG/PNG, checked by UploadsService.
+  Changing a related referral is checked through ReferralsService; unchanged
+  filed ids are retained on edit-form resends.
 - **A partner response never carries desk data.** `partnerView()` in the
   referrals and commissions services strips notes, the broker and every price
   input. The agent sees their commission, never the profit it was derived
@@ -1854,6 +1879,11 @@ never builds its own dialog, its own preview or its own merge.
     The bell is not optional. Whether the *email* copy is optional — per
     person or one company switch — waits on Ari (Q15); add it then, as a
     setting read by `notify()`, never a second switch.
+  - Reimbursement submission and information resubmission tell active APPROVE
+    holders (`REIMBURSEMENT_SUBMITTED`); decisions and payment undo tell the
+    owning agent (`REIMBURSEMENT_DECIDED`), and payment tells the agent
+    (`REIMBURSEMENT_PAID`). The portal bell opens portal links and hides the
+    desk's “View all” link; it never loads staff tasks without TASKS · VIEW.
   - **A notification is not soft-deletable**: nothing removes one; reading
     it is the only act. It carries the four audit columns (`createdBy` is
     who caused it, null for the system; `updatedBy` is the reader).

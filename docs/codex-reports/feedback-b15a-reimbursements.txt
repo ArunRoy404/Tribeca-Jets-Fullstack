@@ -37,3 +37,58 @@ Checks: 4 notification-link mapping assertions passed, including portal navigati
 Final full run initially exposed 6 older Reports-fixture failures; fixtures now inject the new owner and all pass.
 Limits: browser interaction/visual checks not run; Postman deliberately deferred.
 Nothing committed or pushed; migration applied only to throwaway copy, never tribeca_jets or tribeca_postman; no .env edited.
+
+Review — 4 December 2026, current roy; only be68240..0a45e55 reviewed
+Findings fixed (references are to the resulting working tree):
+- P1: dark sidebar backgrounds made the form/detail/history text unreadable.
+  Frontend/src/components/reimbursements/ReimbursementDetail.jsx:54,66 and
+  ReimbursementForm.jsx:36 now use the shared light card token.
+- P2: All/Archived exports sent status=undefined and failed DTO validation.
+  Frontend/src/services/reimbursements.service.js:10 omits absent query values.
+- P2: direct portal forms ignored CREATE and could discard unsaved input.
+  Frontend/src/components/reimbursements/ReimbursementForm.jsx:27,35 adds the
+  shared unsaved guard and capability check; list/detail now check VIEW too.
+- P2: confirmation hid the money/note and server errors stayed behind it.
+  Frontend/src/components/reimbursements/ReimbursementDetail.jsx:75 now names
+  the request, approval/payment figures, date/method/reference/note and error.
+- P2: receipt/referral validation queried other owners' tables directly.
+  Backend/src/modules/reimbursements/reimbursements.service.ts:88,96 now uses
+  UploadsService.findOne(...,{own:true}) and ReferralsService.subjectRef.
+  Backend/src/modules/uploads/uploads.service.ts:480 adds the optional owner
+  check without changing ordinary reads; module imports ReferralsModule.
+- P2: receipt button overflowed at 375px; inputs had unassociated labels;
+  stats used the shared six-slot default for two/four tiles.
+  Frontend/src/components/reimbursements/ReimbursementForm.jsx:41,46 uses
+  named inputs and shorter upload text; ReimbursementStats.jsx:7 sizes its grid.
+Verified: hand-written additive migration, no drops/renames/partial indexes or
+upserts; no grant migration needed for this new power; session audit actors,
+explicit update DTO/select, archive behavior, ESM startup, scoped receipts,
+locked staff CREATE, Accountant refusal, partner projection and money cents.
+No new commission/profit calculation, passenger or client-document surface.
+Fresh tribeca_review: createdb + pg_dump tribeca_jets | pg_restore; all 67
+migrations deployed (15 pending, through later B15b); schema diff empty.
+node dist/main started on 4100 with MAIL_DRIVER=log and isolated Redis db 3.
+Live HTTP: 67 assertions passed with cookie/CSRF writes: submit, file/date/
+category/referral refusals, info/resubmit, decline/reopen, lower approval,
+pay/unpay, cash ledger/Reports, exports, withdraw/restore, partner redaction,
+exact receipt bytes, role refusals and concurrent approvals deciding once.
+Browser: 20 assertions, 15 screenshots at 375/768/1440; list/detail/form,
+export, payment dialog and unsaved confirmation; 0 runtime errors/overflow.
+Backend: 149 files / 1715 tests; lint 0 findings; tsc 0 errors; emit passed.
+Frontend: full lint 0 findings; production build passed, 53 static pages.
+Build retains the existing multiple-lockfiles/workspace-root warning only.
+Screenshots: %TEMP%/tribeca-b15a-{desk,agent}-{list,detail,form}-{width}.png;
+review API and web servers stopped after verification.
+Docs: AGENTS (overhead, grants, ninth write-once exemption, fourth vouched
+caller, notices); MODULE_FEATURE_STATUS (new module and all dependants);
+MODULES (entry + §26 timezone reader); DEVELOPER_TEST_CHECKLIST (B15a);
+HANDOFF Where we are; reply-to-ari (company-zone dates, withdrawal/restore).
+Postman needed, NOT built/run: agent receipt upload; submit/list/stats/detail/
+receipt/edit/resubmit/withdraw; desk request-info/approve/decline/reopen/pay/
+unpay/restore/export; Transactions kind=REIMBURSEMENT and Reports cash window.
+Capture 400 file/OTHER/future/lower/no-note/status cases, 401 missing session,
+403 broker submit/agent approve/Accountant read, 404 foreign claim/receipt.
+Teardown: unpay the payment probe; decline it, then archive a separate open
+withdrawal probe. Retain history. Postman and owner screen sign-off remain.
+Review verification ended uncommitted; dev/Postman databases and .env unchanged.
+Subsequent owner-authorized commit pass: API/web/docs batches; later code kept.

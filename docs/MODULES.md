@@ -69,6 +69,7 @@ set of broken joins the day the real table arrives.
 | 30 | **Client Credits** | ✅ Done | Clients, Trips (built out of order; adjustment #9) |
 | 31 | **Charter Rates / Instant Estimate** | ✅ Done | Airports (built out of order; adjustment #6) |
 | 32 | **Referrals / Referral Agent** | ✅ Done (27 Sep) — desk and agent portal | Users, Clients, Trip Requests, Trips, Commissions, Uploads, Notes (adjustment #11) |
+| 34 | **Reimbursements** | Built; B15a reviewed 4 Dec 2026; owner screen sign-off and Postman pending | Users, Uploads, Referrals; feeds Transactions, Reports, portal and Notifications |
 
 **Trips shipped on 27 September 2026**, with Empty Legs and Commissions
 pulled forward after it so client adjustments #10b and #11 could be built
@@ -743,7 +744,7 @@ Quotes · View money, rather than published in these defaults.
 | OpenAI key and model (WhatsApp & AI, 20 Nov) | `WhatsappSettingsService.ai()` supplies the bot, CLI and health readiness | Assistant reports unavailable | 🔍 8a awaiting review |
 | Meta token, app secret, verify token, phone number ID and Graph version | `WhatsappSettingsService.current()` supplies the webhook, sender and link flow | Webhook 404, link-code send 400 | 🔍 8a awaiting review |
 | Super Admin's verified phone | `WhatsappService` checks the account on each message | Message silently dropped | 🔍 8a awaiting review |
-| **Company timezone** (Company & Branding, default `America/New_York`) | WhatsApp assistant ✅; broker rates/effective-day picker and booking-rate lookup ✅ B14a; transfer booking-rate lookup and commission-history effective day ✅ B14b; other desk rules (`todayUtc()`) ⬜ | UTC for remaining desk rules | 🟡 |
+| **Company timezone** (Company & Branding, default `America/New_York`) | WhatsApp assistant ✅; broker rates/effective-day picker and booking-rate lookup ✅ B14a; transfer booking-rate lookup and commission-history effective day ✅ B14b; reimbursement future-date checks and month/year cash statistics ✅ B15a; other desk rules (`todayUtc()`) ⬜ | UTC for remaining desk rules | 🟡 |
 | Failed sign-ins allowed, counting window, pause length, whose failures count (Rate Limiting, 15 Oct) | Auth — `SignInThrottleService` on sign-in and on My Account's password re-check | `@RateLimit` 5 requests / 15 min per IP on `/auth/login` (counted correct sign-ins too) — removed | ✅ |
 | Codes per address + window, wrong guesses per code (Rate Limiting, 15 Oct) | Auth — reset codes and two-factor resends; code verification | `@RateLimit` 3 / 15 min per IP on resends; `VERIFICATION_MAX_ATTEMPTS` env var — both removed | ✅ |
 | Email channel; bell always on (Notifications) | `NotificationsService.notify()` reads `notificationEmailsEnabled`; the bell is always on. Account security and composed emails are unaffected | email default on; one company switch (B8) | ✅ |
@@ -1015,6 +1016,26 @@ counted by trip departure. The 19 Nov receipt classification (Legitimate /
 Potential / Non-expense) is not built — Ari Q7.
 
 ---
+
+### 34. Reimbursements *(Feedback B15a, reviewed 4 December 2026)*
+
+Ari A3 adds the agent's own business-expense claims: required own PDF/JPG/PNG
+receipt, date, category, amount, description and purpose, optionally linked to
+an own referral. This is new company overhead, separate from trip expenses and
+referral commissions. No existing accounting record is duplicated.
+
+The portal submits, edits open requests, resubmits information and withdraws;
+the desk requests information, approves (a lower amount needs a note), declines,
+reopens, records payment and undoes it. Every status change has permanent
+history, with desk names masked for the agent. Finance has a scoped ledger,
+status/Archived tabs, filters, cards, statistics and CSV/XLSX exports. Agent
+detail links its claims. Transactions and Reports read paid overhead by payment
+day through the owning service; neither trip profit nor commissions change.
+The portal bell carries decisions and payments. Existing stored permissions
+need explicit grants; staff CREATE is locked, including for the owner.
+
+Migration and the main HTTP flow verified on `tribeca_review` only. The dev and
+Postman databases are unchanged; Postman capture and owner sign-off remain.
 
 ## The rules that apply everywhere
 
