@@ -12,6 +12,11 @@ import { AI_UNAVAILABLE_REPLY, NARROW_QUESTION_REPLY } from '../whatsapp/whatsap
 import { suggestionsForContext } from './assistant.knowledge.js';
 import { AssistantTools } from './assistant.tools.js';
 import type { AskAssistantInput } from './dto/assistant.dto.js';
+import { MODULES } from '../../common/authorization/access.catalogue.js';
+// Page context is a known label, never caller-supplied instructions or record ids.
+const pageLabels = new Map(MODULES.flatMap(({ module, label }) =>
+  [[label.toLowerCase(), label], [module.replaceAll('_', ' ').toLowerCase(), label]]));
+for (const label of ['Account', 'Notifications', 'Invoices']) pageLabels.set(label.toLowerCase(), label);
 @Injectable()
 export class AssistantService {
   constructor(private readonly settings: WhatsappSettingsService,
@@ -31,7 +36,7 @@ export class AssistantService {
     const client = await this.getClient();
     const timeZone = user.timeZone ?? (await this.company.read()).companyTimeZone;
     const history = await this.memory.load('ask-ai', user.id);
-    const page = context?.replace(/[^a-zA-Z -]/g, '').slice(0, 80);
+    const page = pageLabels.get(context?.trim().toLowerCase() ?? '');
     const result = client ? await runAgentLoop({ client, history, text: question, tools: this.tools.specs(),
       instructions: `Now: ${formatMomentIn(new Date(), timeZone)} in ${timeZone}.\n${ASK_AI_INSTRUCTIONS}\nThe person is on: ${page || 'Dashboard'}`,
       dispatch: (name, args) => this.tools.dispatch(user, name, args, { timeZone,

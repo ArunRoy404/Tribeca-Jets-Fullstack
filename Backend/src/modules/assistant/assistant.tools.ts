@@ -4,6 +4,7 @@ import { Action, canDo, Module } from '../../common/authorization/access.js';
 import type { AuthenticatedUser } from '../../common/types/api.types.js';
 import type { AiToolSpec } from '../ai/ai-client.js';
 import { formatDollars } from '../../common/money/settlement.js';
+import { toCents } from '../../common/money/cents.js';
 import { TripExpensesService } from '../trip-expenses/trip-expenses.service.js';
 import { queryExpensesSchema } from '../trip-expenses/trip-expenses.dto.js';
 import { ReimbursementsService } from '../reimbursements/reimbursements.service.js';
@@ -31,20 +32,20 @@ export class AssistantTools {
         async run(user, args) {
           const page = await expenses.findAll(user, queryExpensesSchema.parse({ ...args, limit: 10 }));
           return { total: page.meta.total, expenses: page.items.map(row => ({ tripReference: `TJ-${row.trip.reference}`,
-            category: row.category, amount: formatDollars(row.amount), incurredOn: row.incurredOn, includedInProfit: row.includedInProfit })) };
+            category: row.category, amount: formatDollars(toCents(row.amount)), incurredOn: row.incurredOn, includedInProfit: row.includedInProfit })) };
         } }),
       defineTool({ name: 'list_reimbursements', description: 'Up to ten referral-agent reimbursement claims visible to the person asking. Overhead, never trip costs. Optional search by RMB reference or agent name.',
         schema: searchArgs, permission: { module: Module.REIMBURSEMENTS, action: Action.VIEW },
         async run(user, args) {
           const page = await reimbursements.findAll(user, queryReimbursementsSchema.parse({ ...args, limit: 10 }));
           return { total: page.meta.total, reimbursements: page.items.map(row => ({ reference: `RMB-${row.reference}`,
-            category: row.category, status: row.status, amount: formatDollars(row.amount),
-            approvedAmount: row.approvedAmount === null ? null : formatDollars(row.approvedAmount), paidAt: row.paidAt })) };
+            category: row.category, status: row.status, amount: formatDollars(toCents(row.amount)),
+            approvedAmount: row.approvedAmount === null ? null : formatDollars(toCents(row.approvedAmount)), paidAt: row.paidAt })) };
         } }),
-      defineTool({ name: 'broker_commission_rates', description: 'Current commission percentages for a broker UUID. Without Set rates & overrides you can read only your own current rates. No rate is guessed.',
-        schema: z.object({ brokerId: z.uuid() }).strict(), permission: { module: Module.COMMISSIONS, action: Action.VIEW },
+      defineTool({ name: 'broker_commission_rates', description: 'Current commission percentages. Omit brokerId for the person asking; give a broker UUID only for another broker. Without Set rates & overrides you can read only your own current rates. No rate is guessed.',
+        schema: z.object({ brokerId: z.uuid().optional() }).strict(), permission: { module: Module.COMMISSIONS, action: Action.VIEW },
         async run(user, args) {
-          const result = await commissions.rates(user, queryRatesSchema.parse({ ...args, limit: 10 }));
+          const result = await commissions.rates(user, queryRatesSchema.parse({ ...args, brokerId: args.brokerId ?? user.id, limit: 10 }));
           return { current: rateView(result.current) };
         } }),
       defineTool({ name: 'commission_history', description: 'Up to ten commission change events; requires both View and Set rates & overrides. Search by trip reference or broker name. No free-text reasons or private payloads are returned.',
