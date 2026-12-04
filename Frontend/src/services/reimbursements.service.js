@@ -7,4 +7,4 @@ export const reimbursementsService = {
  save: ({id,...data})=>request({url:id?`/reimbursements/${id}`:"/reimbursements",method:id?"PATCH":"POST",data}),
  action: ({id,action,...data})=>request({url:`/reimbursements/${id}/${action}`,method:"POST",data}),
 };
-export const reimbursementsExportUrl=(params,format)=>uploadUrl(`/api/reimbursements/export?${new URLSearchParams({...params,format})}`);
+export const reimbursementsExportUrl=(params,format)=>uploadUrl(`/api/reimbursements/export?${new URLSearchParams(Object.entries({...params,format}).filter(([,value])=>value!==undefined&&value!==null&&value!==""))}`);

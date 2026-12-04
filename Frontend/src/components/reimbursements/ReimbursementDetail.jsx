@@ -21,10 +21,11 @@ import ExpenseReceipt from "@/components/expenses/ExpenseReceipt";
 import ReimbursementForm from "./ReimbursementForm";
 export default function ReimbursementDetail({id,portal=false,edit=false}) {
  const query=useReimbursement(id),r=query.data;
- const {canAccess}=usePermissions();const router=useRouter();
+ const {canAccess,isPending}=usePermissions();const router=useRouter();
  const [action,setAction]=useState("");const [note,setNote]=useState("");const [amount,setAmount]=useState("");const [confirm,setConfirm]=useState(null);const [error,setError]=useState("");
  const mutation=useReimbursementMutation("action",()=>{setConfirm(null);setAction("");setNote("");if(action==="withdraw") router.push("/portal/expenses");});
- if(query.isPending||query.error) return <TableStatus isLoading={query.isPending} error={query.error} onRetry={query.refetch}/>;
+ if(isPending||query.isPending||query.error) return <TableStatus isLoading={isPending||query.isPending} error={query.error} onRetry={query.refetch}/>;
+ if(!canAccess(Module.REIMBURSEMENTS,Action.VIEW)) return <p>You do not have permission to view reimbursements.</p>;
  if(edit) return ["PENDING","INFO_REQUESTED"].includes(r.status)?<ReimbursementForm initial={r}/>:<p>This request can no longer be edited.</p>;
  const open=["PENDING","INFO_REQUESTED"].includes(r.status)&&!r.deletedAt;
  const decisions=[];
@@ -50,7 +51,7 @@ export default function ReimbursementDetail({id,portal=false,edit=false}) {
   <Link className="text-purple underline" href={base}>Back to {portal?"expenses":"reimbursements"}</Link>
   <div className="flex flex-wrap items-center gap-3"><h2 className="text-2xl font-semibold">RMB-{r.reference}</h2><StatusBadge status={reimbursementStatus(r.status)}/>{r.deletedAt&&<span>Archived</span>}</div>
   <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-   <section className="rounded-md border border-border bg-sidebar p-4 sm:p-6 space-y-3">
+   <section className="rounded-md border border-border bg-card p-4 sm:p-6 space-y-3">
     {!portal&&<p>Agent: {canAccess(Module.LEADS_AGENTS,Action.VIEW)?<Link className="text-purple underline" href={`/dashboard/leads-agents/${r.agentId}`}>{r.agent?.firstName} {r.agent?.lastName}</Link>:<>{r.agent?.firstName} {r.agent?.lastName}</>}</p>}
     <p>Expense date: {formatCalendarDate(r.expenseDate)}</p><p>Category: {reimbursementCategory(r.category)} {r.categoryOther}</p>
     <p>Requested: {formatMoneyExact(r.amount)}</p><p>Approved: {r.approvedAmount==null?"—":formatMoneyExact(r.approvedAmount)}</p>
@@ -62,15 +63,15 @@ export default function ReimbursementDetail({id,portal=false,edit=false}) {
     <p>Paid: {formatCalendarDate(r.paidAt)} · {formatPaymentMethod(r.method)}</p><p>Payment reference: {r.paymentReference??"—"}</p>
     {!portal&&r.decidedBy&&<p>Decision by {r.decidedBy.firstName} {r.decidedBy.lastName} · {formatTimestamp(r.decidedAt)}</p>}
    </section>
-   <section className="rounded-md border border-border bg-sidebar p-4 sm:p-6"><h3 className="text-lg font-semibold mb-4">History</h3><ol className="space-y-4">{r.events.map(e=><li key={e.id} className="border-l-2 border-purple pl-3"><p className="font-semibold">{e.fromStatus?`${reimbursementStatus(e.fromStatus)} → `:""}{reimbursementStatus(e.toStatus)}</p><p className="text-xs text-muted-foreground">{e.actor} · {formatTimestamp(e.createdAt)}</p>{e.amount!=null&&<p>{formatMoneyExact(e.amount)}</p>}{e.note&&<p className="whitespace-pre-wrap break-words">{e.note}</p>}</li>)}</ol></section>
+   <section className="rounded-md border border-border bg-card p-4 sm:p-6"><h3 className="text-lg font-semibold mb-4">History</h3><ol className="space-y-4">{r.events?.map(e=><li key={e.id} className="border-l-2 border-purple pl-3"><p className="font-semibold">{e.fromStatus?`${reimbursementStatus(e.fromStatus)} → `:""}{reimbursementStatus(e.toStatus)}</p><p className="text-xs text-muted-foreground">{e.actor} · {formatTimestamp(e.createdAt)}</p>{e.amount!=null&&<p>{formatMoneyExact(e.amount)}</p>}{e.note&&<p className="whitespace-pre-wrap break-words">{e.note}</p>}</li>)}</ol></section>
   </div>
-  <div className="flex flex-wrap gap-2">{portal&&open&&canAccess(Module.REIMBURSEMENTS,Action.CREATE)&&<Button render={<Link href={`${base}/${id}/edit`}/>} nativeButton={false}>Edit expense</Button>}{decisions.map(([value,label])=><Button key={value} variant="outline" onClick={()=>{setAction(value);setNote("");setAmount(String(r.amount));setError("");}}>{label}</Button>)}</div>
+  <div className="flex flex-wrap gap-2">{portal&&open&&canAccess(Module.REIMBURSEMENTS,Action.CREATE)&&<Button render={<Link href={`${base}/${id}/edit`}/>} nativeButton={false}>Edit expense</Button>}{decisions.map(([value,label])=><Button key={value} variant="outline" onClick={()=>{mutation.reset();setAction(value);setNote("");setAmount(String(r.amount));setError("");}}>{label}</Button>)}</div>
   {action&&action!=="pay"&&<section className="flex flex-col gap-3 max-w-xl border border-border rounded p-4"><h3 className="font-semibold">{decisions.find(d=>d[0]===action)?.[1]}</h3>
-   {action==="approve"&&<CommonInput label="Approved amount, USD" type="number" min="0.01" step="0.01" max={r.amount} value={amount} onChange={e=>setAmount(e.target.value)}/>}
-   {!["withdraw","restore"].includes(action)&&<CommonInput label="Note to the agent" type="textarea" maxLength={1000} value={note} onChange={e=>setNote(e.target.value)}/>}
+   {action==="approve"&&<CommonInput name="approvedAmount" label="Approved amount, USD" type="number" min="0.01" step="0.01" max={r.amount} value={amount} onChange={e=>setAmount(e.target.value)}/>}
+   {!["withdraw","restore"].includes(action)&&<CommonInput name="decisionNote" label="Note to the agent" type="textarea" maxLength={1000} value={note} onChange={e=>setNote(e.target.value)}/>}
    {error&&<p role="alert" className="text-destructive">{error}</p>}<div className="flex gap-2"><Button onClick={prepare}>Continue</Button><Button variant="outline" onClick={()=>setAction("")}>Cancel</Button></div>
   </section>}
   <Dialog open={action==="pay"&&!confirm} onOpenChange={v=>!v&&setAction("")}><DialogContent className="sm:max-w-xl"><PaymentForm title="Record reimbursement" summary={[{label:"Approved amount",value:formatMoneyExact(r.approvedAmount)}]} showAmount={false} showNotes={false} referenceMaxLength={100} dateLabel="Paid on (required)" onCancel={()=>setAction("")} onSubmit={p=>{if(!p.paidAt){setError("Choose a payment date");return;}setError("");setConfirm({id,action:"pay",paidAt:p.paidAt,method:p.method,...(p.reference?{paymentReference:p.reference}:{})});}}/>{error&&<p role="alert" className="text-destructive">{error}</p>}</DialogContent></Dialog>
-  <ConfirmDialog open={!!confirm} onOpenChange={v=>!v&&setConfirm(null)} title={`Confirm ${action.replaceAll("-"," ")}`} description="The action and any note will be kept in the request history. Decision notes are visible to the agent." pending={mutation.isPending} onConfirm={()=>mutation.mutate(confirm)}/>
+  <ConfirmDialog open={!!confirm} onOpenChange={v=>!v&&setConfirm(null)} title={`Confirm ${action.replaceAll("-"," ")}`} description={`RMB-${r.reference}${confirm?.approvedAmount!=null?` · Approve ${formatMoneyExact(confirm.approvedAmount)}`:""}${confirm?.action==="pay"?` · Pay ${formatMoneyExact(r.approvedAmount)} on ${formatCalendarDate(confirm.paidAt)} by ${formatPaymentMethod(confirm.method)}${confirm.paymentReference?` · ${confirm.paymentReference}`:""}`:""}${confirm?.note?` · Note to the agent: ${confirm.note}`:""}. This action is kept in the request history.`} pending={mutation.isPending} error={mutation.error?.message} onConfirm={()=>mutation.mutate(confirm)}/>
  </div>;
 }

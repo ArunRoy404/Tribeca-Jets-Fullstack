@@ -24,12 +24,14 @@ import { reimbursementsExportUrl } from "@/services/reimbursements.service";
 import ReimbursementStats from "./ReimbursementStats";
 const money=n=>n==null?"—":formatMoneyExact(n);
 export default function ReimbursementList({portal=false,agentId}) {
- const {canAccess}=usePermissions();
+ const {canAccess,isPending}=usePermissions();
  const state=useReimbursementTableParams(portal),v=state.values,set=state.setters;
  const params={...state.queryParams,...(!portal?{status:v.tab==="ALL"||v.tab==="ARCHIVED"?undefined:v.tab,archived:v.tab==="ARCHIVED"}:{}),...(agentId?{agentId}:{})};
  const query=useReimbursements(params);const rows=(query.data?.data??[]).map(r=>({...r,...toArchiveFields(r)})),meta=query.data?.meta;
  const [draft,setDraft]=useDebouncedParam(v.search,set.setSearch);
  const base=portal?"/portal/expenses":"/dashboard/reimbursements";
+ if(isPending) return <TableStatus isLoading/>;
+ if(!canAccess(Module.REIMBURSEMENTS,Action.VIEW)) return <p>You do not have permission to view reimbursements.</p>;
  return <div className="flex flex-col gap-5 w-full">
   <div className="flex flex-wrap justify-between items-center gap-3"><h2 className="text-xl font-semibold">{portal?"My expenses":"Reimbursements"}</h2>
    {portal&&canAccess(Module.REIMBURSEMENTS,Action.CREATE)&&<Button render={<Link href={`${base}/new`}/>} nativeButton={false}>Submit expense</Button>}
