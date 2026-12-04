@@ -1,0 +1,69 @@
+B14b trip transfer ? built 4 Dec 2026; roy pulled first (already current).
+Done: direct transfer; request/approve/decline/withdraw; scoped paginated list and pending banner.
+Done: one TripsService.transfer transaction; trip locks, pending-request cancellation, audits and notices.
+Done: FOLLOW/KEEP/SPLIT; booking-date receiver rates; missing-rate warnings; overridden/paid protection.
+Done: split share arithmetic, per-row TRANSFER/SPLIT history, share overrides with EDIT/reason and 100% cap.
+Done: explicit client reassignment through ClientsService.assignBroker in the same transaction.
+Done: header dialogs/confirmation; URL Transfer requests tab, responsive cards/table, share display/edit.
+Done: lead-origin changes now re-copy every pending split row from its own copied rate.
+Migration: 20261204090000_b14b_trip_transfer (one, hand-written and reviewed).
+Checks: backend 146 test files / 1,620 tests passed (30 added); lint clean; tsc --noEmit clean.
+Checks: frontend lint clean; production build 50/50 pages. git diff --check clean.
+Checks after final fixes: 61 focused tests passed; backend lint clean; final API build passed.
+Copy: tribeca_b14b_check cloned from tribeca_jets; all 13 pending migrations deployed; schema diff empty.
+The source also lacked B4/B6/B7 migrations, beyond the stated B8?B14a gap; deploy applied the full chain on the copy.
+Runtime: node dist/main started against the copy; 48 live API assertions passed; test API stopped.
+No ESM cycle: Clients injection uses forwardRef + Pick; module imports deferred on both sides.
+Broker writers before: create and bookFromQuote still insert brokers and call raiseForBooking.
+Broker writer before: PATCH update now omits assignedBrokerId from its spread and calls transfer.
+First-broker assignment and PATCH null-unassignment now call transfer; approval/direct endpoints do too.
+Events added: TRIP_TRANSFER_REQUESTED to active TRIPS ASSIGN holders except requester, on request.
+Events added: TRIP_TRANSFER_DECIDED to requester on approval/decline/system cancel; previous broker on transfer, except actor.
+Existing TRIP_ASSIGNED notice/task retained for receiving broker, except actor; no request/decision tasks added.
+Decision: toBrokerId is nullable to record PATCH unassignment (contradicts the brief?s NOT NULL); direct/request DTOs refuse null.
+Decision: cancelled automatic commissions are excluded, like paid rows, to avoid reviving cancelled money.
+Decision: re-splitting reuses existing rows, cancels surplus rows with history, and refuses a trip with paid automatic shares.
+Decision: explicit SPLIT clears provisional finalAmount and overridden; each share uses its broker?s booking-date rate or source terms.
+Decision: FOLLOW preserves existing split shares while moving their recipients; missing terms are never invented.
+Nothing left to implement from the brief. Browser/manual visual checks not run; docs/Postman deferred as instructed.
+Files touched (plus this report):
+Backend/prisma/migrations/20261204090000_b14b_trip_transfer/migration.sql
+Backend/prisma/schema/commission.prisma
+Backend/prisma/schema/notification.prisma
+Backend/prisma/schema/trip-transfer.prisma
+Backend/prisma/schema/trip.prisma
+Backend/prisma/schema/user.prisma
+Backend/src/modules/clients/clients.access.spec.ts
+Backend/src/modules/clients/clients.service.ts
+Backend/src/modules/commissions/commissions.amounts.ts
+Backend/src/modules/commissions/commissions.booking.ts
+Backend/src/modules/commissions/commissions.rates.spec.ts
+Backend/src/modules/commissions/commissions.service.ts
+Backend/src/modules/commissions/commissions.transfer.ts
+Backend/src/modules/commissions/commissions.values.ts
+Backend/src/modules/commissions/dto/commission.dto.ts
+Backend/src/modules/notifications/notifications.service.ts
+Backend/src/modules/trips/dto/trip-transfer.dto.ts
+Backend/src/modules/trips/trips.archive-tasks.spec.ts
+Backend/src/modules/trips/trips.controller.ts
+Backend/src/modules/trips/trips.module.ts
+Backend/src/modules/trips/trips.service.ts
+Backend/src/modules/trips/trips.transfer.spec.ts
+Frontend/src/components/commissions/AddCommissionDialog.jsx
+Frontend/src/components/table/trips/TripsContainer.jsx
+Frontend/src/components/table/trips/TripsToolbar.jsx
+Frontend/src/components/trips/TripDetailsView.jsx
+Frontend/src/components/trips/header/TripHeaderActions.jsx
+Frontend/src/components/trips/transfers/TransferRequestActions.jsx
+Frontend/src/components/trips/transfers/TransferRequestsList.jsx
+Frontend/src/components/trips/transfers/TransferTripDialog.jsx
+Frontend/src/components/users/BrokerPicker.jsx
+Frontend/src/hooks/trips/useTripTransfers.js
+Frontend/src/hooks/trips/useTripsTableParams.js
+Frontend/src/hooks/trips/useUpdateTrip.js
+Frontend/src/lib/commission.js
+Frontend/src/lib/commissionRates.js
+Frontend/src/lib/notification.js
+Frontend/src/services/trips.service.js
+Nothing committed or pushed. No migrations or writes to tribeca_jets/tribeca_postman; only the throwaway copy changed.
+No .env or Markdown changes; no Postman builders or Newman run. Temporary scripts/logs removed.
