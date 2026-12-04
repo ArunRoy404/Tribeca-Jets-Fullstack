@@ -40,46 +40,7 @@ PASSWORD = 'ChangeMe123!'
 UNKNOWN_ID = '00000000-0000-4000-8000-000000000000'
 
 
-class Session:
-    """A cookie-backed caller, echoing the CSRF cookie the way the app does."""
-
-    def __init__(self, email: str | None = None) -> None:
-        self.jar = CookieJar()
-        self.opener = urllib.request.build_opener(
-            urllib.request.HTTPCookieProcessor(self.jar)
-        )
-        if email:
-            self.request('POST', '/auth/login', {'email': email, 'password': PASSWORD})
-
-    @property
-    def csrf(self) -> str:
-        for cookie in self.jar:
-            if cookie.name == 'tj_csrf':
-                return cookie.value or ''
-        return ''
-
-    def request(self, method: str, path: str, body=None, csrf: bool = True):
-        """Returns (status, parsed body). Errors are captured, not raised."""
-        data = json.dumps(body).encode() if body is not None else None
-        req = urllib.request.Request(BASE + path, data=data, method=method)
-        if data is not None:
-            req.add_header('Content-Type', 'application/json')
-        if csrf:
-            req.add_header('X-CSRF-Token', self.csrf)
-        try:
-            with self.opener.open(req) as response:
-                raw = response.read().decode()
-                return response.status, (json.loads(raw) if raw else None)
-        except urllib.error.HTTPError as error:
-            raw = error.read().decode()
-            try:
-                return error.code, json.loads(raw)
-            except json.JSONDecodeError:
-                return error.code, raw
-
-
-STATUS_TEXT = {200: 'OK', 201: 'Created', 204: 'No Content', 400: 'Bad Request',
-               401: 'Unauthorized', 403: 'Forbidden', 404: 'Not Found', 409: 'Conflict'}
+from builder_common import Session, STATUS_TEXT
 
 
 def set_body(example: dict, status: int, body) -> dict:
@@ -96,7 +57,7 @@ def set_body(example: dict, status: int, body) -> dict:
 def main() -> None:
     owner = Session('admin@example.com')
     broker = Session('broker@example.com')
-    anon = Session()
+    anon = Session(None)
     partner = Session('agent@example.com')
 
     collection = json.loads(COLLECTION.read_text())

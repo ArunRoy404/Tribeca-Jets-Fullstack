@@ -18,6 +18,7 @@ import re
 import urllib.error
 import urllib.request
 import uuid
+import http.client
 from http.cookiejar import CookieJar
 
 # Override to capture against a second API instance — one started with
@@ -38,6 +39,23 @@ WRITE_HEADERS = [
 ]
 
 
+class LocalhostConnection(http.client.HTTPConnection):
+    """The API binds IPv4; retain localhost URLs/cookies without Windows' IPv6 delay."""
+    def connect(self):
+        hostname = self.host
+        if hostname == 'localhost':
+            self.host = '127.0.0.1'
+        try:
+            return super().connect()
+        finally:
+            self.host = hostname
+
+
+class LocalhostHandler(urllib.request.HTTPHandler):
+    def http_open(self, request):
+        return self.do_open(LocalhostConnection, request)
+
+
 class Session:
     """
     A cookie-backed caller, echoing the CSRF cookie the way the app does.
@@ -48,7 +66,7 @@ class Session:
 
     def __init__(self, email: str | None) -> None:
         self.jar = CookieJar()
-        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
+        self.opener = urllib.request.build_opener(LocalhostHandler(), urllib.request.HTTPCookieProcessor(self.jar))
         if email:
             status, body = self.request('POST', '/auth/login', {'email': email, 'password': PASSWORD})
             if status != 200:
@@ -61,12 +79,12 @@ class Session:
                 return cookie.value or ''
         return ''
 
-    def request(self, method: str, path: str, body=None):
+    def request(self, method: str, path: str, body=None, csrf=True):
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(BASE + path, data=data, method=method)
         if data is not None:
             req.add_header('Content-Type', 'application/json')
-        return self._send(req)
+        return self._send(req, csrf=csrf)
 
     def upload(self, route: str, path: pathlib.Path, fields: dict | None = None,
                filename: str | None = None, declared: str | None = None):
@@ -95,12 +113,18 @@ class Session:
         req.add_header('Content-Type', f'multipart/form-data; boundary={boundary}')
         return self._send(req)
 
-    def _send(self, req):
-        req.add_header('X-CSRF-Token', self.csrf)
+    def _send(self, req, csrf=True):
+        if csrf:
+            req.add_header('X-CSRF-Token', self.csrf)
         try:
             with self.opener.open(req) as response:
-                raw = response.read().decode()
-                return response.status, (json.loads(raw) if raw else None)
+                raw = response.read()
+                if not raw:
+                    return response.status, None
+                try:
+                    return response.status, json.loads(raw.decode('utf-8'))
+                except (UnicodeDecodeError, json.JSONDecodeError):
+                    return response.status, raw
         except urllib.error.HTTPError as error:
             raw = error.read().decode()
             try:
@@ -165,6 +189,14 @@ def example(name, method, path, status, body, req_body=None, form=None, preview=
 
 
 def script(listen: str, lines: list[str]) -> dict:
+    # Newman 6 uses callback sendRequest and does not accept top-level await.
+    if any('await ' in line for line in lines):
+        lines = [
+            '(async function () {',
+            'function captureSendRequest(request) { return new Promise((resolve, reject) => pm.sendRequest(request, (error, response) => error ? reject(error) : resolve(response))); }',
+            *[line.replace('await pm.sendRequest(', 'await captureSendRequest(') for line in lines],
+            "})().catch(error => pm.test('Async setup completes', () => { throw error; }));",
+        ]
     return {'listen': listen, 'script': {'type': 'text/javascript', 'exec': lines}}
 
 

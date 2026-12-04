@@ -1,0 +1,1 @@
+Postman document fixture. A text document is not a reimbursement receipt.

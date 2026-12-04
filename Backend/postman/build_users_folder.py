@@ -475,14 +475,15 @@ def main() -> None:
     collection = json.loads(COLLECTION.read_text(encoding='utf-8'))
     ensure_variables(collection, {'userId': '', 'invitedUserId': '', 'inviteEmail': '', 'withdrawUserId': ''})
     from b09_security import extend_users
-    folder = with_session(build(capture()), 'owner')
+    captured = capture()
+    folder = with_session(build(captured), 'owner')
     folder['item'].extend(extend_users(Session(OWNER), Session(BROKER)))
     folder['item'].append({
         'name': '99 · Teardown — withdraw the invite-form probe',
-        'event': [script('test', [status_test(200)])],
+        'event': [status_test(200, 'Withdraw invite-form probe')],
         'request': {'method': 'DELETE', 'header': WRITE_HEADERS,
                     'url': url('/users/{{invitedUserId}}/invitation')},
-        'response': [],
+        'response': [next(response for response in captured['withdraw'] if response['code'] == 200)],
     })
     place_folder(collection, folder)
     COLLECTION.write_text(json.dumps(collection, indent=2) + '\n', encoding='utf-8')

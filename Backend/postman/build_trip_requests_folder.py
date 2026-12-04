@@ -28,79 +28,7 @@ COLLECTION = pathlib.Path(__file__).with_name('Tribeca-Jets-API.postman_collecti
 PASSWORD = 'ChangeMe123!'
 
 
-class Session:
-    """A cookie-backed caller, echoing the CSRF cookie the way the app does."""
-
-    def __init__(self, email: str) -> None:
-        self.jar = CookieJar()
-        self.opener = urllib.request.build_opener(
-            urllib.request.HTTPCookieProcessor(self.jar)
-        )
-        self.request('POST', '/auth/login', {'email': email, 'password': PASSWORD})
-
-    @property
-    def csrf(self) -> str:
-        for cookie in self.jar:
-            if cookie.name == 'tj_csrf':
-                return cookie.value or ''
-        return ''
-
-    def request(self, method: str, path: str, body=None):
-        data = json.dumps(body).encode() if body is not None else None
-        req = urllib.request.Request(BASE + path, data=data, method=method)
-        if data is not None:
-            req.add_header('Content-Type', 'application/json')
-        req.add_header('X-CSRF-Token', self.csrf)
-        try:
-            with self.opener.open(req) as response:
-                raw = response.read().decode()
-                return response.status, (json.loads(raw) if raw else None)
-        except urllib.error.HTTPError as error:
-            raw = error.read().decode()
-            try:
-                return error.code, json.loads(raw)
-            except json.JSONDecodeError:
-                return error.code, raw
-
-
-STATUS_TEXT = {200: 'OK', 201: 'Created', 204: 'No Content', 400: 'Bad Request',
-               401: 'Unauthorized', 403: 'Forbidden', 404: 'Not Found', 409: 'Conflict'}
-
-
-def example(name, method, path, status, body, req_body=None):
-    # A captured example is not an assertion — Newman never compares a label
-    # with the response stored beside it — so the builder refuses to write one
-    # that disagrees. The fix is always the request, never the label.
-    promised = name.split(' ', 1)[0]
-    if promised.isdigit() and int(promised) != status:
-        raise SystemExit(
-            f'refusing to write example {name!r}: the request returned {status}, '
-            f'not {promised}. Fix the request that captures it.')
-    original = {
-        'method': method, 'header': [],
-        'url': {'raw': '{{baseUrl}}' + path, 'host': ['{{baseUrl}}'],
-                'path': [p for p in path.lstrip('/').split('/') if p and '?' not in p]},
-    }
-    if req_body is not None:
-        original['body'] = {'mode': 'raw', 'raw': json.dumps(req_body, indent=2)}
-    return {
-        'name': name, 'originalRequest': original,
-        'status': STATUS_TEXT[status], 'code': status,
-        '_postman_previewlanguage': 'json',
-        'header': [{'key': 'Content-Type', 'value': 'application/json; charset=utf-8'}],
-        'cookie': [], 'body': '' if body is None else json.dumps(body, indent=2, ensure_ascii=False),
-    }
-
-
-def script(listen, lines):
-    return {'listen': listen, 'script': {'type': 'text/javascript', 'exec': lines}}
-
-
-WRITE_HEADERS = [
-    {'key': 'Content-Type', 'value': 'application/json'},
-    {'key': 'X-CSRF-Token', 'value': '{{csrfToken}}',
-     'description': 'Required on every write. Captured automatically after any login or refresh.'},
-]
+from builder_common import Session, example, status_test, url, script, WRITE_HEADERS
 
 SORTABLE = 'createdAt | updatedAt | departureDate | status | estimatedValue | passengers'
 STATUSES = 'OPEN | SOURCING | QUOTED | CONVERTED | LOST'
@@ -374,7 +302,7 @@ def build(owner, broker, assistant):
                 "        pm.collectionVariables.set('clientId', res.json().data[0].id);",
                 '    }',
                 '});',
-                "pm.sendRequest({ url: base + '/users?limit=1&role=BROKER', method: 'GET' }, function (err, res) {",
+                "pm.sendRequest({ url: base + '/users?limit=1&role=BROKER&status=ACTIVE&search=broker%40example.com', method: 'GET' }, function (err, res) {",
                 '    if (!err && res.code === 200 && res.json().data.length) {',
                 "        pm.collectionVariables.set('userId', res.json().data[0].id);",
                 '    }',

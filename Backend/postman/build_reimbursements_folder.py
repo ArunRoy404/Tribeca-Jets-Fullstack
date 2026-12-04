@@ -1,0 +1,48 @@
+"""B15a agent-owned claims, scoped receipts and desk decisions. Approved payout history is retained by design; only open claims can be withdrawn."""
+from scenario_builder import Scenario,probe_user
+
+def main():
+    s=Scenario(40,'Reimbursements',__doc__)
+    for key in ['claimAgent','foreignAgent']:probe_user(s,key,'REFERRAL_AGENT',{'REIMBURSEMENTS':['VIEW','CREATE']})
+    probe_user(s,'claimAccountant','ACCOUNTANT')
+    s.register('broker','broker@example.com')
+    s.add('Upload file refused as a receipt','POST','/uploads/document',code=201,actor='claimAgent',upload='sample-note.txt',save={'claimWrongReceipt':'url','claimWrongUpload':'id'})
+    s.add('Agent uploads own receipt','POST','/uploads/document',code=201,actor='claimAgent',upload='sample-photo.png',save={'claimReceipt':'url','claimUpload':'id'})
+    payload={'expenseDate':'2026-12-01','category':'CLIENT_MEETING','amount':125.50,'description':'Postman prospect meeting','businessPurpose':'Prospect introduction','receiptUrl':'{{claimReceipt}}'}
+    s.add('Submit own reimbursement','POST','/reimbursements',payload,201,actor='claimAgent',save={'claimId':'id'});s.common_errors(body=payload,forbidden='broker')
+    s.error('Other needs category text',400,body={**payload,'category':'OTHER'},actor='claimAgent')
+    s.error('Future day refused',400,body={**payload,'expenseDate':'2099-01-01'},actor='claimAgent')
+    s.error('Foreign receipt refused',400,body=payload,actor='foreignAgent')
+    s.error('Text is not a receipt image or PDF',400,body={**payload,'receiptUrl':'{{claimWrongReceipt}}'},actor='claimAgent')
+    s.add('Agent scoped list','GET','/reimbursements',actor='claimAgent',query={'page':1,'limit':10});s.common_errors(forbidden='claimAccountant')
+    s.add('Agent scoped stats','GET','/reimbursements/stats',actor='claimAgent');s.common_errors(forbidden='claimAccountant')
+    s.add('Claim permanent detail','GET','/reimbursements/{{claimId}}',actor='claimAgent');s.common_errors(forbidden='claimAccountant',missing=True)
+    s.error('Another agent cannot see claim',404,actor='foreignAgent')
+    s.add('Original receipt bytes','GET','/reimbursements/{{claimId}}/receipt',actor='claimAgent',binary='image/png');s.common_errors(forbidden='claimAccountant',missing=True)
+    s.error('Another agent cannot read receipt',404,actor='foreignAgent')
+    s.add('Edit open claim','PATCH','/reimbursements/{{claimId}}',{'description':'Postman prospect meeting receipt'},actor='claimAgent');s.common_errors(body={'description':'Updated'},forbidden='broker',missing=True)
+    s.add('Desk requests information','POST','/reimbursements/{{claimId}}/request-info',{'note':'Explain attendees'});s.common_errors(body={'note':'Explain attendees'},forbidden='claimAgent',missing=True)
+    s.error('Note required',400,body={})
+    s.add('Agent responds and resubmits','PATCH','/reimbursements/{{claimId}}',{'response':'Two prospective customers attended'},actor='claimAgent')
+    s.add('Desk declines','POST','/reimbursements/{{claimId}}/decline',{'note':'Postman decline example'});s.common_errors(body={'note':'Example reason'},forbidden='claimAgent',missing=True)
+    s.add('Desk reopens','POST','/reimbursements/{{claimId}}/reopen',{'note':'Additional evidence supplied'});s.common_errors(body={'note':'Example reason'},forbidden='claimAgent',missing=True)
+    s.add('Open claim withdrawal','POST','/reimbursements/{{claimId}}/withdraw',actor='claimAgent');s.common_errors(forbidden='broker',missing=True)
+    s.add('Desk restores withdrawn claim','POST','/reimbursements/{{claimId}}/restore');s.common_errors(forbidden='claimAgent',missing=True)
+    s.add('Lower approval requires note','POST','/reimbursements/{{claimId}}/approve',{'approvedAmount':100},400)
+    s.add('Desk approves lower amount','POST','/reimbursements/{{claimId}}/approve',{'approvedAmount':100,'note':'Exclude personal portion'});s.common_errors(body={},forbidden='claimAgent',missing=True)
+    s.error('Already approved cannot approve again',400,body={})
+    pay={'paidAt':'2026-12-04','method':'WIRE_TRANSFER','paymentReference':'POSTMAN-OVERHEAD'}
+    s.add('Desk records overhead payment','POST','/reimbursements/{{claimId}}/pay',pay);s.common_errors(body=pay,forbidden='claimAgent',missing=True)
+    s.add('Paid claim cannot be edited','PATCH','/reimbursements/{{claimId}}',{'description':'Not allowed'},400,actor='claimAgent')
+    s.add('Payout appears in transactions','GET','/transactions',query={'kind':'REIMBURSEMENT'})
+    s.add('Reports cash window includes overhead','GET','/reports/summary',query={'from':'2026-12-01','to':'2026-12-31'})
+    for fmt,mime in [('csv','text/csv'),('xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')]:
+        s.add('Export '+fmt.upper(),'GET','/reimbursements/export',query={'format':fmt,'agentId':'{{claimAgentId}}'},binary=mime);s.common_errors(forbidden='claimAgent')
+    s.add('Desk reverses payment preserving history','POST','/reimbursements/{{claimId}}/unpay',{'note':'Postman teardown reversal'});s.common_errors(body={'note':'Example reversal'},forbidden='claimAgent',missing=True)
+    s.add('Read retained approval and full history','GET','/reimbursements/{{claimId}}',tests=["pm.test('Approval retained after reversal',()=>pm.expect(pm.response.json().data.status).to.eql('APPROVED'));"])
+    s.add('Teardown — archive receipt; approved history retained','DELETE','/uploads/{{claimUpload}}',actor='claimAgent')
+    s.add('Teardown — archive rejected receipt file','DELETE','/uploads/{{claimWrongUpload}}',actor='claimAgent')
+    for key in ['claimAgent','foreignAgent','claimAccountant']:s.add('Teardown — suspend '+key,'PATCH','/users/{{'+key+'Id}}',{'status':'SUSPENDED'})
+    s.finish()
+
+if __name__=='__main__':main()

@@ -65,7 +65,7 @@ UPDATE_BODY = """{
 SETUP = [
     "const base = pm.variables.get('baseUrl');",
     "const headers = { 'Content-Type': 'application/json', 'X-CSRF-Token': pm.collectionVariables.get('csrfToken') };",
-    "pm.sendRequest({ url: base + '/users?role=REFERRAL_AGENT&limit=1', method: 'GET' }, function (err, res) {",
+    "pm.sendRequest({ url: base + '/users?role=REFERRAL_AGENT&status=ACTIVE&search=agent%40example.com&limit=1', method: 'GET' }, function (err, res) {",
     "    if (!err && res.code === 200 && res.json().data.length) { pm.collectionVariables.set('agentUserId', res.json().data[0].id); }",
     '});',
     "pm.sendRequest({ url: base + '/clients?limit=1', method: 'GET' }, function (err, clients) {",

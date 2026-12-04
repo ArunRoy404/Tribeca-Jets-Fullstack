@@ -13,6 +13,7 @@ it writes read the Midsize Jet rate first and put it back exactly at the end.
 
 import json
 import pathlib
+import uuid
 
 from builder_common import (
     MISSING, WRITE_HEADERS, Session, copy_folder_login, example, script,
@@ -93,8 +94,13 @@ def build(owner: Session, broker: Session, assistant: Session, anonymous: Sessio
     located = [a for a in airports if a.get('latitude') is not None and a.get('longitude') is not None]
     origin, destination = located[0], located[1]
     # An archived airport with coordinates — the estimate must refuse it by name.
-    archived = next(a for a in owner.request('GET', '/airports?limit=100&archived=true')[1]['data']
-                    if a.get('latitude') is not None)
+    status, made = owner.request('POST', '/airports', {
+        'icao': uuid.uuid4().hex[:4].upper(), 'name': 'Postman archived rate probe',
+        'city': 'Example City', 'country': 'United States', 'latitude': 40, 'longitude': -74, 'longestRunwayFt': 5000,
+    })
+    assert status == 201, made
+    archived = made['data']
+    assert owner.request('DELETE', '/airports/' + archived['id'])[0] == 204
 
     set_payload = {'hourlyRate': 4500, 'averageSpeedKnots': 420, 'typicalSeats': 8, 'minimumHours': 1.5}
     estimate_payload = {'originAirportId': origin['id'], 'destinationAirportId': destination['id'],

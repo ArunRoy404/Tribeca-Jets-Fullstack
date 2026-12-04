@@ -56,7 +56,7 @@ CHECKLIST_BODY = """{
 SETUP = [
     '// Find the seeded broker and a client, for the task this folder writes.',
     "const base = pm.variables.get('baseUrl');",
-    "pm.sendRequest({ url: base + '/users?limit=100', method: 'GET' }, function (e1, users) {",
+    "pm.sendRequest({ url: base + '/users?limit=1&status=ACTIVE&search=broker%40example.com', method: 'GET' }, function (e1, users) {",
     "    pm.sendRequest({ url: base + '/clients?limit=1', method: 'GET' }, function (e2, clients) {",
     '        if (e1 || e2) { return; }',
     "        const broker = users.json().data.find(function (u) { return u.email === 'broker@example.com'; });",

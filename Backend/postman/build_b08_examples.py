@@ -9,6 +9,7 @@ import json
 import pathlib
 import uuid
 from builder_common import BASE, PASSWORD, Session, example
+from b09_security import create_probe
 COLLECTION = pathlib.Path(__file__).with_name('Tribeca-Jets-API.postman_collection.json')
 
 def checked(session, method, path, payload, code):
@@ -27,7 +28,7 @@ def document(folder, method, prefix, comment):
         if req.get('method') == method and req.get('url', {}).get('raw', '').split('?')[0].startswith('{{baseUrl}}' + prefix):
             body = req.get('body', {})
             raw = body.get('raw', '')
-            if raw.lstrip().startswith('{') and comment not in raw:
+            if raw.lstrip().startswith('{') and not raw.lstrip().startswith('{{') and comment not in raw:
                 pos = raw.index('{') + 1
                 body['raw'] = raw[:pos] + '\n' + comment + raw[pos:]
 
@@ -48,10 +49,10 @@ def main():
         a, b = airports[0]['id'], airports[1]['id']
         add_example(find('14', 'Estimate a route'), '400 · Per day without days', owner, 'POST', '/charter-rates/estimate',
                     {'originAirportId': a, 'destinationAirportId': b, 'minimum': {'mode': 'PER_DAY'}})
-        actor_email = 'probe-b08-' + uuid.uuid4().hex + '@example.com'
-        actor = checked(owner, 'POST', '/users/invite', {'firstName': 'B8', 'lastName': 'Probe', 'email': actor_email, 'password': PASSWORD,
-            'role': 'BROKER', 'permissions': {'TRIPS': ['VIEW'], 'ITINERARIES': ['VIEW', 'CREATE', 'EDIT']}}, 201)
-        limited = Session(actor_email)  # Own itinerary permission, deliberately no Trips · Edit.
+        actor = create_probe(owner, 'ACTIVE')
+        checked(owner, 'PATCH', '/users/' + actor['id'],
+                {'permissions': {'TRIPS': ['VIEW'], 'ITINERARIES': ['VIEW', 'CREATE', 'EDIT']}}, 200)
+        limited = Session(actor['email'])  # Own itinerary permission, deliberately no Trips · Edit.
         client = checked(owner, 'POST', '/clients', {'firstName': 'B8', 'lastName': 'Probe', 'assignedBrokerId': actor['id']}, 201)
         trip = checked(owner, 'POST', '/trips', {'clientId': client['id'], 'assignedBrokerId': actor['id'], 'type': 'ONE_WAY', 'status': 'BOOKED',
             'legs': [{'originAirportId': a, 'destinationAirportId': b}]}, 201)

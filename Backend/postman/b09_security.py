@@ -73,7 +73,9 @@ def extend_users(owner, broker):
         for state, probe in probes.items():
             runtime_path = runtime_path.replace(probe['id'], '{{b9' + state + 'Id}}')
         runtime_path = runtime_path.replace(owner_id, '{{b9OwnerId}}')
-        events = [script('test', [status_test(expected)] + (tests or []))]
+        events = [status_test(expected, name)]
+        if tests:
+            events.append(script('test', tests))
         if before: events.insert(0, script('prerequest', before.splitlines()))
         item = {'name': f'{len(requests) + 10:02} · {name}', 'event': events,
                 'request': {'method': method, 'header': WRITE_HEADERS, 'url': url(runtime_path)}, 'response': [response]}

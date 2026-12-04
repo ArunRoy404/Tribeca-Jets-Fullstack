@@ -663,6 +663,10 @@ def build(owner, broker, assistant):
         },
         {
             'name': '10 · Let the offer lapse',
+            'event': [script('prerequest', [
+                "const lapseReply = await pm.sendRequest({url:pm.variables.get('baseUrl')+'/quotes/'+pm.collectionVariables.get('quoteId')+'/reopen',method:'POST',header:{'X-CSRF-Token':pm.collectionVariables.get('csrfToken')}});",
+                "pm.expect(lapseReply.code,'Reopen probe quote before lapsing').to.eql(200);",
+            ])],
             'request': {
                 'method': 'POST', 'header': WRITE_HEADERS,
                 'body': {'mode': 'raw', 'raw': DECIDE_BODY,

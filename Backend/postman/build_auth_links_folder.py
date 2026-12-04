@@ -51,7 +51,7 @@ def main():
                 examples.append(example(f'{wanted} · {suffix}', 'POST', path, *captured, saved_payload))
             runtime = {**payload, 'token': '{{' + variable + '}}'}
             items.append({'name': f'{len(items)+1:02} · {label} {kind.lower()} link',
-                          'event': [script('test', [status_test(200)])],
+                          'event': [status_test(200, f'{label} password link')],
                           'request': {'method': 'POST', 'header': WRITE_HEADERS, 'url': url(path),
                                       'description': 'Token: single-use base64url string, 1–128 characters; supplied in the body only. '
                                                      'Password: 10–128 characters with uppercase, lowercase and a number. '
@@ -63,7 +63,7 @@ def main():
         response = example('200 · Suspended probe', 'PATCH', f'/users/{user_id}', *result, {'status': 'SUSPENDED'})
         runtime_id = 'b9AuthInvitationId' if index == 0 else 'b9AuthResetId'
         items.append({'name': f'{len(items)+1:02} · Teardown — suspend {runtime_id}',
-                      'event': [script('test', [status_test(200)])],
+                      'event': [status_test(200, 'Suspend consumed-link probe')],
                       'request': {'method': 'PATCH', 'header': WRITE_HEADERS, 'url': url('/users/{{' + runtime_id + '}}'),
                                   'body': {'mode': 'raw', 'raw': '{\n  "status": "SUSPENDED" // Close the example.com probe\n}', 'options': {'raw': {'language': 'json'}}}},
                       'response': [response]})
